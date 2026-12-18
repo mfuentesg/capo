@@ -118,8 +118,8 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2
       chordsheetjs:
-        specifier: ^12.3.1
-        version: 12.3.1
+        specifier: ^18.0.0
+        version: 18.0.0
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -3213,9 +3213,14 @@ packages:
   chord-fingering@1.0.2:
     resolution: {integrity: sha512-ZzKQN4Ah6V8rqX9NBtIyN539BQNvvhxgKlO4z2t1/ksxVNk4/piyV08TSg39Y7TDDhKgGgXWYH0y5Y28GW49Ng==}
 
-  chordsheetjs@12.3.1:
-    resolution: {integrity: sha512-gfV0NnPUiosuC13AuEg5gWdeqiFQ+MB02rbxlsFG5xRvjgeWSxuhEenw0RF0B8xrl5lkxDOfbd47yEpa85pTFA==}
+  chordsheetjs@18.0.0:
+    resolution: {integrity: sha512-i5ElOU6I9ra5BEc1hfMwMnl67xnsVYs2C4eg7Mbs4BiVP9gdvjjCFutJ/I4MBZR3sBEHqmK+ug+X80YPdk48Iw==}
     engines: {node: '>=16'}
+    peerDependencies:
+      jspdf: ^4.0.0
+    peerDependenciesMeta:
+      jspdf:
+        optional: true
 
   ci-info@4.4.0:
     resolution: {integrity: sha512-77PSwercCZU2Fc4sX94eF8k8Pxte6JAwL4/ICZLFjJLqegs7kCuAsqqj/70NQF6TvDpgFjkubQB2FW2ZZddvQg==}
@@ -8336,7 +8341,7 @@ snapshots:
       array.prototype.flatmap: 1.3.3
       string.prototype.matchall: 4.0.12
 
-  chordsheetjs@12.3.1: {}
+  chordsheetjs@18.0.0: {}
 
   ci-info@4.4.0: {}
 

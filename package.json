@@ -58,7 +58,7 @@
     "@vercel/speed-insights": "^2.1.1",
     "cheerio": "^1.2.0",
     "chord-fingering": "^1.0.2",
-    "chordsheetjs": "^12.3.1",
+    "chordsheetjs": "^18.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",

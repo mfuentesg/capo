@@ -223,12 +223,12 @@ function parseChord(
     return exactMap[suffix] || suffix
   }
 
-  const lookupKey = getStandardNote((parsed.root.originalKeyString || "") + (parsed.root.modifier || ""))
+  const lookupKey = getStandardNote((parsed.root.originalKeyString || "") + (parsed.root.accidental || ""))
 
   // 1. Try slash chord lookup if applicable
   if (parsed.bass && parsed.bass.type === "symbol") {
     // Note: Bass note also needs to be normalized to database standard (e.g. /Gb -> /F#)
-    const rawBassNote = parsed.bass.originalKeyString + (parsed.bass.modifier || "")
+    const rawBassNote = parsed.bass.originalKeyString + (parsed.bass.accidental || "")
     const standardBass = keyLabel(getStandardNote(rawBassNote))
     
     let baseSuffix = (parsed.suffix || "").trim()

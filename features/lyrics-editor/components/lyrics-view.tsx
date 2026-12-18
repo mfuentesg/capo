@@ -39,7 +39,7 @@ import {
 } from "@/features/songs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
-import { useLyricsSettings } from "@/features/lyrics-editor"
+import { useLyricsSettings } from "../hooks"
 import { RenderedSong } from "./rendered-song"
 import { LazyChordProReference } from "./chordpro-reference-lazy"
 import { LazySongEditor, preloadSongEditor } from "./song-editor"

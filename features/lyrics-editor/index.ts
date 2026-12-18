@@ -1,10 +1,11 @@
 "use client"
 
-export { LyricsView } from "./components/lyrics-view"
-export { ChordDiagram } from "./components/chord-diagram"
-export { RenderedSong } from "./components/rendered-song"
+// Heavy components stay out of this barrel's static graph: LyricsView, ChordDiagram and
+// the editor are lazy. RenderedSong / ChordProReference had no consumers through the
+// barrel and kept chordsheetjs + the chord database in every route.
+export { LyricsView } from "./components/lyrics-view-lazy"
+export { ChordDiagram } from "./components/chord-diagram-lazy"
 export { LazySongEditor } from "./components/song-editor"
-export { ChordProReference } from "./components/chordpro-reference"
 
 export { useLyricsSettings } from "./hooks"
 

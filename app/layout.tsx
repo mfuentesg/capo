@@ -16,7 +16,6 @@ import {
 } from "next/font/google"
 import { cookies } from "next/headers"
 import { Analytics } from "@vercel/analytics/react"
-import { SpeedInsights } from "@vercel/speed-insights/next"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import NextTopLoader from "nextjs-toploader"
@@ -246,7 +245,6 @@ d.classList.toggle("dark",!!(t==="dark"||(t!=="light"&&window.matchMedia&&window
           <Toaster />
         </ThemeProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
-        {process.env.NODE_ENV === "production" && <SpeedInsights />}
       </body>
     </html>
   )

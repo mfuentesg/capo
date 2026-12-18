@@ -36,11 +36,20 @@ const LAYOUTS = [
   // songs barrel and must not pick up the list view's panes or the playlist calendar.
   "app/(app)/dashboard/songs/[id]/page.tsx",
   "app/(app)/dashboard/songs/[id]/lyrics-page-client.tsx",
+  // Public share links are opened mostly by anonymous visitors: no drag-and-drop, panes or calendar.
+  "app/(app)/shared/[shareCode]/page.tsx",
   "app/layout.tsx",
   "app/(public)/layout.tsx",
   "app/(app)/layout.tsx",
-  "app/(app)/dashboard/layout.tsx"
+  "app/(app)/dashboard/layout.tsx",
+  "app/(app)/dashboard/playlists/page.tsx"
 ]
+
+// Packages a specific entry legitimately renders on its own route (everything else stays blocked).
+const ALLOWED: Record<string, string[]> = {
+  // The playlists page is a two-pane layout.
+  "app/(app)/dashboard/playlists/page.tsx": ["react-resizable-panels"]
+}
 
 function resolveLocal(spec: string, from: string): string | null {
   let base: string
@@ -94,7 +103,8 @@ function findHeavyImports(entry: string): { chain: string[]; pkg: string }[] {
 
 describe("client bundle boundaries", () => {
   it.each(LAYOUTS)("%s does not statically reach heavy route-specific libraries", (layout) => {
-    const hits = findHeavyImports(path.join(ROOT, layout))
+    const allowed = ALLOWED[layout] ?? []
+    const hits = findHeavyImports(path.join(ROOT, layout)).filter((h) => !allowed.includes(h.pkg))
     const report = hits.map((h) => `${h.pkg} via ${h.chain.join(" -> ")}`).join("\n")
 
     expect(report).toBe("")

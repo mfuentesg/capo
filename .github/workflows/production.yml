@@ -28,7 +28,7 @@ jobs:
         run: supabase link --project-ref $SUPABASE_PROJECT_ID
 
       - name: Deploy database migrations
-        run: supabase db push
+        run: supabase db push --remote
 
       - name: Deploy edge functions
         run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID

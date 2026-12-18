@@ -469,23 +469,35 @@ export function buildSectionMap(rawLyrics: string): Map<string, SectionEntry> {
 // - A positive integer token becomes the repeat count
 // - Tokens matching SECTION_FLAGS become flags
 // - A token starting with "label:" sets a custom display label (overrides name in the header)
+// - A token matching "transpose: N" (signed integer semitones, e.g. +2 / -2) shifts the chords of
+//   that section only, on top of the global transpose. 0 or a non-integer value is ignored
 // - Unknown tokens are ignored
 // Used for both {repeat: Name, N} and {sov: Name, N, forte} directives.
-function parseSectionValue(raw: string): {
+export function parseSectionValue(raw: string): {
   name: string
   count: number
   flags: SectionFlag[]
   displayLabel?: string
+  transpose: number
 } {
   const parts = raw.split(",").map((p) => p.trim())
   const name = parts[0].replace(/^["']|["']$/g, "")
   let count = 1
   let displayLabel: string | undefined
+  let transpose = 0
   const flags: SectionFlag[] = []
   for (const part of parts.slice(1)) {
     const labelMatch = part.match(/^label:\s*(.+)/i)
     if (labelMatch) {
       displayLabel = labelMatch[1].replace(/^["']|["']$/g, "").trim()
+      continue
+    }
+    const transposeMatch = part.match(/^transpose:\s*([+-]?\d+)$/i)
+    if (transposeMatch) {
+      // Chord shifts repeat every octave, and chordsheetjs cost is linear in the shift,
+      // so reduce to |n| <= 11 (also guards against Infinity/NaN from huge digit strings).
+      const n = parseInt(transposeMatch[1], 10) % 12
+      transpose = Number.isFinite(n) && n !== 0 ? n : 0
       continue
     }
     const n = Number(part)
@@ -497,7 +509,7 @@ function parseSectionValue(raw: string): {
       flags.push(part as SectionFlag)
     }
   }
-  return { name, count, flags, displayLabel }
+  return { name, count, flags, displayLabel, transpose }
 }
 
 export function buildSegments(
@@ -543,18 +555,25 @@ export function buildSegments(
 
     if (directive === "repeat") {
       if (value) {
-        const { name, count, flags, displayLabel } = parseSectionValue(value)
+        const {
+          name,
+          count,
+          flags,
+          displayLabel,
+          transpose: sectionTranspose
+        } = parseSectionValue(value)
         const entry = sectionMap.get(name.toLowerCase())
         if (entry) {
           const isInline = flags.includes("inline")
+          const t = transpose + sectionTranspose
           segments.push({
             type: "repeat",
             name,
             displayLabel,
             count,
             html: isInline
-              ? formatInlineLyricsToHtml(entry.content, transpose, capo, sectionLabels, commentLabel)
-              : formatLyricsToHtml(entry.content, transpose, capo, sectionLabels, commentLabel),
+              ? formatInlineLyricsToHtml(entry.content, t, capo, sectionLabels, commentLabel)
+              : formatLyricsToHtml(entry.content, t, capo, sectionLabels, commentLabel),
             found: true,
             sectionType: entry.sectionType,
             flags
@@ -565,7 +584,14 @@ export function buildSegments(
       }
     } else if (directive === "start_of_extend" || directive === "soex") {
       if (value) {
-        const { name, count, flags, displayLabel } = parseSectionValue(value)
+        const {
+          name,
+          count,
+          flags,
+          displayLabel,
+          transpose: sectionTranspose
+        } = parseSectionValue(value)
+        const t = transpose + sectionTranspose
         const entry = sectionMap.get(name.toLowerCase())
         const remaining = lyrics.slice(matchEnd)
         const endMatch = /\{(?:end_of_extend|eoex)\}/i.exec(remaining)
@@ -580,8 +606,8 @@ export function buildSegments(
           displayLabel,
           count,
           html: isInline
-            ? formatInlineLyricsToHtml(combinedContent, transpose, capo, sectionLabels, commentLabel)
-            : formatLyricsToHtml(combinedContent, transpose, capo, sectionLabels, commentLabel),
+            ? formatInlineLyricsToHtml(combinedContent, t, capo, sectionLabels, commentLabel)
+            : formatLyricsToHtml(combinedContent, t, capo, sectionLabels, commentLabel),
           found: !!entry,
           sectionType: entry?.sectionType ?? "extend",
           flags
@@ -610,10 +636,12 @@ export function buildSegments(
       const {
         name: parsedName,
         count,
-        flags
+        flags,
+        transpose: sectionTranspose
       } = value
         ? parseSectionValue(value)
-        : { name: sectionLabels[sectionType] ?? sectionType, count: 1, flags: [] }
+        : { name: sectionLabels[sectionType] ?? sectionType, count: 1, flags: [], transpose: 0 }
+      const t = transpose + sectionTranspose
       const remaining = lyrics.slice(matchEnd)
       const endMatch =
         /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_tab|eot|end_of_grid|eog|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|eopc)\}/i.exec(
@@ -626,8 +654,8 @@ export function buildSegments(
         name: parsedName,
         sectionType,
         html: inline
-          ? formatInlineLyricsToHtml(content, transpose, capo, sectionLabels, commentLabel)
-          : formatLyricsToHtml(content, transpose, capo, sectionLabels, commentLabel),
+          ? formatInlineLyricsToHtml(content, t, capo, sectionLabels, commentLabel)
+          : formatLyricsToHtml(content, t, capo, sectionLabels, commentLabel),
         count,
         flags,
         inline

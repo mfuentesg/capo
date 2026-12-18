@@ -102,33 +102,33 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     shorthand: "sov",
     category: "section",
     description:
-      "Marks the beginning of a verse section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_verse} or {eov}.",
+      "Marks the beginning of a verse section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_verse} or {eov}. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
     example:
-      "{sov: Verse 1}\n[G]Amazing [D]grace, how [Em]sweet the [G]sound\nThat [G]saved a [C]wretch like [G]me\n{eov}\n\n{sov: Verse 2, 2}         ← play twice\n{sov: Verse 3, piano}     ← soft, delicate"
+      "{sov: Verse 1}\n[G]Amazing [D]grace, how [Em]sweet the [G]sound\nThat [G]saved a [C]wretch like [G]me\n{eov}\n\n{sov: Verse 2, 2}         ← play twice\n{sov: Verse 3, piano}     ← soft, delicate\n{sov: Verse 2, transpose: 2}   ← this verse up 2 semitones"
   },
   {
     name: "start_of_chorus",
     shorthand: "soc",
     category: "section",
     description:
-      "Marks the beginning of a chorus section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_chorus} or {eoc}.",
+      "Marks the beginning of a chorus section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_chorus} or {eoc}. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
     example:
-      "{soc: Chorus}\n[G]How [G]great thou [C]art\nHow [G]great thou [D7]art\n{eoc}\n\n{soc: Chorus, 3}           ← play three times\n{soc: Chorus, attention}   ← mark as needing focus"
+      "{soc: Chorus}\n[G]How [G]great thou [C]art\nHow [G]great thou [D7]art\n{eoc}\n\n{soc: Chorus, 3}           ← play three times\n{soc: Chorus, attention}   ← mark as needing focus\n{soc: Coro, transpose: 2}      ← up 2 semitones\n{soc: Coro, transpose: -2}     ← down 2 semitones"
   },
   {
     name: "start_of_bridge",
     shorthand: "sob",
     category: "section",
     description:
-      "Marks the beginning of a bridge section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_bridge} or {eob}.",
+      "Marks the beginning of a bridge section. Accepts an optional name, repeat count, and performance flags. Pair with {end_of_bridge} or {eob}. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
     example:
-      "{sob: Bridge}\n[Am]Then sings my [F]soul\nMy [C]Saviour God to [G]thee\n{eob}\n\n{sob: Bridge, vamp}  ← repeat freely until cue"
+      "{sob: Bridge}\n[Am]Then sings my [F]soul\nMy [C]Saviour God to [G]thee\n{eob}\n\n{sob: Bridge, vamp}  ← repeat freely until cue\n\n{sob: Bridge, transpose: 2}  ← bridge up 2 semitones"
   },
   {
     name: "start_of_tab",
     shorthand: "sot",
     category: "section",
-    description: "Marks the beginning of a guitar tablature section. Pair with {end_of_tab} or {eot}.",
+    description: "Marks the beginning of a guitar tablature section. Pair with {end_of_tab} or {eot}. Add a 'transpose: N' token (signed semitones) to shift only this section's bracketed chords; plain tab notation is untouched.",
     example:
       "{sot: Intro}\ne|--0--2--3--2--0----|\nB|--1--1--1--1--1----|\nG|--0--0--0--0--0----|\n{eot}"
   },
@@ -136,7 +136,7 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     name: "start_of_grid",
     shorthand: "sog",
     category: "section",
-    description: "Marks the beginning of a chord grid section. Pair with {end_of_grid} or {eog}.",
+    description: "Marks the beginning of a chord grid section. Pair with {end_of_grid} or {eog}. Add a 'transpose: N' token (signed semitones) to shift only this section's bracketed chords.",
     example:
       "{sog: Progression}\n| C . . . | G . . . |\n| Am . . . | F . . . |\n{eog}"
   },
@@ -147,26 +147,27 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     shorthand: "soi",
     category: "section",
     description:
-      "Marks the beginning of an intro section. Pair with {end_of_intro} or {eoi}. Accepts an optional name, repeat count, and performance flags — including the 'inline' flag to render chords and instrument labels side-by-side instead of stacked. Custom extension.",
+      "Marks the beginning of an intro section. Pair with {end_of_intro} or {eoi}. Accepts an optional name, repeat count, and performance flags — including the 'inline' flag to render chords and instrument labels side-by-side instead of stacked. Custom extension. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
     example:
-      "{soi: Intro, inline}\nBass: [Gm][Bb][Dm] x2\nElectric Guitar: [Gm] x2\n{eoi}\n\n{soi: Intro}             ← stacked (default)\n{soi: Intro, inline}     ← Bass: Gm Bb Dm x2"
+      "{soi: Intro, inline}\nBass: [Gm][Bb][Dm] x2\nElectric Guitar: [Gm] x2\n{eoi}\n\n{soi: Intro}             ← stacked (default)\n{soi: Intro, inline}     ← Bass: Gm Bb Dm x2\n\n{soi: Intro, transpose: 2}   ← intro up 2 semitones"
   },
   {
     name: "start_of_outro",
     shorthand: "soo",
     category: "section",
     description:
-      "Marks the beginning of an outro section. Pair with {end_of_outro} or {eoo}. Accepts an optional name, repeat count, and performance flags (including 'inline'). Custom extension.",
-    example: "{soo: Outro, inline}\nBass: [Gm][Bb][Dm] x2\n{eoo}"
+      "Marks the beginning of an outro section. Pair with {end_of_outro} or {eoo}. Accepts an optional name, repeat count, and performance flags (including 'inline'). Custom extension. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
+    example:
+      "{soo: Outro, inline}\nBass: [Gm][Bb][Dm] x2\n{eoo}\n\n{soo: Outro, transpose: -2}  ← outro down 2 semitones"
   },
   {
     name: "start_of_pre_chorus",
     shorthand: "sopc",
     category: "section",
     description:
-      "Marks the beginning of a pre-chorus section. Pair with {end_of_pre_chorus} or {eopc}. Accepts an optional name, repeat count, and performance flags. Custom extension.",
+      "Marks the beginning of a pre-chorus section. Pair with {end_of_pre_chorus} or {eopc}. Accepts an optional name, repeat count, and performance flags. Custom extension. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
     example:
-      "{sopc: Pre-Chorus}\n[Em]Every day I'm getting [C]closer\n{eopc}"
+      "{sopc: Pre-Chorus}\n[Em]Every day I'm getting [C]closer\n{eopc}\n\n{sopc: Pre-Chorus, transpose: 2}  ← up 2 semitones"
   },
 
   // Box sections — custom extension
@@ -279,18 +280,18 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     name: "repeat",
     category: "formatting",
     description:
-      "References a previously defined named section and renders its content inline. Supports an optional repeat count, the 'inline' flag to render chords side-by-side with lyrics instead of stacked, and a 'label:' token to override the header text. The section must be defined using {soc/sov/sob/soi: Name} or {comment: Name} earlier in the song.",
+      "References a previously defined named section and renders its content inline. Supports an optional repeat count, the 'inline' flag to render chords side-by-side with lyrics instead of stacked, and a 'label:' token to override the header text. The section must be defined using {soc/sov/sob/soi: Name} or {comment: Name} earlier in the song. Accepts 'transpose: N' to shift the repeated chords by N semitones. A repeat clones the original section's content and does not inherit that section's own transpose; only its own 'transpose:' applies (plus the global Transpose control).",
     example:
-      "{soc: Chorus}\n[G]How great thou [C]art\n{eoc}\n\n{repeat: Chorus}                    ← stacked layout\n{repeat: Chorus, 2}                 ← labels it \"CHORUS × 2\"\n{repeat: Chorus, inline}            ← side-by-side chord layout\n{repeat: Intro, inline, 2}          ← inline + repeat count\n{repeat: Intro, label: Strophe}     ← custom header text\n{repeat: Intro, label: Strophe, 2}  ← custom header + count"
+      "{soc: Chorus}\n[G]How great thou [C]art\n{eoc}\n\n{repeat: Chorus}                    ← stacked layout\n{repeat: Chorus, 2}                 ← labels it \"CHORUS × 2\"\n{repeat: Chorus, inline}            ← side-by-side chord layout\n{repeat: Intro, inline, 2}          ← inline + repeat count\n{repeat: Intro, label: Strophe}     ← custom header text\n{repeat: Intro, label: Strophe, 2}  ← custom header + count\n{repeat: Coro, transpose: 2}          ← clone shifted up 2 semitones (ignores the section's own transpose)"
   },
   {
     name: "start_of_extend",
     shorthand: "soex",
     category: "formatting",
     description:
-      "Prepends a named section's content and then appends the block's own body, rendering the combined result as a single collapsible section. Accepts the same options as {repeat}: optional repeat count, 'inline' flag, and 'label:' token. The base section must be defined using {soc/sov/sob/soi: Name} or {comment: Name} earlier in the song. Pair with {end_of_extend} or {eoex}. Custom extension.",
+      "Prepends a named section's content and then appends the block's own body, rendering the combined result as a single collapsible section. Accepts the same options as {repeat}: optional repeat count, 'inline' flag, and 'label:' token. The base section must be defined using {soc/sov/sob/soi: Name} or {comment: Name} earlier in the song. Pair with {end_of_extend} or {eoex}. Custom extension. Accepts 'transpose: N' to shift the combined chords by N semitones; like {repeat}, it clones the original section and does not inherit its transpose.",
     example:
-      "{soi: Intro}\n[D][A]\n{eoi}\n\n{start_of_extend: Intro, label: \"Extended Intro\", inline}\n[D][G][Bm]\n{end_of_extend}\n\n← renders as:\nExtended Intro\n[D][A]\n[D][G][Bm]"
+      "{soi: Intro}\n[D][A]\n{eoi}\n\n{start_of_extend: Intro, label: \"Extended Intro\", inline}\n[D][G][Bm]\n{end_of_extend}\n\n← renders as:\nExtended Intro\n[D][A]\n[D][G][Bm]\n\n{start_of_extend: Intro, transpose: 2}  ← combined chords up 2 semitones"
   }
 ]
 

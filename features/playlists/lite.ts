@@ -13,4 +13,6 @@ export {
   useSongFrequencies
 } from "./hooks"
 export { isRecentlyPlayed, getFrequencyBadgeInfo } from "./utils/song-frequency"
-export type { Playlist } from "./types"
+export { api } from "./api"
+export { reorderPlaylistSongsAction, updatePlaylistAction } from "./api/actions"
+export type { Playlist, PlaylistWithSongs } from "./types"

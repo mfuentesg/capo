@@ -32,6 +32,10 @@ const HEAVY_PACKAGES = [
 ]
 
 const LAYOUTS = [
+  // Entry points that are not layouts but must stay light: the single-song page imports the
+  // songs barrel and must not pick up the list view's panes or the playlist calendar.
+  "app/(app)/dashboard/songs/[id]/page.tsx",
+  "app/(app)/dashboard/songs/[id]/lyrics-page-client.tsx",
   "app/layout.tsx",
   "app/(public)/layout.tsx",
   "app/(app)/layout.tsx",

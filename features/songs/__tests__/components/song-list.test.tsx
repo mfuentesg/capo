@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react"
 import { SongList } from "@/features/songs/components/song-list/song-list"
-import { useSongFrequencies } from "@/features/playlists"
+import { useSongFrequencies } from "@/features/playlists/lite"
 import { getFrequencyBadgeInfo as realGetFrequencyBadgeInfo } from "@/features/playlists/utils/song-frequency"
 
 jest.mock("@/features/playlist-draft", () => ({
@@ -25,7 +25,7 @@ jest.mock("@/features/songs/utils", () => ({
 
 // Mock only the hook — reuse the real (already-unit-tested) getFrequencyBadgeInfo
 // via its own module so this test doesn't re-evaluate the whole playlists barrel.
-jest.mock("@/features/playlists", () => ({
+jest.mock("@/features/playlists/lite", () => ({
   useSongFrequencies: jest.fn(),
   getFrequencyBadgeInfo: (...args: unknown[]) =>
     (realGetFrequencyBadgeInfo as (...args: unknown[]) => unknown)(...args)

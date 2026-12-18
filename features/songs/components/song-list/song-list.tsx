@@ -11,7 +11,7 @@ import { usePlaylistDraft } from "@/features/playlist-draft"
 import { useTranslation } from "@/hooks/use-translation"
 import { useAppContext, useViewFilter } from "@/features/app-context"
 import { getBucketColor } from "@/features/songs/utils"
-import { useSongFrequencies, getFrequencyBadgeInfo } from "@/features/playlists"
+import { useSongFrequencies, getFrequencyBadgeInfo } from "@/features/playlists/lite"
 
 export function SongSkeleton() {
   return (

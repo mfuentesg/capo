@@ -2,6 +2,7 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import { api as songsApi, getUserProfileData as getUserProfileDataApi, getSongTagsAction } from "@/features/songs"
 import { createClient } from "@/lib/supabase/server"
+import { getAuthUserId } from "@/features/auth/server"
 import { notFound } from "next/navigation"
 import { LyricsPageClient } from "./lyrics-page-client"
 
@@ -30,15 +31,13 @@ export default async function SongLyricsPage({ params }: { params: Promise<{ id:
   const { id } = await params
   const supabase = await createClient()
 
-  // 1. Get user first (verified, secure)
-  const {
-    data: { user: authUser }
-  } = await supabase.auth.getUser()
-
-  // 2. Fetch song, profile data, and tags in parallel
+  // Verified identity comes from the JWT claims (no network call), so the
+  // profile lookup can run in parallel with the song and tag fetches.
   const [song, profileData, songTags] = await Promise.all([
     getSong(id),
-    authUser ? getUserProfileDataApi(supabase, authUser.id).catch(() => null) : Promise.resolve(null),
+    getAuthUserId(supabase).then((userId) =>
+      userId ? getUserProfileDataApi(supabase, userId).catch(() => null) : null
+    ),
     getSongTagsAction(id).catch(() => [])
   ])
 

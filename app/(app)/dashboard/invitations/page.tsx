@@ -10,6 +10,7 @@ import { getTranslations } from "@/lib/i18n/translations"
 import { cookies } from "next/headers"
 import { defaultLocale, isValidLocale } from "@/lib/i18n/config"
 import { createClient } from "@/lib/supabase/server"
+import { getAuthUserId } from "@/features/auth/server"
 import { rawApi as teamsApi } from "@/features/teams"
 
 export default async function PendingInvitationsPage() {
@@ -19,11 +20,9 @@ export default async function PendingInvitationsPage() {
   const locale =
     localeCookie && isValidLocale(localeCookie.value) ? localeCookie.value : defaultLocale
 
-  const {
-    data: { user: authUser }
-  } = await supabase.auth.getUser()
+  const userId = await getAuthUserId(supabase)
 
-  if (!authUser) {
+  if (!userId) {
     const { redirect } = await import("next/navigation")
     redirect("/")
   }

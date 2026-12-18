@@ -41,18 +41,21 @@ const geistMono = localFont({
 
 const inter = Inter({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-inter",
   display: "swap"
 })
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-dm-sans",
   display: "swap"
 })
 
 const roboto = Roboto({
   subsets: ["latin"],
+  preload: false,
   weight: ["300", "400", "500", "700"],
   variable: "--font-roboto",
   display: "swap"
@@ -60,6 +63,7 @@ const roboto = Roboto({
 
 const poppins = Poppins({
   subsets: ["latin"],
+  preload: false,
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-poppins",
   display: "swap"
@@ -67,30 +71,35 @@ const poppins = Poppins({
 
 const nunito = Nunito({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-nunito",
   display: "swap"
 })
 
 const outfit = Outfit({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-outfit",
   display: "swap"
 })
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-plus-jakarta-sans",
   display: "swap"
 })
 
 const montserrat = Montserrat({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-montserrat",
   display: "swap"
 })
 
 const lato = Lato({
   subsets: ["latin"],
+  preload: false,
   weight: ["300", "400", "700"],
   variable: "--font-lato",
   display: "swap"
@@ -98,12 +107,14 @@ const lato = Lato({
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-space-grotesk",
   display: "swap"
 })
 
 const manrope = Manrope({
   subsets: ["latin"],
+  preload: false,
   variable: "--font-manrope",
   display: "swap"
 })

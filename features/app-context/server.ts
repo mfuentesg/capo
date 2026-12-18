@@ -12,11 +12,11 @@ import type { UserInfo } from "@/features/auth"
 import type { Tables } from "@/lib/supabase/database.types"
 import { SELECTED_TEAM_ID_KEY, VIEW_FILTER_KEY } from "./constants"
 import { createClient } from "@/lib/supabase/server"
-import { api as teamsApi, getTeamsWithClient } from "@/features/teams"
-import { getUser } from "@/features/auth"
+import { api as teamsApi, getTeamsWithClient } from "@/features/teams/server"
+import { getUser, getAuthUserId, getUserFromClaims } from "@/features/auth/server"
 import { cookies } from "next/headers"
 import { cache } from "react"
-import { getUserPreferences } from "@/features/songs"
+import { getUserPreferences } from "@/features/songs/server"
 
 export async function setSelectedTeamId(teamId: string) {
   const cookieStore = await cookies()
@@ -64,16 +64,12 @@ export async function setViewFilterCookie(type: "all" | "personal" | "team") {
 export async function getAppContext(): Promise<AppContext | null> {
   const supabase = await createClient()
 
-  // Get user first (verified, secure)
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
+  // Verified identity from the JWT claims (no Auth server round trip)
+  const userId = await getAuthUserId(supabase)
 
-  if (!user) {
+  if (!userId) {
     return null
   }
-
-  const userId = user.id
 
   // Fetch teams and selected team ID in parallel
   const [teams, selectedTeamId] = await Promise.all([
@@ -142,31 +138,9 @@ export async function getAppContextFromCookies(userId: string): Promise<AppConte
 export const getInitialAppContextData = cache(async () => {
   const supabase = await createClient()
 
-  // Get user first (verified, secure)
-  const {
-    data: { user: authUser }
-  } = await supabase.auth.getUser()
-
-  if (!authUser) {
-    return {
-      user: null,
-      teams: [],
-      initialSelectedTeamId: null,
-      preferences: null,
-      initialViewFilter: { type: "all" } as const
-    }
-  }
-
-  const userId = authUser.id
-
-  // Fetch user profile, teams, preferences, selected team ID, and view filter in parallel
-  const [userProfile, teams, selectedTeamId, preferences, rawViewFilter] = await Promise.all([
-    getUser(supabase),
-    getTeamsWithClient(supabase, userId),
-    getSelectedTeamId(),
-    getUserPreferences(supabase, userId).catch(() => null),
-    getViewFilterCookie()
-  ])
+  // Verified identity + profile from the JWT claims: no Auth server round trip
+  // on every request. The client refetches the live user after hydration.
+  const userProfile = await getUserFromClaims(supabase)
 
   if (!userProfile) {
     return {
@@ -177,6 +151,16 @@ export const getInitialAppContextData = cache(async () => {
       initialViewFilter: { type: "all" } as const
     }
   }
+
+  const userId = userProfile.id
+
+  // Fetch teams, preferences, selected team ID, and view filter in parallel
+  const [teams, selectedTeamId, preferences, rawViewFilter] = await Promise.all([
+    getTeamsWithClient(supabase, userId),
+    getSelectedTeamId(),
+    getUserPreferences(supabase, userId).catch(() => null),
+    getViewFilterCookie()
+  ])
 
   const initialSelectedTeamId =
     selectedTeamId && teams.some((team) => team.id === selectedTeamId) ? selectedTeamId : null

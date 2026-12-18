@@ -56,7 +56,8 @@ function renderWithProviders(ui: ReactNode) {
     prefetch: jest.fn(),
     refresh: jest.fn(),
     back: jest.fn(),
-    forward: jest.fn()
+    forward: jest.fn(),
+    bfcacheId: "test-bfcache-id"
   }
 
   return render(

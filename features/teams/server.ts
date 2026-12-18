@@ -1,0 +1,8 @@
+/**
+ * Server-only entry point for the teams feature.
+ *
+ * Server components and server actions must import from here (not from
+ * "@/features/teams") so the feature's client components are not registered in
+ * the importing route's client manifest and shipped to every page.
+ */
+export { api, getTeamsWithClient } from "./api"

@@ -191,12 +191,12 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
         <div className="absolute -top-32 -left-32 h-[400px] w-[400px] rounded-full bg-violet-500/5 blur-[100px]" />
         <div className="absolute bottom-0 -right-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
       </div>
-      <ResizablePanelGroup id="playlists-layout-group" direction="horizontal" className="h-full">
+      <ResizablePanelGroup id="playlists-layout-group" orientation="horizontal" className="h-full">
         <ResizablePanel
           id="playlists-list-panel"
-          defaultSize={35}
-          minSize={25}
-          maxSize={50}
+          defaultSize="35%"
+          minSize="25%"
+          maxSize="50%"
           className="flex flex-col border-r bg-background"
         >
           <div className="border-b border-r p-4 lg:p-6">
@@ -337,8 +337,8 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
 
         <ResizablePanel
           id="playlists-detail-panel"
-          defaultSize={65}
-          minSize={40}
+          defaultSize="65%"
+          minSize="40%"
           className="hidden md:flex"
         >
           {isCreating ? (

@@ -177,6 +177,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
   // (e.g. tag updates) are reflected in the detail panel without a reload.
   useEffect(() => {
     if (isCreatingNewSong) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync the detail panel with the query cache
     setSelectedSong((prev) => {
       if (!prev) return prev
       const updated = songs.find((s) => s.id === prev.id)
@@ -307,12 +308,12 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
         <div className="absolute -top-32 -right-32 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px]" />
         <div className="absolute bottom-0 -left-32 h-[500px] w-[500px] rounded-full bg-blue-500/5 blur-[100px]" />
       </div>
-      <ResizablePanelGroup id="songs-layout-group" direction="horizontal" className="h-full">
+      <ResizablePanelGroup id="songs-layout-group" orientation="horizontal" className="h-full">
         <ResizablePanel
           id="songs-list-panel"
-          defaultSize={35}
-          minSize={25}
-          maxSize={50}
+          defaultSize="35%"
+          minSize="25%"
+          maxSize="50%"
           className="flex flex-col border-r bg-background"
         >
           <div className="border-b border-r p-4 lg:p-6">
@@ -549,8 +550,8 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
 
         <ResizablePanel
           id="songs-detail-panel"
-          defaultSize={65}
-          minSize={40}
+          defaultSize="65%"
+          minSize="40%"
           className="hidden md:flex"
         >
           {isCreatingNewSong ? (

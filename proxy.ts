@@ -35,22 +35,35 @@ function validateEnvVars(): SupabaseEnvVars | null {
 function createSupabaseClient(
   request: NextRequest,
   envVars: SupabaseEnvVars,
-  cookiesToSet: CookieToSet[]
+  cookiesToSet: CookieToSet[],
+  headersToSet: Record<string, string>
 ) {
   const cookies: CookieMethodsServer = {
     getAll() {
       return request.cookies.getAll()
     },
-    setAll(cookiesToSetFromSupabase) {
+    setAll(cookiesToSetFromSupabase, headersFromSupabase) {
       cookiesToSetFromSupabase.forEach(({ name, value, options }) => {
         request.cookies.set(name, value)
         cookiesToSet.push({ name, value, options })
       })
+      // Cache-Control headers that keep a CDN from caching (and serving to
+      // other users) a response that carries refreshed session cookies.
+      Object.assign(headersToSet, headersFromSupabase)
     }
   }
 
   return createServerClient(envVars.supabaseUrl, envVars.supabasePublishableKey, {
     cookies
+  })
+}
+
+function applyAuthHeadersToResponse(
+  response: NextResponse,
+  headersToSet: Record<string, string>
+): void {
+  Object.entries(headersToSet).forEach(([key, value]) => {
+    response.headers.set(key, value)
   })
 }
 
@@ -92,7 +105,8 @@ export async function proxy(request: NextRequest) {
 
   try {
     const cookiesToSet: CookieToSet[] = []
-    const supabase = createSupabaseClient(request, envVars, cookiesToSet)
+    const headersToSet: Record<string, string> = {}
+    const supabase = createSupabaseClient(request, envVars, cookiesToSet, headersToSet)
 
     // getClaims verifies the JWT locally (against cached JWKS) instead of
     // calling the Supabase Auth server on every request like getUser does.
@@ -134,6 +148,7 @@ export async function proxy(request: NextRequest) {
     }
 
     applyCookiesToResponse(response, cookiesToSet)
+    applyAuthHeadersToResponse(response, headersToSet)
     return response
   } catch (error) {
     console.error("Error in proxy:", error)

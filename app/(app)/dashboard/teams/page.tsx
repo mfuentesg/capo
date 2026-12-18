@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { TeamsClient, rawApi as teamsApi } from "@/features/teams"
 import { createClient } from "@/lib/supabase/server"
+import { getAuthUserId } from "@/features/auth/server"
 import { getTranslations } from "@/lib/i18n/translations"
 import { cookies } from "next/headers"
 import { defaultLocale, isValidLocale } from "@/lib/i18n/config"
@@ -17,11 +18,9 @@ export default async function TeamsPage() {
   const locale =
     localeCookie && isValidLocale(localeCookie.value) ? localeCookie.value : defaultLocale
 
-  const {
-    data: { user: authUser }
-  } = await supabase.auth.getUser()
+  const userId = await getAuthUserId(supabase)
 
-  if (!authUser) {
+  if (!userId) {
     const { redirect } = await import("next/navigation")
     redirect("/")
   }

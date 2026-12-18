@@ -52,7 +52,6 @@ export function LoginForm({ className, showLogo = true, ...props }: LoginFormPro
     const previousError = errorRef.current
 
     if (error && error !== previousError && isLoading) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsLoading(false)
     }
 

@@ -223,12 +223,12 @@ function parseChord(
     return exactMap[suffix] || suffix
   }
 
-  const lookupKey = getStandardNote((parsed.root.originalKeyString || "") + (parsed.root.modifier || ""))
+  const lookupKey = getStandardNote((parsed.root.originalKeyString || "") + (parsed.root.accidental || ""))
 
   // 1. Try slash chord lookup if applicable
   if (parsed.bass && parsed.bass.type === "symbol") {
     // Note: Bass note also needs to be normalized to database standard (e.g. /Gb -> /F#)
-    const rawBassNote = parsed.bass.originalKeyString + (parsed.bass.modifier || "")
+    const rawBassNote = parsed.bass.originalKeyString + (parsed.bass.accidental || "")
     const standardBass = keyLabel(getStandardNote(rawBassNote))
     
     let baseSuffix = (parsed.suffix || "").trim()
@@ -258,6 +258,7 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
   const { stop } = useChordAudio()
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset to the first fingering when the chord changes
     setPositionIndex(0)
     if (!chordName) stop()
   }, [chordName, stop])

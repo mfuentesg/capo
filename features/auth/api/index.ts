@@ -11,7 +11,7 @@ import * as authApi from "./authApi"
 export const api = createApi(authApi)
 
 // Re-export functions
-export { getUser, getSession } from "./authApi"
+export { getUser, getSession, getAuthUserId, getUserFromClaims } from "./authApi"
 
 // Re-export types
 export type { UserInfo } from "@/features/auth/types"

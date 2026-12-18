@@ -181,21 +181,23 @@ export function useUpdateSong() {
       if (previousDetail) {
         queryClient.setQueryData(songsKeys.detail(songId), { ...previousDetail, ...updates })
       }
-      return { snapshots, previousDetail }
+      // Confirm right away: the cache already shows the change, so waiting for the server
+      // round trip only delays feedback. onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts?.songUpdated || "Song updated")
+      return { snapshots, previousDetail, toastId }
     },
     onError: (_err, { songId }, rollbackContext) => {
       restoreSongQueries(queryClient, rollbackContext?.snapshots)
       if (rollbackContext?.previousDetail) {
         queryClient.setQueryData(songsKeys.detail(songId), rollbackContext.previousDetail)
       }
-      toast.error(t.toasts?.error || "Failed to update song")
+      toast.error(t.toasts?.error || "Failed to update song", { id: rollbackContext?.toastId })
     },
     onSuccess: (updatedSong) => {
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
         old?.map((s) => (s.id === updatedSong.id ? { ...s, ...updatedSong } : s))
       )
       queryClient.setQueryData(songsKeys.detail(updatedSong.id), updatedSong)
-      toast.success(t.toasts?.songUpdated || "Song updated")
     }
   })
 }
@@ -217,16 +219,16 @@ export function useDeleteSong() {
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
         old?.filter((s) => s.id !== songId)
       )
-      return { snapshots }
+      const toastId = toast.success(t.toasts?.songDeleted || "Song deleted")
+      return { snapshots, toastId }
     },
     onError: (_err, _songId, rollbackContext) => {
       restoreSongQueries(queryClient, rollbackContext?.snapshots)
-      toast.error(t.toasts?.error || "Failed to delete song")
+      toast.error(t.toasts?.error || "Failed to delete song", { id: rollbackContext?.toastId })
     },
     onSuccess: (_, songId) => {
       queryClient.removeQueries({ queryKey: songsKeys.detail(songId) })
       void queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
-      toast.success(t.toasts?.songDeleted || "Song deleted")
     }
   })
 }
@@ -248,17 +250,17 @@ export function useTransferSongToTeam() {
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
         old?.filter((s) => s.id !== songId)
       )
-      return { snapshots }
+      const toastId = toast.success(t.toasts?.songTransferred || "Song transferred to team")
+      return { snapshots, toastId }
     },
     onSuccess: (_, { songId }) => {
       queryClient.removeQueries({ queryKey: songsKeys.detail(songId) })
       void queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
-      toast.success(t.toasts?.songTransferred || "Song transferred to team")
     },
     onError: (error, _vars, rollbackContext) => {
       restoreSongQueries(queryClient, rollbackContext?.snapshots)
       console.error("Error transferring song to team:", error)
-      toast.error(t.toasts?.error || "Failed to transfer song")
+      toast.error(t.toasts?.error || "Failed to transfer song", { id: rollbackContext?.toastId })
     }
   })
 }

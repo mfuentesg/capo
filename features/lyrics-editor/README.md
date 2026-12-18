@@ -74,7 +74,14 @@ Section directives accept an optional **name**, **repeat count**, and **performa
 {soc: Chorus, attention, forte}  multiple flags, no count
 {sob: Bridge, vamp}              flag only
 {soi: Intro, inline}             inline flag — chords rendered beside lyrics
+{start_of_chorus: Coro, transpose: 2}   shift this section's chords up 2 semitones
+{start_of_chorus: Coro, transpose: -2}  shift this section's chords down 2 semitones
+{repeat: Coro, transpose: 2}            repeat shifted up 2 semitones
 ```
+
+#### Section transpose
+
+`transpose: N` (signed integer semitones, positive up, negative down) shifts only that section's chords. It adds to the global Transpose control. It works on chorus/verse/bridge/intro/outro/pre-chorus (and tab/grid) sections, `{repeat}`, and `{start_of_extend}`; invalid values are ignored. A `{repeat}` clones the original section's content and does **not** inherit the section's `transpose:` — only its own `transpose:` shifts it.
 
 The editor autocompletes counts and flags after each comma: type `{soc: Chorus, ` and the completion menu shows `2`–`8` and all available flags.
 

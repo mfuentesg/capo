@@ -124,6 +124,11 @@ const FLAG_COMPLETIONS = [
   { label: "tag", detail: "tag — ending tag" },
   { label: "skip", detail: "skip — mark to skip" },
   { label: "break", detail: "break — rest/break" },
+  {
+    label: "transpose",
+    detail: "shift this section's chords by N semitones — e.g. transpose: 2",
+    apply: "transpose: "
+  },
 ]
 
 const COUNT_COMPLETIONS = ["2", "3", "4", "5", "6", "7", "8"].map((n) => ({

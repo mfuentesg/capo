@@ -1,9 +1,9 @@
 import { setViewFilterCookie, getInitialAppContextData } from "../server"
 import { VIEW_FILTER_KEY, SELECTED_TEAM_ID_KEY } from "../constants"
 import { createClient } from "@/lib/supabase/server"
-import { getUser } from "@/features/auth"
-import { getTeamsWithClient } from "@/features/teams"
-import { getUserPreferences } from "@/features/songs"
+import { getUser } from "@/features/auth/server"
+import { getTeamsWithClient } from "@/features/teams/server"
+import { getUserPreferences } from "@/features/songs/server"
 import { cookies } from "next/headers"
 
 // Declare at module scope so they're accessible in all tests
@@ -19,16 +19,16 @@ jest.mock("@/lib/supabase/server", () => ({
   createClient: jest.fn()
 }))
 
-jest.mock("@/features/auth", () => ({
+jest.mock("@/features/auth/server", () => ({
   getUser: jest.fn()
 }))
 
-jest.mock("@/features/teams", () => ({
+jest.mock("@/features/teams/server", () => ({
   getTeamsWithClient: jest.fn(),
   api: { getTeams: jest.fn() }
 }))
 
-jest.mock("@/features/songs", () => ({
+jest.mock("@/features/songs/server", () => ({
   getUserPreferences: jest.fn()
 }))
 

@@ -246,6 +246,23 @@ describe("Proxy", () => {
       expect(response).toBeDefined()
     })
 
+    it("should forward Supabase cache-control headers onto the response", async () => {
+      createServerClient.mockImplementation((url: string, key: string, options: any) => {
+        options.cookies.setAll(
+          [{ name: "sb-token", value: "token-value", options: { httpOnly: true } }],
+          { "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0" }
+        )
+        return mockSupabase
+      })
+      mockSupabase.auth.getClaims.mockResolvedValue({ data: null, error: null })
+
+      const response = await proxy(new NextRequest("http://localhost:3000/"))
+
+      expect(response.headers.get("cache-control")).toBe(
+        "private, no-cache, no-store, must-revalidate, max-age=0"
+      )
+    })
+
     it("should use correct Supabase client configuration", async () => {
       mockSupabase.auth.getClaims.mockResolvedValue({
         data: null,

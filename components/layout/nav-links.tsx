@@ -17,9 +17,16 @@ interface NavLinksProps {
   items: NavItem[]
   variant?: "horizontal" | "vertical"
   onItemClick?: () => void
+  /**
+   * Prefetch each route's full data, not only its loading shell. Dashboard pages are dynamic,
+   * so by default a click still waits for a server round trip (~300-500ms from far-away
+   * clients). A full prefetch is cached by the router for 5 minutes, which makes the click
+   * instant. Costs one extra server render per link per prefetch, so keep it for primary nav.
+   */
+  prefetch?: boolean
 }
 
-export function NavLinks({ items, variant = "horizontal", onItemClick }: NavLinksProps) {
+export function NavLinks({ items, variant = "horizontal", onItemClick, prefetch }: NavLinksProps) {
   const pathname = usePathname()
 
   const baseClasses = variant === "horizontal" ? "gap-2 rounded-full" : "w-full justify-start gap-3"
@@ -33,7 +40,7 @@ export function NavLinks({ items, variant = "horizontal", onItemClick }: NavLink
         const Icon = item.icon
 
         return (
-          <Link key={item.href} href={item.href} onClick={onItemClick}>
+          <Link key={item.href} href={item.href} onClick={onItemClick} prefetch={prefetch}>
             <Button
               variant={isActive ? "secondary" : "ghost"}
               className={cn(baseClasses, isActive && "font-medium")}

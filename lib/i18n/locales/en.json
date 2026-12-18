@@ -193,6 +193,7 @@
     "lyricsFormatInfo": "Enter lyrics in ChordPro format. Chords are displayed inline with the lyrics.",
     "lyricsTitle": "Lyrics",
     "noLyrics": "This song does not have lyrics yet.",
+    "lyricsLoadError": "Couldn't load the lyrics.",
     "lyricsAvailable": "Lyrics are available for this song.",
     "lyrics": {
       "settings": "Settings",

@@ -6,10 +6,10 @@ import {
   usePlaylists,
   useCreatePlaylist,
   useAddSongsToPlaylist
-} from "@/features/playlists"
+} from "@/features/playlists/lite"
 import { useUser } from "@/features/auth"
 import { useTranslation } from "@/hooks/use-translation"
-import type { Playlist } from "@/features/playlists"
+import type { Playlist } from "@/features/playlists/lite"
 
 /**
  * Client component that handles playlist draft state.

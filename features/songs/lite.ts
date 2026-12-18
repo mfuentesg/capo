@@ -1,0 +1,9 @@
+/**
+ * Lightweight client entry for the songs feature.
+ *
+ * Use this from layouts and shared shell components instead of the main barrel
+ * (`@/features/songs`), which re-exports dialogs and forms (zod, react-hook-form, ...)
+ * that would otherwise be downloaded on every route.
+ */
+export { TagBadge } from "./components/tag-badge"
+export type { Song } from "./types"

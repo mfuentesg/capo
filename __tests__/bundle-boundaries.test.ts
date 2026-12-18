@@ -23,7 +23,12 @@ const HEAVY_PACKAGES = [
   "@codemirror/",
   "@uiw/react-codemirror",
   "@tombatossals/",
-  "tone"
+  "tone",
+  // Page-specific UI: only some routes render these, so layouts must not reach them.
+  "react-day-picker",
+  "react-resizable-panels",
+  "@dnd-kit/",
+  "@hello-pangea/dnd"
 ]
 
 const LAYOUTS = [

@@ -158,17 +158,18 @@ export function useUpdatePlaylist() {
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === playlistId ? { ...p, ...updates } : p))
       )
-      return { snapshots }
+      // Confirm right away; onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts?.playlistUpdated || "Playlist updated")
+      return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
       restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
-      toast.error(t.toasts?.error || "Something went wrong")
+      toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
     },
     onSuccess: (updatedPlaylist) => {
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === updatedPlaylist.id ? updatedPlaylist : p))
       )
-      toast.success(t.toasts?.playlistUpdated || "Playlist updated")
     }
   })
 }
@@ -190,15 +191,16 @@ export function useDeletePlaylist() {
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.filter((p) => p.id !== playlistId)
       )
-      return { snapshots }
+      // Confirm right away; onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts?.playlistDeleted || "Playlist deleted")
+      return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
       restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
-      toast.error(t.toasts?.error || "Something went wrong")
+      toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
-      toast.success(t.toasts?.playlistDeleted || "Playlist deleted")
     }
   })
 }
@@ -222,15 +224,16 @@ export function useArchivePlaylist() {
           p.id === playlistId ? { ...p, archivedAt: new Date().toISOString() } : p
         )
       )
-      return { snapshots }
+      // Confirm right away; onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts?.playlistArchived || "Playlist archived")
+      return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
       restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
-      toast.error(t.toasts?.error || "Something went wrong")
+      toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
-      toast.success(t.toasts?.playlistArchived || "Playlist archived")
     }
   })
 }
@@ -252,15 +255,16 @@ export function useUnarchivePlaylist() {
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === playlistId ? { ...p, archivedAt: undefined } : p))
       )
-      return { snapshots }
+      // Confirm right away; onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts?.playlistUnarchived || "Playlist unarchived")
+      return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
       restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
-      toast.error(t.toasts?.error || "Something went wrong")
+      toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
-      toast.success(t.toasts?.playlistUnarchived || "Playlist unarchived")
     }
   })
 }

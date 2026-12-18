@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react"
-import type { Song } from "@/features/songs"
+import type { Song } from "@/features/songs/lite"
 
 export interface PlaylistDraftContextType {
   playlistDraft: Song[]

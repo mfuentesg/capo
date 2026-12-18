@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils"
 import { getKeyColorClasses, getBpmColorClasses, getFrequencyColorClasses } from "@/lib/badge-colors"
 import { TeamIcon } from "@/components/ui/icon-picker"
 import { useTranslation } from "@/hooks/use-translation"
-import { TagBadge } from "@/features/songs"
-import type { Song } from "@/features/songs"
+import { TagBadge } from "@/features/songs/lite"
+import type { Song } from "@/features/songs/lite"
 
 interface SongFrequencyBadgeInfo {
   count: number

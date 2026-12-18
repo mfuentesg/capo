@@ -22,7 +22,9 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" resolves through the GitHub API, which rate-limits shared runners
+          # (two merges a minute apart both failed here). Bump deliberately.
+          version: 3.7.0
 
       - name: Link Supabase project
         run: supabase link --project-ref $SUPABASE_PROJECT_ID

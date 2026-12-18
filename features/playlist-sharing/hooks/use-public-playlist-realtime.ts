@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { api } from "@/features/playlists"
-import type { Song } from "@/features/songs"
+import { api } from "@/features/playlists/lite"
+import type { Song } from "@/features/songs/lite"
 
 interface PublicPlaylistRealtimeCallbacks {
   onSongsChange: (songs: Song[]) => void

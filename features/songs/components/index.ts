@@ -1,4 +1,4 @@
-export { SongsClient } from "./songs-client"
+export { SongsClient } from "./songs-client-lazy"
 export { SongDetail } from "./song-detail"
 export { SongList, SongSkeleton } from "./song-list"
 export { SongItem } from "./song-item"

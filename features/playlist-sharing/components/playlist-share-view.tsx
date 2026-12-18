@@ -20,24 +20,24 @@ import { useMutation } from "@tanstack/react-query"
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd"
 import { useLocale } from "@/features/settings"
 import { useUser } from "@/features/auth"
-import { useTeams } from "@/features/teams"
+import { useTeams } from "@/features/teams/lite"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { LyricsView } from "@/features/lyrics-editor"
-import { reorderPlaylistSongsAction, updatePlaylistAction } from "@/features/playlists"
-import type { PlaylistWithSongs, Playlist } from "@/features/playlists"
-import type { Song } from "@/features/songs"
+import { reorderPlaylistSongsAction, updatePlaylistAction } from "@/features/playlists/lite"
+import type { PlaylistWithSongs, Playlist } from "@/features/playlists/lite"
+import type { Song } from "@/features/songs/lite"
 import {
   useAllUserSongSettings,
   useEffectiveSongSettings,
   useUpsertUserSongSettings,
   useUserPreferences,
-  useUpdateSong
-} from "@/features/songs"
-import { TagBadge } from "@/features/songs"
+  useUpdateSong,
+  TagBadge
+} from "@/features/songs/lite"
 import { usePublicPlaylistRealtime } from "../hooks"
 import { formatLongDate } from "@/lib/utils"
 

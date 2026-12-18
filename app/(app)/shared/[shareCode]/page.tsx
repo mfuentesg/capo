@@ -2,7 +2,7 @@ import { cache } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { PlaylistShareView } from "@/features/playlist-sharing"
-import { api } from "@/features/playlists"
+import { api } from "@/features/playlists/server"
 
 // Deduplicates the fetch between generateMetadata and the page render
 const getPlaylistByShareCode = cache((shareCode: string) =>

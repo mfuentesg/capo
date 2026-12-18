@@ -6,4 +6,12 @@
  * that would otherwise be downloaded on every route.
  */
 export { TagBadge } from "./components/tag-badge"
+export { useUpdateSong } from "./hooks/use-songs"
+export {
+  useUserSongSettings,
+  useUpsertUserSongSettings,
+  useEffectiveSongSettings,
+  useAllUserSongSettings
+} from "./hooks/use-user-song-settings"
+export { useUserPreferences } from "./hooks/use-user-preferences"
 export type { Song } from "./types"

@@ -1,0 +1,21 @@
+name: Keep warm
+
+# Vercel scales the function to zero after a quiet period, and the first visit
+# afterwards pays a 1.5-2.5 s cold start (measured). One cheap request every few
+# minutes keeps the instance alive for the real visitors. GitHub schedules are
+# best-effort, so runs can be late; the cost of a miss is one cold start.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping production
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request the login page
+        run: curl --silent --show-error --fail --max-time 20 --output /dev/null --write-out "status=%{http_code} ttfb=%{time_starttransfer}s\n" https://capo.mfuentesg.dev/login

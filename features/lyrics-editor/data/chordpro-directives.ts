@@ -128,7 +128,7 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     name: "start_of_tab",
     shorthand: "sot",
     category: "section",
-    description: "Marks the beginning of a guitar tablature section. Pair with {end_of_tab} or {eot}.",
+    description: "Marks the beginning of a guitar tablature section. Pair with {end_of_tab} or {eot}. Add a 'transpose: N' token (signed semitones) to shift only this section's bracketed chords; plain tab notation is untouched.",
     example:
       "{sot: Intro}\ne|--0--2--3--2--0----|\nB|--1--1--1--1--1----|\nG|--0--0--0--0--0----|\n{eot}"
   },
@@ -136,7 +136,7 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     name: "start_of_grid",
     shorthand: "sog",
     category: "section",
-    description: "Marks the beginning of a chord grid section. Pair with {end_of_grid} or {eog}.",
+    description: "Marks the beginning of a chord grid section. Pair with {end_of_grid} or {eog}. Add a 'transpose: N' token (signed semitones) to shift only this section's bracketed chords.",
     example:
       "{sog: Progression}\n| C . . . | G . . . |\n| Am . . . | F . . . |\n{eog}"
   },
@@ -157,7 +157,8 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     category: "section",
     description:
       "Marks the beginning of an outro section. Pair with {end_of_outro} or {eoo}. Accepts an optional name, repeat count, and performance flags (including 'inline'). Custom extension. Add a 'transpose: N' token (signed semitones, e.g. transpose: 2 or transpose: -2) to shift only this section's chords; it adds to the global Transpose control.",
-    example: "{soo: Outro, inline}\nBass: [Gm][Bb][Dm] x2\n{eoo}\n\n{soo: Outro, transpose: -2}  ← outro down 2 semitones"
+    example:
+      "{soo: Outro, inline}\nBass: [Gm][Bb][Dm] x2\n{eoo}\n\n{soo: Outro, transpose: -2}  ← outro down 2 semitones"
   },
   {
     name: "start_of_pre_chorus",
@@ -290,7 +291,7 @@ export const CHORDPRO_DIRECTIVES: ChordProDirective[] = [
     description:
       "Prepends a named section's content and then appends the block's own body, rendering the combined result as a single collapsible section. Accepts the same options as {repeat}: optional repeat count, 'inline' flag, and 'label:' token. The base section must be defined using {soc/sov/sob/soi: Name} or {comment: Name} earlier in the song. Pair with {end_of_extend} or {eoex}. Custom extension. Accepts 'transpose: N' to shift the combined chords by N semitones; like {repeat}, it clones the original section and does not inherit its transpose.",
     example:
-      "{soi: Intro}\n[D][A]\n{eoi}\n\n{start_of_extend: Intro, label: \"Extended Intro\", inline}\n[D][G][Bm]\n{end_of_extend}\n\n← renders as:\nExtended Intro\n[D][A]\n[D][G][Bm]"
+      "{soi: Intro}\n[D][A]\n{eoi}\n\n{start_of_extend: Intro, label: \"Extended Intro\", inline}\n[D][G][Bm]\n{end_of_extend}\n\n← renders as:\nExtended Intro\n[D][A]\n[D][G][Bm]\n\n{start_of_extend: Intro, transpose: 2}  ← combined chords up 2 semitones"
   }
 ]
 

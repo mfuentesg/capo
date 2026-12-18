@@ -118,3 +118,36 @@ describe("repeat and extend transpose", () => {
     expect(chords(ext.html)).toEqual(["D", "A"])
   })
 })
+
+describe("transpose clamping and inline", () => {
+  it("reduces huge values to one octave instantly", () => {
+    const start = Date.now()
+    const big = parseSectionValue("Coro, transpose: 99999999999").transpose
+    const huge = parseSectionValue(`Coro, transpose: ${"9".repeat(400)}`).transpose
+    const hugeNeg = parseSectionValue(`Coro, transpose: -${"9".repeat(400)}`).transpose
+    for (const v of [big, huge, hugeNeg]) expect(Math.abs(v)).toBeLessThanOrEqual(11)
+    expect(Date.now() - start).toBeLessThan(500)
+  })
+
+  it("normalizes octave multiples to 0 (no -0)", () => {
+    expect(Object.is(parseSectionValue("A, transpose: -12").transpose, 0)).toBe(true)
+    expect(Object.is(parseSectionValue("A, transpose: 12").transpose, 0)).toBe(true)
+  })
+
+  it("transpose: 14 renders like 2, and +-12 render the original", () => {
+    const at = (t: string) => render(`{soc: C, transpose: ${t}}\n[C]x\n{eoc}`)[0].html
+    expect(at("14")).toBe(at("2"))
+    expect(at("-12")).toBe(at("0"))
+    expect(chords(at("12"))).toEqual(["C"])
+  })
+
+  it("renders a huge value without hanging", () => {
+    const segs = render("{soc: C, transpose: 123456789}\n[C]x\n{eoc}")
+    expect(chords(segs[0].html)).toHaveLength(1)
+  }, 5000)
+
+  it("shifts chords in the inline layout", () => {
+    const segs = render("{soi: Intro, inline, transpose: 2}\n[C] [G]\n{eoi}")
+    expect(chords(segs[0].html)[0]).toBe("D")
+  })
+})

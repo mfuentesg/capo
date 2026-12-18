@@ -494,7 +494,10 @@ export function parseSectionValue(raw: string): {
     }
     const transposeMatch = part.match(/^transpose:\s*([+-]?\d+)$/i)
     if (transposeMatch) {
-      transpose = parseInt(transposeMatch[1], 10)
+      // Chord shifts repeat every octave, and chordsheetjs cost is linear in the shift,
+      // so reduce to |n| <= 11 (also guards against Infinity/NaN from huge digit strings).
+      const n = parseInt(transposeMatch[1], 10) % 12
+      transpose = Number.isFinite(n) && n !== 0 ? n : 0
       continue
     }
     const n = Number(part)

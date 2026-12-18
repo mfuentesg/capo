@@ -114,6 +114,12 @@ const FLAG_DIRECTIVES = new Set([
   "start_of_extend", "soex",
 ])
 
+// Directives that accept flags but where a per-section transpose has no effect
+const NO_TRANSPOSE_DIRECTIVES = new Set([
+  "comment", "c", "comment_italic", "comment_box",
+  "start_of_box", "sbox",
+])
+
 const FLAG_COMPLETIONS = [
   { label: "label", detail: "compact title chip — no body content" },
   { label: "inline", detail: "render chords inline with text" },
@@ -207,7 +213,7 @@ const chordHighlight = HighlightStyle.define([
   { tag: tags.atom, color: "var(--chord)" },
 ])
 
-function chordProCompletions(context: CompletionContext) {
+export function chordProCompletions(context: CompletionContext) {
   // Flag/count completion: inside a section directive value, after a comma.
   // Matches e.g. "{soc: Chorus, " or "{soi: Intro, 2, fo" up to the cursor.
   const flagMatch = context.matchBefore(/\{([\w_]+):[^,}]+(?:,[^,}]*)*,\s*\w*/)
@@ -228,9 +234,13 @@ function chordProCompletions(context: CompletionContext) {
 
       const hasCount = Array.from(alreadyUsed).some((t) => /^\d+$/.test(t))
 
+      const noTranspose = NO_TRANSPOSE_DIRECTIVES.has(directiveMatch[1].toLowerCase())
+
       const options = [
         ...(!hasCount ? COUNT_COMPLETIONS : []),
-        ...FLAG_COMPLETIONS.filter((f) => !alreadyUsed.has(f.label)),
+        ...FLAG_COMPLETIONS.filter(
+          (f) => !alreadyUsed.has(f.label) && !(noTranspose && f.label === "transpose")
+        ),
       ].map((o) => ({ ...o, type: "keyword" as const }))
 
       return { from, options, filter: true }

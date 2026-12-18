@@ -15,13 +15,13 @@ export {
 
 export type { Playlist, PlaylistWithSongs, PlaylistDetailProps, PlaylistListProps } from "./types"
 
+// From the defining module, not "./utils": that barrel also re-exports DraggablePlaylist (dnd-kit)
 export {
-  DraggablePlaylist,
   isRecentlyPlayed,
   getFrequencyBadgeInfo,
   SONG_REPETITION_WINDOW_DAYS
-} from "./utils"
-export type { SongFrequency, SongFrequencyBadgeInfo } from "./utils"
+} from "./utils/song-frequency"
+export type { SongFrequency, SongFrequencyBadgeInfo } from "./utils/song-frequency"
 
 export {
   api,

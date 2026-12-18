@@ -39,7 +39,7 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          <NavLinks items={navItems} variant="horizontal" />
+          <NavLinks items={navItems} variant="horizontal" prefetch />
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">

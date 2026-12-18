@@ -138,7 +138,12 @@ export function MobileNavDrawer({ isOpen, onOpenChange }: MobileNavDrawerProps) 
         <div className="border-t" />
 
         <nav className="mt-2 flex flex-col gap-2 px-3" data-vaul-no-drag>
-          <NavLinks items={navItems} variant="vertical" onItemClick={() => onOpenChange(false)} />
+          <NavLinks
+            items={navItems}
+            variant="vertical"
+            prefetch
+            onItemClick={() => onOpenChange(false)}
+          />
         </nav>
       </DrawerContent>
     </Drawer>

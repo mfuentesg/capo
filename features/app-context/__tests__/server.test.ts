@@ -1,7 +1,7 @@
 import { setViewFilterCookie, getInitialAppContextData } from "../server"
 import { VIEW_FILTER_KEY, SELECTED_TEAM_ID_KEY } from "../constants"
 import { createClient } from "@/lib/supabase/server"
-import { getUser } from "@/features/auth/server"
+import { getUserFromClaims } from "@/features/auth/server"
 import { getTeamsWithClient } from "@/features/teams/server"
 import { getUserPreferences } from "@/features/songs/server"
 import { cookies } from "next/headers"
@@ -20,7 +20,9 @@ jest.mock("@/lib/supabase/server", () => ({
 }))
 
 jest.mock("@/features/auth/server", () => ({
-  getUser: jest.fn()
+  getUser: jest.fn(),
+  getAuthUserId: jest.fn(),
+  getUserFromClaims: jest.fn()
 }))
 
 jest.mock("@/features/teams/server", () => ({
@@ -56,13 +58,9 @@ describe("setViewFilterCookie", () => {
 })
 
 describe("getInitialAppContextData", () => {
-  const mockGetUser = jest.fn()
-
   beforeEach(() => {
-    ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: mockGetUser }
-    })
-    ;(getUser as jest.Mock).mockResolvedValue(null)
+    ;(createClient as jest.Mock).mockResolvedValue({})
+    ;(getUserFromClaims as jest.Mock).mockResolvedValue(null)
     ;(getTeamsWithClient as jest.Mock).mockResolvedValue([])
     ;(getUserPreferences as jest.Mock).mockResolvedValue(null)
     // Default: no cookies set
@@ -70,7 +68,6 @@ describe("getInitialAppContextData", () => {
   })
 
   it("returns initialViewFilter: all when no view filter cookie is set", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } })
 
     const result = await getInitialAppContextData()
 
@@ -78,7 +75,6 @@ describe("getInitialAppContextData", () => {
   })
 
   it("returns initialViewFilter: all when view filter cookie is 'all'", async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } })
     mockGet.mockImplementation((key: string) => {
       if (key === VIEW_FILTER_KEY) return { value: "all" }
       return undefined
@@ -90,9 +86,7 @@ describe("getInitialAppContextData", () => {
   })
 
   it("returns initialViewFilter: personal when view filter cookie is 'personal'", async () => {
-    const authUser = { id: "user-1" }
-    mockGetUser.mockResolvedValue({ data: { user: authUser } })
-    ;(getUser as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
+    ;(getUserFromClaims as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
     ;(getTeamsWithClient as jest.Mock).mockResolvedValue([])
     mockGet.mockImplementation((key: string) => {
       if (key === VIEW_FILTER_KEY) return { value: "personal" }
@@ -105,9 +99,7 @@ describe("getInitialAppContextData", () => {
   })
 
   it("returns initialViewFilter: team when view filter cookie is 'team' and a team is selected", async () => {
-    const authUser = { id: "user-1" }
-    mockGetUser.mockResolvedValue({ data: { user: authUser } })
-    ;(getUser as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
+    ;(getUserFromClaims as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
     ;(getTeamsWithClient as jest.Mock).mockResolvedValue([{ id: "team-42" }])
     mockGet.mockImplementation((key: string) => {
       if (key === VIEW_FILTER_KEY) return { value: "team" }
@@ -121,9 +113,7 @@ describe("getInitialAppContextData", () => {
   })
 
   it("resets to initialViewFilter: all when view filter cookie is 'team' but no team is selected", async () => {
-    const authUser = { id: "user-1" }
-    mockGetUser.mockResolvedValue({ data: { user: authUser } })
-    ;(getUser as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
+    ;(getUserFromClaims as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
     ;(getTeamsWithClient as jest.Mock).mockResolvedValue([])
     mockGet.mockImplementation((key: string) => {
       if (key === VIEW_FILTER_KEY) return { value: "team" }

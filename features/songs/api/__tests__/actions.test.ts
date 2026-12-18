@@ -31,6 +31,12 @@ import {
   importSongFromCifraClubAction
 } from "../actions"
 
+jest.mock("@/features/auth/server", () => ({
+  // Mirrors the real helper: identity comes from the verified JWT claims
+  getAuthUserId: async (supabase: { auth: { getClaims: () => Promise<{ data: { claims?: { sub?: string } } | null }> } }) =>
+    (await supabase.auth.getClaims()).data?.claims?.sub ?? null
+}))
+
 jest.mock("@/lib/supabase/server", () => ({
   createClient: jest.fn()
 }))
@@ -124,7 +130,7 @@ describe("transferSongToTeamAction", () => {
 
   it("throws Unauthorized when no user is authenticated", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     await expect(transferSongToTeamAction("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "dddddddd-dddd-4ddd-8ddd-dddddddddddd")).rejects.toThrow("Unauthorized")
@@ -133,7 +139,7 @@ describe("transferSongToTeamAction", () => {
 
   it("transfers song to team", async () => {
     const mockSupabase = {
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null }) }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
     ;(transferSongToTeamApi as jest.Mock).mockResolvedValue(undefined)
@@ -147,7 +153,7 @@ describe("transferSongToTeamAction", () => {
 describe("getAllUserSongSettingsAction", () => {
   it("returns empty array when no user is authenticated", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     const result = await getAllUserSongSettingsAction()
@@ -157,7 +163,7 @@ describe("getAllUserSongSettingsAction", () => {
 
   it("calls getAllUserSongSettings with supabase and userId", async () => {
     const mockSupabase = {
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null }) }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
     ;(getAllUserSongSettings as jest.Mock).mockResolvedValue([
@@ -235,7 +241,7 @@ describe("getSongsAllBucketsAction", () => {
 describe("getUserSongSettingsAction", () => {
   it("returns null when no user is authenticated", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     const result = await getUserSongSettingsAction("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
@@ -247,7 +253,7 @@ describe("getUserSongSettingsAction", () => {
   it("calls getUserSongSettings with supabase, userId, and songId", async () => {
     const settings = { songId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", capo: 1, transpose: 0 }
     const mockSupabase = {
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null }) }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
     ;(getUserSongSettingsApi as jest.Mock).mockResolvedValue(settings)
@@ -262,7 +268,7 @@ describe("getUserSongSettingsAction", () => {
 describe("upsertUserSongSettingsAction", () => {
   it("throws Unauthorized when no user is authenticated", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     await expect(
@@ -274,7 +280,7 @@ describe("upsertUserSongSettingsAction", () => {
   it("calls upsertUserSongSettings with supabase, userId, songId, and settings", async () => {
     const settings = { songId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", capo: 2, transpose: 0 }
     const mockSupabase = {
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null }) }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
     ;(upsertUserSongSettingsApi as jest.Mock).mockResolvedValue(settings)
@@ -290,9 +296,9 @@ describe("upsertUserSongSettingsAction", () => {
 })
 
 describe("getUserProfileDataAction", () => {
-  it("returns null when no session exists", async () => {
+  it("returns null when no verified session exists", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getSession: jest.fn().mockResolvedValue({ data: { session: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     const result = await getUserProfileDataAction()
@@ -301,13 +307,13 @@ describe("getUserProfileDataAction", () => {
     expect(getUserProfileDataApi).not.toHaveBeenCalled()
   })
 
-  it("calls getUserProfileData with supabase and userId from session", async () => {
+  it("calls getUserProfileData with supabase and userId from claims", async () => {
     const profileData = { preferences: { lyricsColumns: 2 as const }, songSettings: [] }
     const mockSupabase = {
       auth: {
-        getSession: jest
+        getClaims: jest
           .fn()
-          .mockResolvedValue({ data: { session: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } } })
+          .mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null })
       }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
@@ -323,7 +329,7 @@ describe("getUserProfileDataAction", () => {
 describe("upsertUserPreferencesAction", () => {
   it("returns null when no user is authenticated", async () => {
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: null } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: null, error: null }) }
     })
 
     const result = await upsertUserPreferencesAction({ lyricsColumns: 2 })
@@ -335,7 +341,7 @@ describe("upsertUserPreferencesAction", () => {
   it("calls upsertUserPreferences with supabase and preferences", async () => {
     const prefs = { lyricsColumns: 1 as const }
     const mockSupabase = {
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" } }, error: null }) }
     }
     ;(createClient as jest.Mock).mockResolvedValue(mockSupabase)
     ;(upsertUserPreferencesApi as jest.Mock).mockResolvedValue(prefs)
@@ -362,7 +368,7 @@ Line two</pre></body></html>`
     // across test cases that all reuse the same mocked user id.
     const userId = expect.getState().currentTestName ?? "test-user"
     ;(createClient as jest.Mock).mockResolvedValue({
-      auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: userId } } }) }
+      auth: { getClaims: jest.fn().mockResolvedValue({ data: { claims: { sub: userId } }, error: null }) }
     })
   })
 

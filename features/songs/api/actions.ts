@@ -2,6 +2,7 @@
 
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { getAuthUserId } from "@/features/auth/server"
 import { uuidSchema, uuidArraySchema } from "@/lib/validation"
 import type { Song, UserSongSettings, UserPreferences, SongTag } from "../types"
 import type { UserProfileData } from "./user-preferences-api"
@@ -173,10 +174,8 @@ export async function transferSongToTeamAction(songId: string, teamId: string): 
   uuidSchema.parse(songId)
   uuidSchema.parse(teamId)
   const supabase = await createClient()
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
+  const userId = await getAuthUserId(supabase)
+  if (!userId) throw new Error("Unauthorized")
   await transferSongToTeamApi(supabase, songId, teamId)
 }
 
@@ -185,11 +184,9 @@ export async function getUserSongSettingsAction(
 ): Promise<UserSongSettings | null> {
   uuidSchema.parse(songId)
   const supabase = await createClient()
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
-  if (!user) return null
-  return getUserSongSettingsApi(supabase, user.id, songId)
+  const userId = await getAuthUserId(supabase)
+  if (!userId) return null
+  return getUserSongSettingsApi(supabase, userId, songId)
 }
 
 const userSongSettingsSchema = z.object({
@@ -206,20 +203,16 @@ export async function upsertUserSongSettingsAction(
   uuidSchema.parse(songId)
   userSongSettingsSchema.parse(settings)
   const supabase = await createClient()
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
-  return upsertUserSongSettingsApi(supabase, user.id, songId, settings)
+  const userId = await getAuthUserId(supabase)
+  if (!userId) throw new Error("Unauthorized")
+  return upsertUserSongSettingsApi(supabase, userId, songId, settings)
 }
 
 export async function getAllUserSongSettingsAction(): Promise<UserSongSettings[]> {
   const supabase = await createClient()
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
-  if (!user) return []
-  return getAllUserSongSettingsApi(supabase, user.id)
+  const userId = await getAuthUserId(supabase)
+  if (!userId) return []
+  return getAllUserSongSettingsApi(supabase, userId)
 }
 
 /**
@@ -228,11 +221,9 @@ export async function getAllUserSongSettingsAction(): Promise<UserSongSettings[]
  */
 export async function getUserProfileDataAction(): Promise<UserProfileData | null> {
   const supabase = await createClient()
-  const {
-    data: { session }
-  } = await supabase.auth.getSession()
-  if (!session?.user) return null
-  return getUserProfileDataApi(supabase, session.user.id)
+  const userId = await getAuthUserId(supabase)
+  if (!userId) return null
+  return getUserProfileDataApi(supabase, userId)
 }
 
 const userPreferencesSchema = z.object({
@@ -249,10 +240,8 @@ export async function upsertUserPreferencesAction(
 ): Promise<UserPreferences | null> {
   userPreferencesSchema.parse(preferences)
   const supabase = await createClient()
-  const {
-    data: { user }
-  } = await supabase.auth.getUser()
-  if (!user) return null
+  const userId = await getAuthUserId(supabase)
+  if (!userId) return null
   return upsertUserPreferencesApi(supabase, preferences)
 }
 
@@ -287,10 +276,8 @@ export async function importSongFromCifraClubAction(url: string): Promise<CifraC
 
   try {
     const supabase = await createClient()
-    const {
-      data: { user }
-    } = await supabase.auth.getUser()
-    if (isCifraImportRateLimited(user?.id ?? "anonymous")) {
+    const userId = await getAuthUserId(supabase)
+    if (isCifraImportRateLimited(userId ?? "anonymous")) {
       return { success: false, error: "rate_limited" }
     }
 

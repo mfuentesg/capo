@@ -5,4 +5,4 @@
  * "@/features/auth") so the feature's client components are not registered in
  * the importing route's client manifest and shipped to every page.
  */
-export { getUser } from "./api"
+export { getUser, getAuthUserId, getUserFromClaims } from "./api"

@@ -177,6 +177,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
   // (e.g. tag updates) are reflected in the detail panel without a reload.
   useEffect(() => {
     if (isCreatingNewSong) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync the detail panel with the query cache
     setSelectedSong((prev) => {
       if (!prev) return prev
       const updated = songs.find((s) => s.id === prev.id)

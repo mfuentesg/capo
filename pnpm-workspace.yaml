@@ -1,4 +1,8 @@
 allowBuilds:
-  esbuild: set this to true or false
-  sharp: set this to true or false
-  unrs-resolver: set this to true or false
+  '@parcel/watcher': false
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+overrides:
+  "@types/react": 19.2.7
+  "@types/react-dom": 19.2.3

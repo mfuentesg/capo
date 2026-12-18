@@ -258,6 +258,7 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
   const { stop } = useChordAudio()
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset to the first fingering when the chord changes
     setPositionIndex(0)
     if (!chordName) stop()
   }, [chordName, stop])

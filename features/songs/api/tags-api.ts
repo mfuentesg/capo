@@ -91,7 +91,7 @@ export async function createTag(
   context: AppContext
 ): Promise<SongTag> {
   const isTeam = context.type === "team"
-  const insert = isTeam
+  const insert: { name: string; color: string | null; team_id?: string; user_id?: string } = isTeam
     ? { name: name.trim(), color, team_id: context.teamId }
     : { name: name.trim(), color, user_id: context.userId }
 

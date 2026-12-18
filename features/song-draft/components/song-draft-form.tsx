@@ -86,6 +86,7 @@ export function SongDraftForm({
 
   // Notify parent of field changes for live preview
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/incompatible-library -- subscription form of watch() is the supported pattern here
     const subscription = form.watch((value) => {
       if (onChange) {
         onChange({

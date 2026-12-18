@@ -27,6 +27,7 @@ export function ChordDetailSheet({ chord, onClose }: ChordDetailSheetProps) {
   const { stop } = useChordAudio()
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset to the first fingering when the chord changes
     setPositionIndex(0)
     if (!chord) stop()
   }, [chord, stop])

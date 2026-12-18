@@ -117,6 +117,18 @@ export function PlaylistsClient({ initialPlaylists = [] }: { initialPlaylists?: 
 
 This guarantees server and client render the same initial HTML. React Query still manages cache, mutations, and background refetches normally after hydration.
 
+## Bundle Boundaries (client JS)
+
+Feature barrels (`features/[name]/index.ts`) re-export every component, so importing one from a layout or a server component ships all of that feature's libraries to every route under it. This already cost `/login` and every dashboard page ~290 KB of editor code. Rules:
+
+- **Server components, pages and server actions** import from `@/features/[name]/server` (exists for auth, teams, songs, playlists, app-context), not the barrel.
+- **Layouts and shared shell components** import hooks, helpers and types from `@/features/[name]/lite` (playlists, songs, teams), not the barrel.
+- Heavy, route-specific libraries (chordsheetjs, CodeMirror, the chord database, tone, dnd-kit, react-day-picker, react-resizable-panels) stay behind `next/dynamic`, imported only by the route that renders them. `LyricsView`, `ChordDiagram`, `PlaylistDraft` and `SongsClient` are already lazy in their barrels. `next/dynamic` does not forward refs.
+- `__tests__/bundle-boundaries.test.ts` fails if a layout (or the single-song page) statically reaches those libraries, and prints the import chain. Keep it green; when it fails, add a `lite`/`server` entry instead of weakening it.
+- Measure after a build with `pnpm build && pnpm bundle:sizes [budgetKB]` (gzip first-load JS per route). Current reference: `/login` ~215 KB, dashboard pages 225-300 KB, songs/playlists up to ~380 KB.
+
+Server round trips are the other cost: Supabase and Vercel are both in us-east-1, so users far from it pay the network distance once per request. The primary nav uses full `prefetch` for that reason, and optimistic mutations confirm immediately (`toast.success` in `onMutate`, replaced in place by the error on failure).
+
 ## Code Style
 
 Enforced by Prettier (`.prettierrc`):

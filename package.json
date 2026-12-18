@@ -8,6 +8,7 @@
     "dev:turbo": "next dev",
     "build": "next build --webpack",
     "build:analyze": "ANALYZE=true next build --webpack",
+    "bundle:sizes": "node scripts/route-sizes.mjs",
     "start": "next start",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",

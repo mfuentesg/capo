@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { activityKeys } from "./query-keys"
-import { api } from "../api"
+import { getActivitiesAction } from "../api/actions"
 import { useAppContext } from "@/features/app-context"
 import type { Activity } from "../api/activityApi"
 
@@ -14,15 +14,13 @@ export function useActivities(limit = 10) {
   const { context } = useAppContext()
 
   return useQuery<Activity[], Error, Activity[], readonly unknown[]>({
-    queryKey: context
-      ? [...activityKeys.list(context), limit]
-      : [...activityKeys.lists(), limit],
+    queryKey: context ? [...activityKeys.list(context), limit] : [...activityKeys.lists(), limit],
     queryFn: async () => {
       if (!context) {
         return []
       }
 
-      return (await api.getActivities(context, limit)) as Activity[]
+      return await getActivitiesAction(context, limit)
     },
     enabled: !!context
   })

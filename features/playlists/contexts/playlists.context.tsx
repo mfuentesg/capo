@@ -3,8 +3,12 @@
 import { createContext, useContext, useCallback, useMemo, type ReactNode } from "react"
 import type { Playlist } from "../types"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { api } from "../api"
-import { createPlaylistAction, updatePlaylistAction, deletePlaylistAction } from "../api/actions"
+import {
+  getPlaylistsAction,
+  createPlaylistAction,
+  updatePlaylistAction,
+  deletePlaylistAction
+} from "../api/actions"
 import { useAppContext } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 import { useLocale } from "@/features/settings"
@@ -29,7 +33,7 @@ export function PlaylistsProvider({ children }: { children: ReactNode }) {
 
   const { data: fetchedPlaylists = [], isLoading } = useQuery({
     queryKey: ["playlists", context],
-    queryFn: () => (context ? api.getPlaylists(context) : Promise.resolve([])),
+    queryFn: () => (context ? getPlaylistsAction(context) : Promise.resolve([])),
     staleTime: 30 * 1000,
     enabled: !!context
   })

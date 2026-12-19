@@ -2,9 +2,9 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useUser } from "@/features/auth"
-import { api } from "../api"
 import {
   getSongAction,
+  getSongsByIdsAction,
   getSongsAction,
   getSongsAllBucketsAction,
   createSongAction,
@@ -125,7 +125,7 @@ export function useSong(songId: string | null) {
 export function useSongsByIds(songIds: string[]) {
   return useQuery({
     queryKey: [...songsKeys.all, "byIds", [...songIds].sort().join(",")],
-    queryFn: () => api.getSongsByIds(songIds),
+    queryFn: () => getSongsByIdsAction(songIds),
     enabled: songIds.length > 0
   })
 }

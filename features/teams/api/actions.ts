@@ -6,6 +6,10 @@ import { createClient } from "@/lib/supabase/server"
 import { uuidSchema, emailSchema, tokenSchema } from "@/lib/validation"
 import type { Tables, TablesUpdate, TablesInsert } from "@/lib/supabase/database.types"
 import {
+  getTeams as getTeamsApi,
+  getTeam as getTeamApi,
+  getTeamMembers as getTeamMembersApi,
+  getTeamInvitations as getTeamInvitationsApi,
   createTeam as createTeamApi,
   updateTeam as updateTeamApi,
   deleteTeam as deleteTeamApi,
@@ -20,6 +24,7 @@ import {
   declineTeamInvitation as declineTeamInvitationApi,
   resendTeamInvitation as resendTeamInvitationApi
 } from "./teamsApi"
+import type { TeamWithMemberCount } from "./teamsApi"
 import type { PendingInvitation } from "../types"
 
 const teamRoleSchema = z.enum(["member", "admin", "owner", "viewer"])
@@ -29,6 +34,33 @@ const teamFieldsSchema = z.looseObject({
   description: z.string().max(500).nullish(),
   icon: z.string().max(50).nullish()
 })
+
+// Authenticated reads go through the server session: the browser client can silently return
+// zero rows under RLS with a stale session, which the UI would cache as a legitimate empty state.
+export async function getTeamsAction(): Promise<TeamWithMemberCount[]> {
+  const supabase = await createClient()
+  return getTeamsApi(supabase)
+}
+
+export async function getTeamAction(teamId: string): Promise<Tables<"teams"> | null> {
+  uuidSchema.parse(teamId)
+  const supabase = await createClient()
+  return getTeamApi(supabase, teamId)
+}
+
+export async function getTeamMembersAction(teamId: string) {
+  uuidSchema.parse(teamId)
+  const supabase = await createClient()
+  return getTeamMembersApi(supabase, teamId)
+}
+
+export async function getTeamInvitationsAction(
+  teamId: string
+): Promise<Tables<"team_invitations">[]> {
+  uuidSchema.parse(teamId)
+  const supabase = await createClient()
+  return getTeamInvitationsApi(supabase, teamId)
+}
 
 export async function createTeamAction(teamData: TablesInsert<"teams">): Promise<string> {
   const validated = teamFieldsSchema.parse(teamData) as TablesInsert<"teams">
@@ -144,7 +176,9 @@ export interface AcceptTeamInvitationResult {
   errorMessage: string | null
 }
 
-export async function acceptTeamInvitationAction(token: string): Promise<AcceptTeamInvitationResult> {
+export async function acceptTeamInvitationAction(
+  token: string
+): Promise<AcceptTeamInvitationResult> {
   if (!tokenSchema.safeParse(token).success) {
     return {
       teamId: null,

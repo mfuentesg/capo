@@ -9,6 +9,7 @@ import type { UserProfileData } from "./user-preferences-api"
 import type { AppContext } from "@/features/app-context"
 import {
   getSong as getSongApi,
+  getSongsByIds as getSongsByIdsApi,
   getSongs as getSongsApi,
   getSongsAllBuckets as getSongsAllBucketsApi,
   createSong as createSongApi,
@@ -64,6 +65,12 @@ export async function getSongAction(songId: string): Promise<Song | null> {
   return getSongApi(supabase, songId)
 }
 
+export async function getSongsByIdsAction(songIds: string[]): Promise<Song[]> {
+  uuidArraySchema.parse(songIds)
+  const supabase = await createClient()
+  return getSongsByIdsApi(supabase, songIds)
+}
+
 export async function getSongsAction(context: AppContext, searchQuery?: string): Promise<Song[]> {
   const supabase = await createClient()
   // Tags are embedded in the songs query itself, so both fetches run in parallel
@@ -104,10 +111,7 @@ export async function getTagsForContextAction(context: AppContext): Promise<Song
   return getTagsForContextApi(supabase, context)
 }
 
-export async function getTagsForUserAction(
-  userId: string,
-  teamIds: string[]
-): Promise<SongTag[]> {
+export async function getTagsForUserAction(userId: string, teamIds: string[]): Promise<SongTag[]> {
   uuidSchema.parse(userId)
   uuidArraySchema.parse(teamIds)
   const supabase = await createClient()
@@ -188,9 +192,7 @@ export async function transferSongToTeamAction(songId: string, teamId: string): 
   await transferSongToTeamApi(supabase, songId, teamId)
 }
 
-export async function getUserSongSettingsAction(
-  songId: string
-): Promise<UserSongSettings | null> {
+export async function getUserSongSettingsAction(songId: string): Promise<UserSongSettings | null> {
   uuidSchema.parse(songId)
   const supabase = await createClient()
   const userId = await getAuthUserId(supabase)

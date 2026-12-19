@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { teamsKeys } from "../hooks/query-keys"
-import { api as teamsApi } from "../api"
+import { getTeamAction, getTeamMembersAction, getTeamInvitationsAction } from "../api/actions"
 import { useUser } from "@/features/auth"
 import { useAppContext } from "@/features/app-context"
 import {
@@ -59,9 +59,10 @@ export function TeamDetailClient({
   >({
     queryKey: teamsKeys.detail(initialTeam.id),
     queryFn: async () => {
-      const teamData = await teamsApi.getTeam(initialTeam.id)
-      // Ensure we never return null when we have initialData
-      return teamData || initialTeam
+      const teamData = await getTeamAction(initialTeam.id)
+      // A missing row is unexpected here (we render from initialData): fail instead of caching it
+      if (!teamData) throw new Error("Team not found")
+      return teamData
     },
     enabled: !!user?.id,
     initialData: initialTeam,
@@ -83,7 +84,7 @@ export function TeamDetailClient({
     readonly unknown[]
   >({
     queryKey: teamsKeys.members(initialTeam.id),
-    queryFn: async () => await teamsApi.getTeamMembers(initialTeam.id),
+    queryFn: async () => await getTeamMembersAction(initialTeam.id),
     enabled: !!user?.id,
     initialData: initialMembers as (Tables<"team_members"> & {
       user_full_name: string | null
@@ -101,7 +102,7 @@ export function TeamDetailClient({
     readonly unknown[]
   >({
     queryKey: teamsKeys.invitations(initialTeam.id),
-    queryFn: async () => await teamsApi.getTeamInvitations(initialTeam.id),
+    queryFn: async () => await getTeamInvitationsAction(initialTeam.id),
     enabled: !!user?.id,
     initialData: initialInvitations,
     placeholderData: keepPreviousData,
@@ -139,10 +140,7 @@ export function TeamDetailClient({
   return (
     <div className="relative min-h-screen bg-background p-4 sm:p-6 lg:p-8 overflow-x-hidden">
       {/* Gradient orbs */}
-      <div
-        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-        aria-hidden
-      >
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
         <div
           className="absolute -top-40 -left-40 h-80 w-80 rounded-full opacity-[0.07] blur-3xl"
           style={{ background: "var(--color-accent-teams, oklch(0.495 0.265 295))" }}
@@ -187,4 +185,3 @@ export function TeamDetailClient({
     </div>
   )
 }
-

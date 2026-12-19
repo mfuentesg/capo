@@ -13,8 +13,12 @@ jest.mock("@tanstack/react-query", () => ({
   useQuery: jest.fn().mockReturnValue({ data: [], isLoading: false }),
   useQueryClient: jest.fn().mockReturnValue({ invalidateQueries: jest.fn() })
 }))
-jest.mock("@/features/auth", () => ({ useUser: jest.fn().mockReturnValue({ data: { id: "user-1" } }) }))
-jest.mock("@/features/teams/api", () => ({ api: { getTeams: jest.fn().mockResolvedValue([]) } }))
+jest.mock("@/features/auth", () => ({
+  useUser: jest.fn().mockReturnValue({ data: { id: "user-1" } })
+}))
+jest.mock("@/features/teams/api/actions", () => ({
+  getTeamsAction: jest.fn().mockResolvedValue([])
+}))
 jest.mock("@/features/teams/hooks/query-keys", () => ({ teamsKeys: { list: () => ["teams"] } }))
 
 function TestChild() {
@@ -24,7 +28,10 @@ function TestChild() {
 
 it("initializes viewFilter from initialViewFilter prop", () => {
   const { getByTestId } = render(
-    <AppContextProvider initialViewFilter={{ type: "personal" }} initialUser={{ id: "user-1", email: "a@b.com" }}>
+    <AppContextProvider
+      initialViewFilter={{ type: "personal" }}
+      initialUser={{ id: "user-1", email: "a@b.com" }}
+    >
       <TestChild />
     </AppContextProvider>
   )

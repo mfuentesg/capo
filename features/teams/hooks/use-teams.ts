@@ -2,9 +2,9 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { api as teamsApi } from "../api"
 import { TeamWithMemberCount } from "../api/teamsApi"
 import {
+  getTeamsAction,
   acceptTeamInvitationAction,
   updateTeamAction,
   deleteTeamAction,
@@ -39,7 +39,7 @@ export function useTeams(initialData?: TeamWithMemberCount[]) {
 
   return useQuery<TeamWithMemberCount[], Error, TeamWithMemberCount[], readonly ["teams", "list"]>({
     queryKey: teamsKeys.list(),
-    queryFn: async () => await teamsApi.getTeams(),
+    queryFn: async () => await getTeamsAction(),
     enabled: !!user?.id || !!initialData,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 1,
@@ -209,7 +209,10 @@ export function useTransferOwnership() {
       })
 
       if (previousTeam) {
-        queryClient.setQueryData(teamsKeys.detail(teamId), { ...previousTeam, created_by: newOwnerId })
+        queryClient.setQueryData(teamsKeys.detail(teamId), {
+          ...previousTeam,
+          created_by: newOwnerId
+        })
       }
 
       return { previousMembers, previousTeam }
@@ -267,7 +270,10 @@ export function useTransferOwnershipAndStay() {
       })
 
       if (previousTeam) {
-        queryClient.setQueryData(teamsKeys.detail(teamId), { ...previousTeam, created_by: newOwnerId })
+        queryClient.setQueryData(teamsKeys.detail(teamId), {
+          ...previousTeam,
+          created_by: newOwnerId
+        })
       }
 
       return { previousMembers, previousTeam }
@@ -422,17 +428,12 @@ export function useRemoveTeamMember() {
     },
     onMutate: async ({ teamId, userId }) => {
       await queryClient.cancelQueries({ queryKey: teamsKeys.members(teamId) })
-      const previousMembers = queryClient.getQueryData<MemberWithUser[]>(
-        teamsKeys.members(teamId)
-      )
+      const previousMembers = queryClient.getQueryData<MemberWithUser[]>(teamsKeys.members(teamId))
 
-      queryClient.setQueryData<MemberWithUser[]>(
-        teamsKeys.members(teamId),
-        (old) => {
-          if (!old) return []
-          return old.filter((m) => m.user_id !== userId)
-        }
-      )
+      queryClient.setQueryData<MemberWithUser[]>(teamsKeys.members(teamId), (old) => {
+        if (!old) return []
+        return old.filter((m) => m.user_id !== userId)
+      })
 
       return { previousMembers }
     },
@@ -475,9 +476,7 @@ export function useChangeTeamMemberRole() {
     },
     onMutate: async ({ teamId, userId, newRole }) => {
       await queryClient.cancelQueries({ queryKey: teamsKeys.members(teamId) })
-      const previousMembers = queryClient.getQueryData<MemberWithUser[]>(
-        teamsKeys.members(teamId)
-      )
+      const previousMembers = queryClient.getQueryData<MemberWithUser[]>(teamsKeys.members(teamId))
 
       queryClient.setQueryData<MemberWithUser[]>(teamsKeys.members(teamId), (old) => {
         if (!old) return []
@@ -637,8 +636,7 @@ export function useDeclineTeamInvitation() {
 
   return useMutation({
     mutationFn: ({ token }: { token: string }) => declineTeamInvitationAction(token),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: teamsKeys.pendingInvitations() })
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: teamsKeys.pendingInvitations() })
   })
 }
 

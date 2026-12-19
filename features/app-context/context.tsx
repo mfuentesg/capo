@@ -25,7 +25,7 @@ import {
 } from "./server"
 // Import only data utilities directly to prevent the teams feature barrel from pulling
 // all team UI components (dialogs, cards, etc.) into the root-layout client bundle.
-import { api } from "@/features/teams/api"
+import { getTeamsAction } from "@/features/teams/api/actions"
 import { teamsKeys } from "@/features/teams/hooks/query-keys"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
@@ -80,7 +80,7 @@ export function AppContextProvider({
   // Teams from React Query cache — single source of truth
   const { data: teams = [], isLoading: isLoadingTeams } = useQuery({
     queryKey: teamsKeys.list(),
-    queryFn: () => api.getTeams(),
+    queryFn: () => getTeamsAction(),
     enabled: !!user?.id,
     initialData: initialTeams.length > 0 ? initialTeams : undefined,
     staleTime: 5 * 60 * 1000

@@ -3,6 +3,8 @@
 import { useMemo } from "react"
 import { LyricsView } from "@/features/lyrics-editor"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Button } from "@/components/ui/button"
+import { useTranslation } from "@/hooks/use-translation"
 import { useUserSongSettings, useEffectiveSongSettings, useUpsertUserSongSettings } from "../../hooks/use-user-song-settings"
 import { useUpdateSong, useSong } from "../../hooks/use-songs"
 import { SongActionsMenu } from "../song-actions-menu"
@@ -18,7 +20,13 @@ interface SongLyricsPanelProps {
 export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: SongLyricsPanelProps) {
   // List queries exclude lyrics/notes (heavy text), so fetch the full song here.
   // Everything else (title, tags, optimistic updates) stays driven by the list item.
-  const { data: fullSong, isPending: isLoadingContent } = useSong(song.id)
+  const { t } = useTranslation()
+  const {
+    data: fullSong,
+    isPending: isLoadingContent,
+    isError: isContentError,
+    refetch
+  } = useSong(song.id)
   const resolvedSong = useMemo<Song>(
     () => ({
       ...song,
@@ -50,6 +58,18 @@ export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: 
           <Skeleton className="h-4 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
         </div>
+      </div>
+    )
+  }
+
+  // A failed fetch must not masquerade as a song without lyrics.
+  if (resolvedSong.lyrics === undefined && isContentError) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-muted-foreground">{t.songs.lyricsLoadError}</p>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
+          {t.common.tryAgain}
+        </Button>
       </div>
     )
   }

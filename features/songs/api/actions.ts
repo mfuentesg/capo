@@ -8,6 +8,7 @@ import type { Song, UserSongSettings, UserPreferences, SongTag } from "../types"
 import type { UserProfileData } from "./user-preferences-api"
 import type { AppContext } from "@/features/app-context"
 import {
+  getSong as getSongApi,
   getSongs as getSongsApi,
   getSongsAllBuckets as getSongsAllBucketsApi,
   createSong as createSongApi,
@@ -54,6 +55,14 @@ const songFieldsSchema = z.looseObject({
 
 const tagNameSchema = z.string().trim().min(1).max(50)
 const tagColorSchema = z.string().max(32).nullable()
+
+// Full song (lyrics + notes) via the server session. The browser client can silently return
+// zero rows under RLS when its session is stale, which the UI would show as "no lyrics".
+export async function getSongAction(songId: string): Promise<Song | null> {
+  uuidSchema.parse(songId)
+  const supabase = await createClient()
+  return getSongApi(supabase, songId)
+}
 
 export async function getSongsAction(context: AppContext, searchQuery?: string): Promise<Song[]> {
   const supabase = await createClient()

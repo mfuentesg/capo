@@ -193,6 +193,7 @@
     "lyricsFormatInfo": "Ingresa la letra en formato ChordPro. Los acordes se muestran en línea con la letra.",
     "lyricsTitle": "Letra",
     "noLyrics": "Esta canción aún no tiene letra.",
+    "lyricsLoadError": "No se pudo cargar la letra.",
     "lyricsAvailable": "La letra está disponible para esta canción.",
     "lyrics": {
       "settings": "Configuración",

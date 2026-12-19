@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useUser } from "@/features/auth"
 import { api } from "../api"
 import {
+  getSongAction,
   getSongsAction,
   getSongsAllBucketsAction,
   createSongAction,
@@ -109,7 +110,11 @@ export function useSongs(searchQuery?: string, initialData?: Song[]) {
 export function useSong(songId: string | null) {
   return useQuery({
     queryKey: songsKeys.detail(songId || ""),
-    queryFn: () => api.getSong(songId!),
+    queryFn: async () => {
+      const song = await getSongAction(songId!)
+      if (!song) throw new Error("Song not found")
+      return song
+    },
     enabled: !!songId
   })
 }

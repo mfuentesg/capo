@@ -23,7 +23,9 @@ import { useRouter } from "next/navigation"
 
 type PlaylistQuerySnapshot = Array<[readonly unknown[], Playlist[] | undefined]>
 
-function snapshotPlaylistQueries(queryClient: ReturnType<typeof useQueryClient>): PlaylistQuerySnapshot {
+function snapshotPlaylistQueries(
+  queryClient: ReturnType<typeof useQueryClient>
+): PlaylistQuerySnapshot {
   return queryClient.getQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() })
 }
 
@@ -220,9 +222,7 @@ export function useArchivePlaylist() {
       await queryClient.cancelQueries({ queryKey: playlistsKeys.lists() })
       const snapshots = snapshotPlaylistQueries(queryClient)
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
-        old?.map((p) =>
-          p.id === playlistId ? { ...p, archivedAt: new Date().toISOString() } : p
-        )
+        old?.map((p) => (p.id === playlistId ? { ...p, archivedAt: new Date().toISOString() } : p))
       )
       // Confirm right away; onError swaps this toast for the error (same id).
       const toastId = toast.success(t.toasts?.playlistArchived || "Playlist archived")
@@ -303,7 +303,12 @@ export function useAddSongsToPlaylist() {
 export function usePlaylistSongs(playlistId: string | null) {
   return useQuery({
     queryKey: playlistId ? playlistsKeys.detail(playlistId) : ["playlists", "detail", null],
-    queryFn: () => getPlaylistWithSongsAction(playlistId!),
+    queryFn: async () => {
+      const playlist = await getPlaylistWithSongsAction(playlistId!)
+      // Zero rows is unexpected for an id we already listed; fail instead of caching "no songs"
+      if (!playlist) throw new Error("Playlist not found")
+      return playlist
+    },
     enabled: !!playlistId,
     staleTime: 30 * 1000
   })

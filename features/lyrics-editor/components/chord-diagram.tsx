@@ -3,7 +3,15 @@
 import * as React from "react"
 import { Chord as ChordJS } from "chordsheetjs"
 import guitarDataRaw from "@tombatossals/chords-db/lib/guitar.json"
-import { keyLabel, toDbKey, isValidChordPosition } from "@/features/chords"
+import { FretboardInput, keyLabel, toDbKey, isValidChordPosition } from "@/features/chords"
+import {
+  findChordShape,
+  normalizeShape,
+  removeChordShape,
+  setChordShape,
+  toChordPosition,
+  type ChordShape
+} from "../utils/chord-definitions"
 import {
   Dialog,
   DialogContent,
@@ -56,7 +64,18 @@ const guitarData = guitarDataRaw as unknown as GuitarData
 interface ChordDiagramProps {
   chordName: string | null
   onClose: () => void
+  /** Song lyrics, where its {define} shapes live */
+  lyrics?: string
+  /** Omit to make the diagram read-only */
+  onLyricsChange?: (lyrics: string) => void
 }
+
+const EMPTY_DRAFT = { frets: [-1, -1, -1, -1, -1, -1], baseFret: 1 }
+const MAX_BASE_FRET = 12
+
+const isSameShape = (position: ChordPosition, shape: ChordShape) =>
+  JSON.stringify(normalizeShape(position.frets, position.baseFret)) ===
+  JSON.stringify(normalizeShape(shape.frets, shape.baseFret))
 
 interface GeneratedPosition {
   stringIndex: number
@@ -248,7 +267,8 @@ function parseChord(
   return { key: lookupKey, suffix: normalized }
 }
 
-export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
+export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: ChordDiagramProps) {
+  const [draft, setDraft] = React.useState<ChordShape | null>(null)
   const [positionIndex, setPositionIndex] = React.useState(0)
   const [animKey, setAnimKey] = React.useState(0)
   const [slideDir, setSlideDir] = React.useState<"left" | "right">("left")
@@ -260,10 +280,11 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset to the first fingering when the chord changes
     setPositionIndex(0)
+    setDraft(null)
     if (!chordName) stop()
   }, [chordName, stop])
 
-  const { positions, totalPositions, isAlgorithmic } = React.useMemo(() => {
+  const { positions: builtIn, isAlgorithmic } = React.useMemo(() => {
     if (!chordName) return { positions: [], totalPositions: 0, isAlgorithmic: false }
 
     // First try finding the EXACT chord in DB (including slash)
@@ -306,9 +327,71 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
     return { positions: foundPositions, totalPositions: foundPositions.length, isAlgorithmic: false }
   }, [chordName])
 
+  const saved = React.useMemo(
+    () => (chordName && lyrics ? findChordShape(lyrics, chordName) : null),
+    [chordName, lyrics]
+  )
+
+  // The song's own shape opens first
+  const positions = saved
+    ? [toChordPosition(saved), ...builtIn.filter((p) => !isSameShape(p, saved))]
+    : builtIn
+  const totalPositions = positions.length
+  const currentChord = positions[Math.min(positionIndex, totalPositions - 1)]
+
   if (!chordName) return null
 
-  if (totalPositions === 0) {
+  const save = (shape: ChordShape) => {
+    onLyricsChange?.(setChordShape(lyrics ?? "", chordName, shape))
+    setPositionIndex(0)
+    setDraft(null)
+  }
+
+  const startDrawing = () =>
+    setDraft(
+      currentChord ? { frets: currentChord.frets, baseFret: currentChord.baseFret } : EMPTY_DRAFT
+    )
+
+  if (draft) {
+    const shape = normalizeShape(draft.frets, draft.baseFret)
+    const moveBaseFret = (by: number) =>
+      setDraft({ ...draft, baseFret: Math.min(MAX_BASE_FRET, Math.max(1, draft.baseFret + by)) })
+
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="sm:max-w-[450px]">
+          <DialogHeader>
+            <DialogTitle className="text-xl">{chordName}</DialogTitle>
+            <DialogDescription>{t.chords.drawMyOwn}</DialogDescription>
+          </DialogHeader>
+          <FretboardInput
+            frets={draft.frets}
+            baseFret={draft.baseFret}
+            onStringFretChange={(string, value) =>
+              setDraft({ ...draft, frets: draft.frets.map((f, i) => (i === string ? value : f)) })
+            }
+            onIncrementBaseFret={() => moveBaseFret(1)}
+            onDecrementBaseFret={() => moveBaseFret(-1)}
+            minBaseFret={1}
+            maxBaseFret={MAX_BASE_FRET}
+          />
+          {!shape && (
+            <p className="text-sm text-muted-foreground text-center">{t.chords.shapeNotSavable}</p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setDraft(null)}>
+              {t.common.cancel}
+            </Button>
+            <Button disabled={!shape} onClick={() => shape && save(shape)}>
+              {t.chords.saveShape}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
+  if (!currentChord) {
     return (
       <Dialog open={!!chordName} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="sm:max-w-[400px]">
@@ -319,6 +402,11 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
                 <Info className="w-6 h-6 text-muted-foreground" />
               </div>
               <DialogDescription>{t.chords.noDiagram}</DialogDescription>
+              {onLyricsChange && (
+                <Button variant="outline" className="mt-4" onClick={startDrawing}>
+                  {t.chords.drawMyOwn}
+                </Button>
+              )}
             </div>
           </DialogHeader>
         </DialogContent>
@@ -326,7 +414,8 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
     )
   }
 
-  const currentChord = positions[positionIndex]
+  const isSavedShown = saved !== null && positionIndex === 0
+  const shownShape = normalizeShape(currentChord.frets, currentChord.baseFret)
 
   const navigate = (dir: "left" | "right", next: number) => {
     setSlideDir(dir)
@@ -370,7 +459,11 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
               <ChordPlayButton midiNotes={currentChord.midi} />
             </div>
             <div className="mt-1 font-medium text-muted-foreground uppercase tracking-widest text-[12px] sm:text-[10px]">
-              {isAlgorithmic ? "Generated Diagram" : "Verified Shape"}
+              {isSavedShown
+                ? t.chords.songShape
+                : isAlgorithmic
+                  ? "Generated Diagram"
+                  : "Verified Shape"}
             </div>
           </DialogHeader>
 
@@ -408,6 +501,35 @@ export function ChordDiagram({ chordName, onClose }: ChordDiagramProps) {
                     aria-label={`Go to variation ${i + 1}`}
                   />
                 ))}
+              </div>
+            )}
+
+            {onLyricsChange && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {!isSavedShown && (
+                  <Button
+                    size="sm"
+                    disabled={!shownShape}
+                    onClick={() => shownShape && save(shownShape)}
+                  >
+                    {t.chords.useThisShape}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={startDrawing}>
+                  {t.chords.drawMyOwn}
+                </Button>
+                {saved && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      onLyricsChange(removeChordShape(lyrics ?? "", chordName))
+                      setPositionIndex(0)
+                    }}
+                  >
+                    {t.chords.backToDefault}
+                  </Button>
+                )}
               </div>
             )}
           </div>

@@ -561,6 +561,12 @@
     "loadFailed": "Error al cargar las invitaciones"
   },
   "chords": {
+    "useThisShape": "Usar esta posición",
+    "drawMyOwn": "Dibujar la mía",
+    "saveShape": "Guardar posición",
+    "backToDefault": "Volver a la predeterminada",
+    "songShape": "Posición de esta canción",
+    "shapeNotSavable": "Toca al menos una cuerda, dentro de 4 trastes",
     "title": "Acorde: {chordName}",
     "noDiagram": "No hay diagrama disponible para este acorde.",
     "positionOf": "Posición {current} de {total}",

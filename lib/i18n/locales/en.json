@@ -561,6 +561,12 @@
     "loadFailed": "Failed to load invitations"
   },
   "chords": {
+    "useThisShape": "Use this shape",
+    "drawMyOwn": "Draw my own",
+    "saveShape": "Save shape",
+    "backToDefault": "Back to default",
+    "songShape": "This song's shape",
+    "shapeNotSavable": "Play at least one string, within 4 frets",
     "title": "Chord: {chordName}",
     "noDiagram": "No diagram available for this chord.",
     "positionOf": "Position {current} of {total}",

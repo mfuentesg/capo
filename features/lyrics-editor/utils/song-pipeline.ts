@@ -1,5 +1,6 @@
 import { ChordProParser } from "chordsheetjs"
 import { normalizeLyricsText } from "./lyrics-text"
+import { stripChordShapes } from "./chord-definitions"
 
 // Pure ChordPro -> segment pipeline extracted from rendered-song.tsx (no behavior change).
 
@@ -425,7 +426,7 @@ export interface SectionEntry {
 }
 
 export function buildSectionMap(rawLyrics: string): Map<string, SectionEntry> {
-  const lyrics = normalizeLyricsText(rawLyrics)
+  const lyrics = normalizeLyricsText(stripChordShapes(rawLyrics))
   const map = new Map<string, SectionEntry>()
 
   // 1. Named explicit blocks: {soc/sov/sob/soi/soo/sopc/sot/sog: Name}...{end}
@@ -520,7 +521,7 @@ export function buildSegments(
   sectionLabels: Record<string, string>,
   commentLabel: string
 ): LyricsSegment[] {
-  const lyrics = normalizeLyricsText(rawLyrics)
+  const lyrics = normalizeLyricsText(stripChordShapes(rawLyrics))
   const segments: LyricsSegment[] = []
   let pos = 0
   const scanner = new RegExp(SEGMENT_SCAN_RE.source, "gi")

@@ -15,7 +15,7 @@ jest.mock("@/components/chord-position-diagram", () => ({
   ChordPositionDiagram: () => <div data-testid="chord-svg" />
 }))
 jest.mock("@/features/settings", () => ({
-  useLocale: () => ({ t: jest.requireActual("@/lib/i18n/locales/en.json") })
+  useLocale: () => ({ t: jest.requireActual<object>("@/lib/i18n/locales/en.json") })
 }))
 jest.mock("@/hooks/use-chord-orientation", () => ({
   useChordOrientation: () => ({ mirror: false })
@@ -25,7 +25,7 @@ const lyrics = "{define: Gm base-fret 3 frets 1 3 3 1 1 1}\n[Gm]hi"
 const button = (name: string) => screen.queryByRole("button", { name })
 
 describe("ChordDiagram song shapes", () => {
-  const onLyricsChange = jest.fn()
+  const onLyricsChange = jest.fn<void, [string]>()
   const show = (chordName: string, source = "[Am]hi", editable = true) =>
     render(
       <ChordDiagram

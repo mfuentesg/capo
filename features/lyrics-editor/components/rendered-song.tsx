@@ -22,6 +22,8 @@ interface RenderedSongProps {
   columns?: 1 | 2
   showChords?: boolean
   showLyrics?: boolean
+  /** Saves lyrics edits made from the chord diagram; omit for read-only */
+  onLyricsChange?: (lyrics: string) => void
 }
 
 const FLAG_CONFIG: Record<SectionFlag, { label: string; className: string }> = {
@@ -139,7 +141,8 @@ export function RenderedSong({
   fontSize,
   columns = 2,
   showChords = true,
-  showLyrics = true
+  showLyrics = true,
+  onLyricsChange
 }: RenderedSongProps) {
   const [collapsedSet, setCollapsedSet] = useState<Set<number>>(new Set())
   const [selectedChord, setSelectedChord] = useState<string | null>(null)
@@ -279,7 +282,12 @@ export function RenderedSong({
             style={fontStyle}
             dangerouslySetInnerHTML={{ __html: segments[0]?.html ?? "" }}
           />
-          <ChordDiagram chordName={selectedChord} onClose={() => setSelectedChord(null)} />
+          <ChordDiagram
+            chordName={selectedChord}
+            onClose={() => setSelectedChord(null)}
+            lyrics={lyrics}
+            onLyricsChange={onLyricsChange}
+          />
         </div>
       )
     }
@@ -427,7 +435,12 @@ export function RenderedSong({
             </div>
           )
         })}
-        <ChordDiagram chordName={selectedChord} onClose={() => setSelectedChord(null)} />
+        <ChordDiagram
+          chordName={selectedChord}
+          onClose={() => setSelectedChord(null)}
+          lyrics={lyrics}
+          onLyricsChange={onLyricsChange}
+        />
       </div>
     )
   }

@@ -231,6 +231,11 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     setIsPreviewing(false)
   }
 
+  const handleShapeChange = (lyrics: string) => {
+    onSaveLyrics?.(lyrics)
+    setSavedLyrics(lyrics)
+  }
+
   const handleLyricsChange = (value: string) => {
     if (!canEdit) return
     setEditedLyrics(value)
@@ -757,6 +762,9 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                   columns={lyricsColumns}
                   showChords={showChords}
                   showLyrics={showLyrics}
+                  onLyricsChange={
+                    canEdit && onSaveLyrics && !isEditing ? handleShapeChange : undefined
+                  }
                 />
               </div>
             )}

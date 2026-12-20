@@ -98,6 +98,27 @@ export function useAutoScroll({ speed, containerRef }: UseAutoScrollOptions): Us
     }
   }, [start, stop])
 
+  // Manual scrolling takes over: the rAF loop rewrites scrollTop every frame, which
+  // would otherwise fight the user (e.g. unable to scroll back up while it runs).
+  useEffect(() => {
+    if (!isScrolling) return
+    const target = getScrollTarget(containerRef)
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const
+    const onUserScroll = (e: Event) => {
+      // Taps on controls (e.g. the play/pause button) handle themselves via toggle()
+      if (e.target instanceof Element && e.target.closest("button, [role=button], input")) return
+      stop()
+    }
+    events.forEach((e) =>
+      target.addEventListener(e, onUserScroll, { passive: true, capture: true })
+    )
+    return () => {
+      events.forEach((e) =>
+        target.removeEventListener(e, onUserScroll, { capture: true } as EventListenerOptions)
+      )
+    }
+  }, [isScrolling, containerRef, stop])
+
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) {

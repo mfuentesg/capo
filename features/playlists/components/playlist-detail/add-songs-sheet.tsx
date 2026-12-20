@@ -25,6 +25,7 @@ import { playlistsKeys } from "../../hooks/query-keys"
 import { useTranslation } from "@/hooks/use-translation"
 import type { BPMRange } from "@/features/songs"
 import type { Song } from "@/features/songs"
+import type { PlaylistWithSongs } from "../../types"
 
 interface AddSongsSheetProps {
   open: boolean
@@ -97,12 +98,37 @@ export function AddSongsSheet({
 
   const addMutation = useMutation({
     mutationFn: (songIds: string[]) => addSongsToPlaylistAction(playlistId, songIds),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
-      queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
-      toast.success(t.toasts.songsAdded)
+    onMutate: async (songIds) => {
+      const detailKey = playlistsKeys.detail(playlistId)
+      await queryClient.cancelQueries({ queryKey: detailKey })
+      const detailSnapshot = queryClient.getQueryData<PlaylistWithSongs>(detailKey)
+
+      // Show the new songs in the playlist right away; the refetch in onSettled confirms them.
+      const added = songIds
+        .map((id) => allSongs.find((s) => s.id === id))
+        .filter((s): s is Song => !!s)
+      if (detailSnapshot?.songs) {
+        queryClient.setQueryData<PlaylistWithSongs>(detailKey, {
+          ...detailSnapshot,
+          songs: [...detailSnapshot.songs, ...added]
+        })
+      }
+
+      // Confirm immediately; onError swaps this toast for the error (same id).
+      const toastId = toast.success(t.toasts.songsAdded)
       setSelectedIds(new Set())
       onClose()
+      return { detailKey, detailSnapshot, toastId }
+    },
+    onError: (_err, _songIds, ctx) => {
+      if (ctx?.detailSnapshot !== undefined) {
+        queryClient.setQueryData(ctx.detailKey, ctx.detailSnapshot)
+      }
+      toast.error(t.toasts.error, { id: ctx?.toastId })
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
     }
   })
 

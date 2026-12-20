@@ -302,20 +302,8 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
     setFilterTags([])
   }
 
-  return (
-    <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-        <div className="absolute -top-32 -right-32 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px]" />
-        <div className="absolute bottom-0 -left-32 h-[500px] w-[500px] rounded-full bg-blue-500/5 blur-[100px]" />
-      </div>
-      <ResizablePanelGroup id="songs-layout-group" orientation="horizontal" className="h-full">
-        <ResizablePanel
-          id="songs-list-panel"
-          defaultSize="35%"
-          minSize="25%"
-          maxSize="50%"
-          className="flex flex-col border-r bg-background"
-        >
+  const listContent = (
+    <>
           <div className="border-b border-r p-4 lg:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <div className="flex items-center gap-2">
@@ -544,6 +532,27 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
               onSelectSong={handleSelectSong}
             />
           </div>
+    </>
+  )
+
+  return (
+    <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+        <div className="absolute -top-32 -right-32 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px]" />
+        <div className="absolute bottom-0 -left-32 h-[500px] w-[500px] rounded-full bg-blue-500/5 blur-[100px]" />
+      </div>
+      {isMobile ? (
+        <div className="flex h-full w-full flex-col bg-background">{listContent}</div>
+      ) : (
+      <ResizablePanelGroup id="songs-layout-group" orientation="horizontal" className="h-full">
+        <ResizablePanel
+          id="songs-list-panel"
+          defaultSize="35%"
+          minSize="25%"
+          maxSize="50%"
+          className="flex flex-col border-r bg-background"
+        >
+          {listContent}
         </ResizablePanel>
 
         <ResizableHandle withHandle className="hidden md:flex" id={resizeHandleIds.handleId} />
@@ -596,6 +605,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
+      )}
 
       {isMobile && (
         <Sheet

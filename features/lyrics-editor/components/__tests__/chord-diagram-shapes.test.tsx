@@ -12,7 +12,9 @@ jest.mock("@/components/ui/dialog", () => ({
   DialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>
 }))
 jest.mock("@/components/chord-position-diagram", () => ({
-  ChordPositionDiagram: () => <div data-testid="chord-svg" />
+  ChordPositionDiagram: ({ position }: { position: { fingers: number[] } }) => (
+    <div data-testid="chord-svg">{position.fingers.join("")}</div>
+  )
 }))
 jest.mock("@/features/settings", () => ({
   useLocale: () => ({ t: jest.requireActual<object>("@/lib/i18n/locales/en.json") })
@@ -48,6 +50,17 @@ describe("ChordDiagram song shapes", () => {
     show("Am")
     fireEvent.click(button("Use this shape")!)
     expect(findChordShape(onLyricsChange.mock.calls[0][0], "Am")).not.toBeNull()
+  })
+
+  it("keeps the built-in fingering once that shape is saved", () => {
+    const { unmount } = show("D")
+    const builtIn = screen.getByTestId("chord-svg").textContent
+    fireEvent.click(button("Use this shape")!)
+    const [saved] = onLyricsChange.mock.calls[0]
+    unmount()
+    show("D", saved)
+    expect(screen.getByText("This song's shape")).toBeInTheDocument()
+    expect(screen.getByTestId("chord-svg").textContent).toBe(builtIn)
   })
 
   it("goes back to default", () => {

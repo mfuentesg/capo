@@ -332,9 +332,12 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
     [chordName, lyrics]
   )
 
-  // The song's own shape opens first
+  // The song's own shape opens first, keeping the database fingering when it is a built-in one
   const positions = saved
-    ? [toChordPosition(saved), ...builtIn.filter((p) => !isSameShape(p, saved))]
+    ? [
+        builtIn.find((p) => isSameShape(p, saved)) ?? toChordPosition(saved),
+        ...builtIn.filter((p) => !isSameShape(p, saved))
+      ]
     : builtIn
   const totalPositions = positions.length
   const currentChord = positions[Math.min(positionIndex, totalPositions - 1)]

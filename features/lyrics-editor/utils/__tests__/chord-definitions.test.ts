@@ -61,6 +61,15 @@ describe("chord definitions", () => {
     expect(p.barres).toEqual([])
     expect(new Set(p.fingers.filter(Boolean)).size).toBe(3)
   })
+  it.each([
+    ["D", [-1, -1, 0, 2, 3, 2]],
+    ["Em", [0, 2, 2, 0, 0, 0]]
+  ])("draws no barre on an open %s", (_, frets) => {
+    const p = toChordPosition({ baseFret: 1, frets })
+    expect(p.barres).toEqual([])
+    const fingers = p.fingers.filter(Boolean)
+    expect(new Set(fingers).size).toBe(fingers.length)
+  })
   it("renders the song the same with a define line", () => {
     const labels = {} as Parameters<typeof buildSegments>[4]
     const render = (l: string) => buildSegments(l, buildSectionMap(l), 0, 0, labels, "Comment")

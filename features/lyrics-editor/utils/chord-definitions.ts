@@ -91,8 +91,11 @@ export function toChordPosition({ baseFret, frets }: ChordShape): ChordPosition 
 
   const lowest = pressed[0]?.fret
   const onLowest = pressed.filter((p) => p.fret === lowest).map((p) => p.string)
+  // A barre only when there are more notes than fingers: open D and Em need none
   const hasBarre =
-    onLowest.length > 1 && !frets.slice(onLowest[0], onLowest[onLowest.length - 1] + 1).includes(0)
+    pressed.length > WINDOW &&
+    onLowest.length > 1 &&
+    !frets.slice(onLowest[0], onLowest[onLowest.length - 1] + 1).includes(0)
 
   // The renderer draws a bar wherever two strings share a finger and fret, so
   // fingers stay distinct outside the barre.

@@ -115,11 +115,9 @@ export async function updatePlaylistAction(
   uuidSchema.parse(playlistId)
   const validated = updatePlaylistSchema.parse(updates) as Partial<Playlist>
   const supabase = await createClient()
-  const result = await updatePlaylistApi(supabase, playlistId, validated)
-  if (result.shareCode) {
-    revalidatePath(`/shared/${result.shareCode}`)
-  }
-  return result
+  // No revalidatePath: /shared reads cookies, so it is never cached, and calling it from an
+  // action makes the response re-render the whole current page on every toggle
+  return updatePlaylistApi(supabase, playlistId, validated)
 }
 
 export async function deletePlaylistAction(playlistId: string): Promise<void> {

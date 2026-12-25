@@ -40,6 +40,57 @@ function restorePlaylistQueries(
   }
 }
 
+interface PlaylistWrites {
+  /** Update, archive and unarchive calls that have not settled yet */
+  pending: number
+  /** Per playlist: the last update sent, and the one still waiting to be sent */
+  updates: Map<
+    string,
+    { tail: Promise<unknown>; next?: { updates: Partial<Playlist>; result: Promise<Playlist> } }
+  >
+}
+
+const writesByClient = new WeakMap<ReturnType<typeof useQueryClient>, PlaylistWrites>()
+
+function playlistWrites(queryClient: ReturnType<typeof useQueryClient>) {
+  let writes = writesByClient.get(queryClient)
+  if (!writes) {
+    writes = { pending: 0, updates: new Map() }
+    writesByClient.set(queryClient, writes)
+  }
+  return writes
+}
+
+/**
+ * Server actions run one at a time, so one request per tap leaves the app working through
+ * old taps long after the user stopped. Updates made while one is in flight are merged
+ * into a single follow-up request that carries the latest values.
+ */
+function sendPlaylistUpdate(
+  writes: PlaylistWrites,
+  playlistId: string,
+  updates: Partial<Playlist>
+): Promise<Playlist> {
+  const queue = writes.updates.get(playlistId) ?? { tail: Promise.resolve() }
+  writes.updates.set(playlistId, queue)
+
+  if (queue.next) {
+    Object.assign(queue.next.updates, updates)
+    return queue.next.result
+  }
+
+  const merged = { ...updates }
+  const result = queue.tail
+    .catch(() => undefined)
+    .then(() => {
+      queue.next = undefined
+      return updatePlaylistAction(playlistId, merged)
+    })
+  queue.next = { updates: merged, result }
+  queue.tail = result
+  return result
+}
+
 /**
  * Internal hook for fetching playlists from all accessible buckets
  */
@@ -152,26 +203,37 @@ export function useUpdatePlaylist() {
       playlistId: string
       updates: Partial<Playlist>
     }) => {
-      return updatePlaylistAction(playlistId, updates)
+      return sendPlaylistUpdate(playlistWrites(queryClient), playlistId, updates)
     },
     onMutate: async ({ playlistId, updates }) => {
       await queryClient.cancelQueries({ queryKey: playlistsKeys.lists() })
+      playlistWrites(queryClient).pending += 1
       const snapshots = snapshotPlaylistQueries(queryClient)
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === playlistId ? { ...p, ...updates } : p))
       )
       // Confirm right away; onError swaps this toast for the error (same id).
-      const toastId = toast.success(t.toasts?.playlistUpdated || "Playlist updated")
+      const toastId = toast.success(t.toasts?.playlistUpdated || "Playlist updated", {
+        id: `playlist-write-${playlistId}`
+      })
       return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
-      restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
       toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
+      // Restoring under a newer write would undo it; onSettled refetches once all are done
+      if (playlistWrites(queryClient).pending === 1) {
+        restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
+      }
     },
-    onSuccess: (updatedPlaylist) => {
-      queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
-        old?.map((p) => (p.id === updatedPlaylist.id ? updatedPlaylist : p))
-      )
+    onSettled: (updatedPlaylist) => {
+      // An earlier response is stale while newer writes are queued: applying it flips switches back
+      if (--playlistWrites(queryClient).pending > 0) return
+      if (updatedPlaylist) {
+        queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
+          old?.map((p) => (p.id === updatedPlaylist.id ? updatedPlaylist : p))
+        )
+      }
+      void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })
 }
@@ -220,19 +282,25 @@ export function useArchivePlaylist() {
     },
     onMutate: async (playlistId) => {
       await queryClient.cancelQueries({ queryKey: playlistsKeys.lists() })
+      playlistWrites(queryClient).pending += 1
       const snapshots = snapshotPlaylistQueries(queryClient)
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === playlistId ? { ...p, archivedAt: new Date().toISOString() } : p))
       )
       // Confirm right away; onError swaps this toast for the error (same id).
-      const toastId = toast.success(t.toasts?.playlistArchived || "Playlist archived")
+      const toastId = toast.success(t.toasts?.playlistArchived || "Playlist archived", {
+        id: `playlist-write-${playlistId}`
+      })
       return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
-      restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
       toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
+      if (playlistWrites(queryClient).pending === 1) {
+        restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
+      }
     },
-    onSuccess: () => {
+    onSettled: () => {
+      if (--playlistWrites(queryClient).pending > 0) return
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })
@@ -251,19 +319,25 @@ export function useUnarchivePlaylist() {
     },
     onMutate: async (playlistId) => {
       await queryClient.cancelQueries({ queryKey: playlistsKeys.lists() })
+      playlistWrites(queryClient).pending += 1
       const snapshots = snapshotPlaylistQueries(queryClient)
       queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
         old?.map((p) => (p.id === playlistId ? { ...p, archivedAt: undefined } : p))
       )
       // Confirm right away; onError swaps this toast for the error (same id).
-      const toastId = toast.success(t.toasts?.playlistUnarchived || "Playlist unarchived")
+      const toastId = toast.success(t.toasts?.playlistUnarchived || "Playlist unarchived", {
+        id: `playlist-write-${playlistId}`
+      })
       return { snapshots, toastId }
     },
     onError: (_err, _vars, rollbackContext) => {
-      restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
       toast.error(t.toasts?.error || "Something went wrong", { id: rollbackContext?.toastId })
+      if (playlistWrites(queryClient).pending === 1) {
+        restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
+      }
     },
-    onSuccess: () => {
+    onSettled: () => {
+      if (--playlistWrites(queryClient).pending > 0) return
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })

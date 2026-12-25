@@ -500,7 +500,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                       navigator.clipboard.writeText(
                         `${window.location.origin}/shared/${playlist.shareCode}`
                       )
-                      toast.success(t.playlistDetail.copied)
+                      toast.success(t.playlistDetail.copied, { id: "playlist-link-copied" })
                     }}
                   >
                     <Copy className="h-3 w-3" />
@@ -563,7 +563,6 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                   archiveMutation.mutate(playlist.id)
                 }
               }}
-              disabled={archiveMutation.isPending || unarchiveMutation.isPending}
             >
               {playlist.archivedAt ? (
                 <>

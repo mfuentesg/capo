@@ -13,7 +13,14 @@ import { Badge } from "@/components/ui/badge"
 import { Plus, Search, ListMusic, Settings2, X } from "lucide-react"
 import { PlaylistList } from "./playlist-list"
 import type { Playlist } from "../types"
-import { usePlaylists, useCreatePlaylist, useUpdatePlaylist, useDeletePlaylist, useArchivePlaylist, useUnarchivePlaylist } from "../hooks"
+import {
+  usePlaylists,
+  useCreatePlaylist,
+  useUpdatePlaylist,
+  useDeletePlaylist,
+  useArchivePlaylist,
+  useUnarchivePlaylist
+} from "../hooks"
 import { useUser } from "@/features/auth"
 import { useAppContext, type AppContext } from "@/features/app-context"
 import type { Translations } from "@/lib/i18n/translations"
@@ -138,13 +145,16 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
     setFilterVisibility("all")
   }
 
-  const handleArchivePlaylist = useCallback((playlist: Playlist) => {
-    if (playlist.archivedAt) {
-      unarchivePlaylistMutation.mutate(playlist.id)
-    } else {
-      archivePlaylistMutation.mutate(playlist.id)
-    }
-  }, [archivePlaylistMutation, unarchivePlaylistMutation])
+  const handleArchivePlaylist = useCallback(
+    (playlist: Playlist) => {
+      if (playlist.archivedAt) {
+        unarchivePlaylistMutation.mutate(playlist.id)
+      } else {
+        archivePlaylistMutation.mutate(playlist.id)
+      }
+    },
+    [archivePlaylistMutation, unarchivePlaylistMutation]
+  )
 
   const handleSelectPlaylist = useCallback((playlist: Playlist) => {
     startTransition(() => {
@@ -187,138 +197,131 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
 
   const listContent = (
     <>
-          <div className="border-b border-r p-4 lg:p-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight lg:text-2xl">
-                  {t.playlists.title}
-                </h1>
-                <span
-                  className="text-sm text-muted-foreground tabular-nums"
-                  suppressHydrationWarning
-                >
-                  · {playlists.length}
-                </span>
-              </div>
-              <Button size="sm" className="gap-1.5 rounded-full" onClick={handleCreateClick}>
-                <Plus className="h-4 w-4" />
-                {t.playlists.createPlaylist}
-              </Button>
-            </div>
-
-            <div className="relative mt-4 flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                <Input
-                  placeholder={`${t.common.search} ${t.playlists.title.toLowerCase()}...`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className={`pl-9 h-9 bg-muted/50 ${searchQuery ? "pr-9" : "pr-3"}`}
-                  suppressHydrationWarning
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="relative gap-2 shrink-0"
-                    id={filterPopoverIds.triggerId}
-                    aria-controls={filterPopoverIds.contentId}
-                  >
-                    <Settings2 className="h-4 w-4" />
-                    <span className="hidden sm:inline">{t.songs.filters}</span>
-                    {activeFilterCount > 0 && (
-                      <Badge variant="default" className="ml-1 h-5 w-5 rounded-full p-0 text-xs">
-                        {activeFilterCount}
-                      </Badge>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-80 max-h-125 overflow-y-auto"
-                  align="end"
-                  id={filterPopoverIds.contentId}
-                  aria-labelledby={filterPopoverIds.triggerId}
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <h4 className="font-medium leading-none">{t.songs.filters}</h4>
-                        <p className="text-xs text-muted-foreground">
-                          {t.songs.filtersDescription}
-                        </p>
-                      </div>
-                      {activeFilterCount > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 text-xs"
-                          onClick={clearAllFilters}
-                        >
-                          {t.filters.clearAll}
-                        </Button>
-                      )}
-                    </div>
-
-                    <Separator />
-
-                    {/* Visibility Filter */}
-                    <div className="space-y-2">
-                      <span className="text-sm font-medium">{t.filters.visibility}</span>
-                      <div className="grid grid-cols-3 gap-2">
-                        <Button
-                          onClick={() => setFilterVisibility("all")}
-                          variant={filterVisibility === "all" ? "default" : "outline"}
-                          size="sm"
-                          className="justify-center"
-                        >
-                          {t.songs.all}
-                        </Button>
-                        <Button
-                          onClick={() => setFilterVisibility("public")}
-                          variant={filterVisibility === "public" ? "default" : "outline"}
-                          size="sm"
-                          className="justify-center"
-                        >
-                          {t.filters.public}
-                        </Button>
-                        <Button
-                          onClick={() => setFilterVisibility("private")}
-                          variant={filterVisibility === "private" ? "default" : "outline"}
-                          size="sm"
-                          className="justify-center"
-                        >
-                          {t.filters.private}
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
+      <div className="border-b border-r p-4 lg:p-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{t.playlists.title}</h1>
+            <span className="text-sm text-muted-foreground tabular-nums" suppressHydrationWarning>
+              · {playlists.length}
+            </span>
           </div>
+          <Button size="sm" className="gap-1.5 rounded-full" onClick={handleCreateClick}>
+            <Plus className="h-4 w-4" />
+            {t.playlists.createPlaylist}
+          </Button>
+        </div>
 
-          <div className="flex-1 overflow-y-auto">
-            <PlaylistList
-              playlists={playlists}
-              searchQuery={searchQuery}
-              filterVisibility={filterVisibility}
-              selectedPlaylistId={selectedPlaylistId}
-              isLoading={isLoading && playlists.length === 0}
-              onSelectPlaylist={handleSelectPlaylist}
-              onArchivePlaylist={handleArchivePlaylist}
+        <div className="relative mt-4 flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder={`${t.common.search} ${t.playlists.title.toLowerCase()}...`}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`pl-9 h-9 bg-muted/50 ${searchQuery ? "pr-9" : "pr-3"}`}
+              suppressHydrationWarning
             />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="relative gap-2 shrink-0"
+                id={filterPopoverIds.triggerId}
+                aria-controls={filterPopoverIds.contentId}
+              >
+                <Settings2 className="h-4 w-4" />
+                <span className="hidden sm:inline">{t.songs.filters}</span>
+                {activeFilterCount > 0 && (
+                  <Badge variant="default" className="ml-1 h-5 w-5 rounded-full p-0 text-xs">
+                    {activeFilterCount}
+                  </Badge>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-80 max-h-125 overflow-y-auto"
+              align="end"
+              id={filterPopoverIds.contentId}
+              aria-labelledby={filterPopoverIds.triggerId}
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <h4 className="font-medium leading-none">{t.songs.filters}</h4>
+                    <p className="text-xs text-muted-foreground">{t.songs.filtersDescription}</p>
+                  </div>
+                  {activeFilterCount > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      onClick={clearAllFilters}
+                    >
+                      {t.filters.clearAll}
+                    </Button>
+                  )}
+                </div>
+
+                <Separator />
+
+                {/* Visibility Filter */}
+                <div className="space-y-2">
+                  <span className="text-sm font-medium">{t.filters.visibility}</span>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Button
+                      onClick={() => setFilterVisibility("all")}
+                      variant={filterVisibility === "all" ? "default" : "outline"}
+                      size="sm"
+                      className="justify-center"
+                    >
+                      {t.songs.all}
+                    </Button>
+                    <Button
+                      onClick={() => setFilterVisibility("public")}
+                      variant={filterVisibility === "public" ? "default" : "outline"}
+                      size="sm"
+                      className="justify-center"
+                    >
+                      {t.filters.public}
+                    </Button>
+                    <Button
+                      onClick={() => setFilterVisibility("private")}
+                      variant={filterVisibility === "private" ? "default" : "outline"}
+                      size="sm"
+                      className="justify-center"
+                    >
+                      {t.filters.private}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        <PlaylistList
+          playlists={playlists}
+          searchQuery={searchQuery}
+          filterVisibility={filterVisibility}
+          selectedPlaylistId={selectedPlaylistId}
+          isLoading={isLoading && playlists.length === 0}
+          onSelectPlaylist={handleSelectPlaylist}
+          onArchivePlaylist={handleArchivePlaylist}
+        />
+      </div>
     </>
   )
 
@@ -328,10 +331,14 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
         <div className="absolute -top-32 -left-32 h-[400px] w-[400px] rounded-full bg-violet-500/5 blur-[100px]" />
         <div className="absolute bottom-0 -right-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
       </div>
-      {isMobile ? (
-        <div className="flex h-full w-full flex-col bg-background">{listContent}</div>
-      ) : (
-      <ResizablePanelGroup id="playlists-layout-group" orientation="horizontal" className="h-full">
+      {/* Below md the detail lives in a sheet: hide the detail panel's outer wrapper and stretch the list's
+          (the library sizes both inline via flex-basis, so className on the panels cannot).
+          Pure CSS, so there is no squeezed two-column flash before hydration. */}
+      <ResizablePanelGroup
+        id="playlists-layout-group"
+        orientation="horizontal"
+        className="h-full max-md:[&>#playlists-detail-panel]:hidden! max-md:[&>#playlists-list-panel]:basis-full!"
+      >
         <ResizablePanel
           id="playlists-list-panel"
           defaultSize="35%"
@@ -372,12 +379,23 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
             />
           ) : (
             <div className="flex flex-1 flex-col justify-end bg-card relative overflow-hidden p-8 lg:p-12">
-              <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center" aria-hidden>
-                <ListMusic style={{ width: "45%", height: "45%" }} className="text-foreground/[0.04]" />
+              <div
+                className="pointer-events-none select-none absolute inset-0 flex items-center justify-center"
+                aria-hidden
+              >
+                <ListMusic
+                  style={{ width: "45%", height: "45%" }}
+                  className="text-foreground/[0.04]"
+                />
               </div>
               <div className="relative">
-                <div className="h-0.5 w-8 rounded-full mb-4" style={{ background: "var(--accent-playlists)" }} />
-                <h3 className="text-lg font-bold tracking-tight leading-none">{t.playlists.selectPlaylist}</h3>
+                <div
+                  className="h-0.5 w-8 rounded-full mb-4"
+                  style={{ background: "var(--accent-playlists)" }}
+                />
+                <h3 className="text-lg font-bold tracking-tight leading-none">
+                  {t.playlists.selectPlaylist}
+                </h3>
                 <p className="mt-2 text-sm text-muted-foreground max-w-xs leading-relaxed">
                   {t.playlists.selectPlaylistDescription}
                 </p>
@@ -386,7 +404,6 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
           )}
         </ResizablePanel>
       </ResizablePanelGroup>
-      )}
 
       {isMobile && (
         <Sheet

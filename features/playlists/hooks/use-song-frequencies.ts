@@ -1,20 +1,27 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { getSongFrequenciesAction } from "../api/actions"
+import { getSongFrequenciesAllBucketsAction } from "../api/actions"
 import { playlistsKeys } from "./query-keys"
 import { useAppContext } from "@/features/app-context"
+import { useUser } from "@/features/auth"
 
 /**
- * How often each song has appeared across playlists in the current app
- * context, and when it was last played.
+ * How often each song has appeared across playlists, and when it was last played.
+ *
+ * Covers every bucket the user can see (personal + their teams), not just the active context:
+ * the song list shows all buckets in the "All" view, so a per-context query left team songs
+ * without a last-played date for members whose active context was personal.
  */
 export function useSongFrequencies() {
-  const { context } = useAppContext()
+  const { teams } = useAppContext()
+  const { data: user } = useUser()
+  // Sort for a stable cache key — team order in the array must not matter
+  const teamIds = teams.map((t) => t.id).sort()
 
   return useQuery({
-    queryKey: context ? playlistsKeys.frequency(context) : playlistsKeys.frequencies(),
-    queryFn: () => getSongFrequenciesAction(context!),
-    enabled: !!context
+    queryKey: user?.id ? playlistsKeys.frequencyAll(user.id, teamIds) : playlistsKeys.frequencies(),
+    queryFn: () => getSongFrequenciesAllBucketsAction(user!.id, teamIds),
+    enabled: !!user?.id
   })
 }

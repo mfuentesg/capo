@@ -19,5 +19,7 @@ export const playlistsKeys = {
   public: () => [...playlistsKeys.all, "public"] as const,
   publicByCode: (shareCode: string) => [...playlistsKeys.public(), shareCode] as const,
   frequencies: () => [...playlistsKeys.all, "frequencies"] as const,
-  frequency: (context: AppContext) => [...playlistsKeys.frequencies(), context] as const
+  frequency: (context: AppContext) => [...playlistsKeys.frequencies(), context] as const,
+  frequencyAll: (userId: string, teamIds: string[]) =>
+    [...playlistsKeys.frequencies(), "all", userId, teamIds] as const
 } as const

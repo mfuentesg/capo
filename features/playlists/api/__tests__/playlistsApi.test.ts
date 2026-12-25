@@ -6,7 +6,8 @@ import {
   getPlaylistWithSongs,
   archivePlaylist,
   unarchivePlaylist,
-  getSongFrequencies
+  getSongFrequencies,
+  getSongFrequenciesAllBuckets
 } from "../playlistsApi"
 
 // ---------------------------------------------------------------------------
@@ -68,9 +69,10 @@ describe("createPlaylist", () => {
 
     const songsInsert = jest.fn().mockResolvedValue(songsResult)
 
-    const from = jest.fn()
-      .mockReturnValueOnce({ insert: playlistInsert })  // playlists
-      .mockReturnValueOnce({ insert: songsInsert })      // playlist_songs
+    const from = jest
+      .fn()
+      .mockReturnValueOnce({ insert: playlistInsert }) // playlists
+      .mockReturnValueOnce({ insert: songsInsert }) // playlist_songs
 
     return { supabase: { from }, from, playlistInsert, songsInsert, playlistSingle }
   }
@@ -150,9 +152,10 @@ describe("createPlaylist", () => {
       .fn()
       .mockReturnValue({ select: jest.fn().mockReturnValue({ single: playlistSingleOk }) })
 
-    const from = jest.fn()
-      .mockReturnValueOnce({ insert: failInsert })  // first attempt → fails
-      .mockReturnValueOnce({ insert: okInsert })    // retry without allow_guest_editing
+    const from = jest
+      .fn()
+      .mockReturnValueOnce({ insert: failInsert }) // first attempt → fails
+      .mockReturnValueOnce({ insert: okInsert }) // retry without allow_guest_editing
 
     await createPlaylist({ from } as never, { name: "Live Set" }, "user-1")
 
@@ -184,9 +187,10 @@ describe("updatePlaylist", () => {
     const updateEq = jest.fn().mockReturnValue({ select: updateSelectFn })
     const updateFn = jest.fn().mockReturnValue({ eq: updateEq })
 
-    const from = jest.fn()
-      .mockReturnValueOnce({ select: prefetchSelect })  // pre-fetch
-      .mockReturnValueOnce({ update: updateFn })        // update + RETURNING
+    const from = jest
+      .fn()
+      .mockReturnValueOnce({ select: prefetchSelect }) // pre-fetch
+      .mockReturnValueOnce({ update: updateFn }) // update + RETURNING
 
     return { supabase: { from }, from, prefetchSelect, updateFn, updateSelectFn, updateSingle }
   }
@@ -258,7 +262,9 @@ describe("updatePlaylist", () => {
       .fn()
       .mockResolvedValue({ data: null, error: new Error("not found") })
     const from = jest.fn().mockReturnValue({
-      select: jest.fn().mockReturnValue({ eq: jest.fn().mockReturnValue({ single: prefetchSingle }) })
+      select: jest
+        .fn()
+        .mockReturnValue({ eq: jest.fn().mockReturnValue({ single: prefetchSingle }) })
     })
 
     await expect(updatePlaylist({ from } as never, "playlist-1", { name: "x" })).rejects.toThrow(
@@ -327,8 +333,8 @@ describe("getPlaylistByShareCode", () => {
 
     const result = await getPlaylistByShareCode(supabase as never, "ABCDEF123456")
 
-    expect(result?.songs[0].id).toBe("song-1")  // position 0
-    expect(result?.songs[1].id).toBe("song-2")  // position 1
+    expect(result?.songs[0].id).toBe("song-1") // position 0
+    expect(result?.songs[1].id).toBe("song-2") // position 1
   })
 
   it("maps song fields to the frontend Song type", async () => {
@@ -554,7 +560,13 @@ describe("getSongFrequencies", () => {
     const eq = jest.fn().mockReturnValue({ is })
     const select = jest.fn().mockReturnValue({ eq })
     const from = jest.fn().mockReturnValue({ select })
-    return { supabase: { from } as unknown as Parameters<typeof getSongFrequencies>[0], from, select, eq, is }
+    return {
+      supabase: { from } as unknown as Parameters<typeof getSongFrequencies>[0],
+      from,
+      select,
+      eq,
+      is
+    }
   }
 
   it("queries playlist_songs joined with the playlist's date/created_at", async () => {
@@ -612,5 +624,78 @@ describe("getSongFrequencies", () => {
     await expect(
       getSongFrequencies(supabase, { type: "personal", userId: "user-1" })
     ).rejects.toThrow("DB error")
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getSongFrequenciesAllBuckets
+// ---------------------------------------------------------------------------
+
+describe("getSongFrequenciesAllBuckets", () => {
+  function makeAllBucketsSupabase(result: { data: unknown; error: unknown }) {
+    const or = jest.fn().mockResolvedValue(result)
+    const select = jest.fn().mockReturnValue({ or })
+    const from = jest.fn().mockReturnValue({ select })
+    return {
+      supabase: { from } as unknown as Parameters<typeof getSongFrequenciesAllBuckets>[0],
+      from,
+      select,
+      or
+    }
+  }
+
+  it("scopes the playlists join to the user's personal and team buckets", async () => {
+    const { supabase, from, or } = makeAllBucketsSupabase({ data: [], error: null })
+
+    await getSongFrequenciesAllBuckets(supabase, "user-1", ["team-1", "team-2"])
+
+    expect(from).toHaveBeenCalledWith("playlist_songs")
+    expect(or).toHaveBeenCalledWith("user_id.eq.user-1,team_id.eq.team-1,team_id.eq.team-2", {
+      referencedTable: "playlists"
+    })
+  })
+
+  it("aggregates rows from every bucket into one frequency map", async () => {
+    const { supabase } = makeAllBucketsSupabase({
+      data: [
+        {
+          song_id: "team-song",
+          playlists: { date: "2026-02-01", created_at: "2026-01-01T00:00:00Z" }
+        },
+        {
+          song_id: "team-song",
+          playlists: { date: "2026-03-01", created_at: "2026-01-02T00:00:00Z" }
+        },
+        { song_id: "own-song", playlists: { date: null, created_at: "2026-01-05T00:00:00Z" } }
+      ],
+      error: null
+    })
+
+    const result = await getSongFrequenciesAllBuckets(supabase, "user-1", ["team-1"])
+
+    expect(result.get("team-song")).toEqual({ count: 2, lastPlayedDate: "2026-03-01" })
+    expect(result.get("own-song")).toEqual({ count: 1, lastPlayedDate: "2026-01-05T00:00:00Z" })
+  })
+
+  it("falls back to the personal-only query when the user has no teams", async () => {
+    const is = jest.fn().mockResolvedValue({ data: [], error: null })
+    const eq = jest.fn().mockReturnValue({ is })
+    const select = jest.fn().mockReturnValue({ eq })
+    const supabase = {
+      from: jest.fn().mockReturnValue({ select })
+    } as unknown as Parameters<typeof getSongFrequenciesAllBuckets>[0]
+
+    await getSongFrequenciesAllBuckets(supabase, "user-1", [])
+
+    expect(eq).toHaveBeenCalledWith("playlists.user_id", "user-1")
+    expect(is).toHaveBeenCalledWith("playlists.team_id", null)
+  })
+
+  it("throws when the query fails", async () => {
+    const { supabase } = makeAllBucketsSupabase({ data: null, error: new Error("boom") })
+
+    await expect(getSongFrequenciesAllBuckets(supabase, "user-1", ["team-1"])).rejects.toThrow(
+      "boom"
+    )
   })
 })

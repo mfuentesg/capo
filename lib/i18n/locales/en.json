@@ -351,6 +351,7 @@
     "playlistArchived": "Playlist archived",
     "playlistUnarchived": "Playlist unarchived",
     "songsAdded": "Songs added to playlist",
+    "playlistCreateForbidden": "You don't have permission to create playlists in this workspace",
     "songsAlreadyInPlaylist": "All songs are already in this playlist",
     "error": "Something went wrong",
     "accountDeleted": "Account deleted",

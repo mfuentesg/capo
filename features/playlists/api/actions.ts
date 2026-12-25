@@ -97,6 +97,33 @@ export async function createPlaylistAction(
   return result
 }
 
+export type CreatePlaylistResult =
+  | { ok: true; playlist: Playlist }
+  | { ok: false; message: string; code?: string }
+
+/**
+ * Same as createPlaylistAction, but returns the failure instead of throwing.
+ * Next.js replaces the message of errors thrown from server actions with a generic one in
+ * production, so this is the only way the client can learn why a creation failed.
+ */
+export async function createPlaylistWithResultAction(
+  playlistData: Parameters<typeof createPlaylistAction>[0],
+  userId: string,
+  context?: AppContext
+): Promise<CreatePlaylistResult> {
+  try {
+    const playlist = await createPlaylistAction(playlistData, userId, context)
+    return { ok: true, playlist }
+  } catch (error) {
+    console.error("[playlists] createPlaylist failed:", error)
+    if (error instanceof z.ZodError) {
+      return { ok: false, message: error.issues.map((i) => i.message).join(", ") }
+    }
+    const e = error as { message?: string; code?: string } | null
+    return { ok: false, message: e?.message || "Unknown error", code: e?.code }
+  }
+}
+
 export async function updatePlaylistAction(
   playlistId: string,
   updates: Partial<Playlist>

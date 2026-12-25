@@ -351,6 +351,7 @@
     "playlistArchived": "Playlist archivado",
     "playlistUnarchived": "Playlist desarchivado",
     "songsAdded": "Canciones agregadas al playlist",
+    "playlistCreateForbidden": "No tienes permiso para crear playlists en este espacio",
     "songsAlreadyInPlaylist": "Todas las canciones ya están en este playlist",
     "error": "Algo salió mal",
     "accountDeleted": "Cuenta eliminada",

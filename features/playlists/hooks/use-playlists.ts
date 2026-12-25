@@ -5,7 +5,7 @@ import {
   getPlaylistsAction,
   getPlaylistsAllBucketsAction,
   getPlaylistWithSongsAction,
-  createPlaylistAction,
+  createPlaylistWithResultAction,
   updatePlaylistAction,
   deletePlaylistAction,
   archivePlaylistAction,
@@ -119,7 +119,15 @@ export function useCreatePlaylist() {
       userId: string
       context?: AppContext
     }) => {
-      return createPlaylistAction(playlist, userId, contextOverride ?? context ?? undefined)
+      const result = await createPlaylistWithResultAction(
+        playlist,
+        userId,
+        contextOverride ?? context ?? undefined
+      )
+      if (!result.ok) {
+        throw Object.assign(new Error(result.message), { code: result.code })
+      }
+      return result.playlist
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
@@ -130,9 +138,15 @@ export function useCreatePlaylist() {
         }
       })
     },
-    onError: (error) => {
+    onError: (error: Error & { code?: string }) => {
       console.error("Error creating playlist:", error)
-      toast.error(t.toasts?.error || "Something went wrong")
+      // 42501 = Postgres insufficient_privilege (row-level security rejected the insert)
+      const detail =
+        error.code === "42501"
+          ? t.toasts?.playlistCreateForbidden ||
+            "You don't have permission to create playlists in this workspace"
+          : error.message
+      toast.error(t.toasts?.error || "Something went wrong", { description: detail })
     }
   })
 }

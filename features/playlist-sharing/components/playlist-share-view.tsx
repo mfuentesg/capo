@@ -454,7 +454,6 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
         <SheetContent
           side="top"
           hideClose
-          forceMount
           className="h-dvh flex flex-col gap-0 p-0 overflow-hidden rounded-none will-change-transform"
         >
           <SheetTitle className="sr-only">

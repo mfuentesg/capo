@@ -27,9 +27,12 @@ export function useActivityRealtime() {
     if (!user?.id || !context) return
 
     const supabase = createClient()
+    // Unique per effect run: supabase-js reuses a channel with the same topic, and adding
+    // `postgres_changes` callbacks to one that is already subscribed throws.
+    const nonce = Math.random().toString(36).slice(2)
     const channelContextKey =
       context.type === "team" ? `team:${context.teamId}` : `personal:${user.id}`
-    const channelName = `activity:${channelContextKey}`
+    const channelName = `activity:${channelContextKey}:${nonce}`
     const filter =
       context.type === "team" ? `team_id=eq.${context.teamId}` : `user_id=eq.${user.id}`
 
@@ -53,7 +56,7 @@ export function useActivityRealtime() {
       .subscribe()
 
     return () => {
-      channel.unsubscribe()
+      void supabase.removeChannel(channel)
     }
   }, [context, queryClient, user?.id])
 }

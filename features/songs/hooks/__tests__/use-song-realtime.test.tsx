@@ -14,11 +14,13 @@ describe("useSongRealtime", () => {
   const mockOn = jest.fn().mockReturnThis()
   const mockSubscribe = jest.fn().mockReturnThis()
   const mockUnsubscribe = jest.fn()
-  const mockChannel = jest.fn().mockReturnValue({
+  const channelObject = {
     on: mockOn,
     subscribe: mockSubscribe,
     unsubscribe: mockUnsubscribe
-  })
+  }
+  const mockChannel = jest.fn().mockReturnValue(channelObject)
+  const mockRemoveChannel = jest.fn()
 
   beforeEach(() => {
     queryClient = new QueryClient({
@@ -27,7 +29,8 @@ describe("useSongRealtime", () => {
     queryClient.invalidateQueries = jest.fn()
     
     ;(createClient as jest.Mock).mockReturnValue({
-      channel: mockChannel
+      channel: mockChannel,
+      removeChannel: mockRemoveChannel
     })
     
     jest.clearAllMocks()
@@ -41,7 +44,7 @@ describe("useSongRealtime", () => {
     const songId = "test-song-id"
     renderHook(() => useSongRealtime(songId), { wrapper })
 
-    expect(mockChannel).toHaveBeenCalledWith(`song:${songId}`)
+    expect(mockChannel).toHaveBeenCalledWith(expect.stringMatching(`^song:${songId}:`))
     expect(mockOn).toHaveBeenCalledWith(
       "postgres_changes",
       expect.objectContaining({ table: "songs", filter: `id=eq.${songId}` }),
@@ -55,10 +58,22 @@ describe("useSongRealtime", () => {
     expect(mockSubscribe).toHaveBeenCalled()
   })
 
-  it("unsubscribes on unmount", () => {
+  it("removes the channel on unmount", () => {
     const { unmount } = renderHook(() => useSongRealtime("id"), { wrapper })
     unmount()
-    expect(mockUnsubscribe).toHaveBeenCalled()
+    expect(mockRemoveChannel).toHaveBeenCalledWith(channelObject)
+  })
+
+  it("uses a fresh channel topic each time it subscribes", () => {
+    const { rerender } = renderHook(({ id }) => useSongRealtime(id), {
+      wrapper,
+      initialProps: { id: "a" }
+    })
+    rerender({ id: "b" })
+    rerender({ id: "a" })
+
+    const topics = (mockChannel.mock.calls as string[][]).map((c) => c[0])
+    expect(new Set(topics).size).toBe(topics.length)
   })
 
   it("invalidates cache when song changes", () => {

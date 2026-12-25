@@ -39,6 +39,9 @@ export default function GlobalError({
         <div className="space-y-2">
           <h2 className="text-xl font-semibold">{t.toasts.error}</h2>
           <p className="text-sm text-muted-foreground">{t.errors.unexpectedError}</p>
+          <p className="break-words font-mono text-xs text-muted-foreground/80">
+            {[error.message, error.digest && `(${error.digest})`].filter(Boolean).join(" ")}
+          </p>
         </div>
         <div className="flex items-center justify-center gap-3">
           <Button onClick={reset}>{t.common.tryAgain}</Button>

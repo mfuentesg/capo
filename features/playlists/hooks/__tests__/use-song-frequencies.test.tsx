@@ -2,31 +2,36 @@ import React from "react"
 import { renderHook, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useSongFrequencies } from "@/features/playlists/hooks/use-song-frequencies"
-import { getSongFrequenciesAction } from "@/features/playlists/api/actions"
+import { getSongFrequenciesAllBucketsAction } from "@/features/playlists/api/actions"
 import { useAppContext } from "@/features/app-context"
+import { useUser } from "@/features/auth"
 
 jest.mock("@/features/playlists/api/actions", () => ({
-  getSongFrequenciesAction: jest.fn()
+  getSongFrequenciesAllBucketsAction: jest.fn()
 }))
 
 jest.mock("@/features/app-context", () => ({
   useAppContext: jest.fn()
 }))
 
-const mockUseAppContext = useAppContext as jest.Mock
-const mockGetSongFrequenciesAction = getSongFrequenciesAction as jest.Mock
+jest.mock("@/features/auth", () => ({
+  useUser: jest.fn()
+}))
 
-const context = { type: "personal" as const, userId: "user-1" }
+const mockUseAppContext = useAppContext as jest.Mock
+const mockUseUser = useUser as jest.Mock
+const mockAction = getSongFrequenciesAllBucketsAction as jest.Mock
 
 describe("useSongFrequencies", () => {
   let queryClient: QueryClient
 
   beforeEach(() => {
+    jest.clearAllMocks()
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } }
     })
-    mockUseAppContext.mockReturnValue({ context })
-    jest.clearAllMocks()
+    mockUseUser.mockReturnValue({ data: { id: "user-1" } })
+    mockUseAppContext.mockReturnValue({ teams: [{ id: "team-b" }, { id: "team-a" }] })
   })
 
   afterEach(() => {
@@ -37,13 +42,22 @@ describe("useSongFrequencies", () => {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
 
-  it("fetches song frequencies for the current app context", async () => {
+  it("fetches song frequencies across the user's personal and team buckets", async () => {
     const frequencies = new Map([["song-1", { count: 3, lastPlayedDate: "2026-01-15" }]])
-    mockGetSongFrequenciesAction.mockResolvedValue(frequencies)
+    mockAction.mockResolvedValue(frequencies)
 
     const { result } = renderHook(() => useSongFrequencies(), { wrapper })
 
     await waitFor(() => expect(result.current.data).toEqual(frequencies))
-    expect(mockGetSongFrequenciesAction).toHaveBeenCalledWith(context)
+    // Team ids are sorted so the cache key does not depend on team order
+    expect(mockAction).toHaveBeenCalledWith("user-1", ["team-a", "team-b"])
+  })
+
+  it("does not fetch until the user is known", () => {
+    mockUseUser.mockReturnValue({ data: undefined })
+
+    renderHook(() => useSongFrequencies(), { wrapper })
+
+    expect(mockAction).not.toHaveBeenCalled()
   })
 })

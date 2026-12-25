@@ -11,7 +11,10 @@ import type { AppContext } from "@/features/app-context"
 import type { Playlist } from "@/features/playlists/types"
 import type { Song } from "@/features/songs"
 import { applyContextFilter } from "@/lib/supabase/apply-context-filter"
-import { computeSongFrequencies, type SongFrequency } from "@/features/playlists/utils/song-frequency"
+import {
+  computeSongFrequencies,
+  type SongFrequency
+} from "@/features/playlists/utils/song-frequency"
 
 type PlaylistRow = Tables<"playlists"> & {
   playlist_songs?: Array<{ song_id: string; position: number }>
@@ -49,9 +52,7 @@ type NestedSongRow = Pick<
  * PostgREST returns the FK-joined row as a single object, but the untyped
  * client may represent it as an array — handle both.
  */
-function mapAssignedTags(
-  assignments: NestedSongRow["song_tag_assignments"]
-): Song["tags"] {
+function mapAssignedTags(assignments: NestedSongRow["song_tag_assignments"]): Song["tags"] {
   const tags: NonNullable<Song["tags"]> = []
   for (const row of assignments ?? []) {
     const rawTag = row.song_tags
@@ -66,7 +67,10 @@ function mapAssignedTags(
 function generateShareCode(length = 12): string {
   const bytes = new Uint8Array(length)
 
-  if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function") {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.getRandomValues === "function"
+  ) {
     globalThis.crypto.getRandomValues(bytes)
   } else {
     for (let i = 0; i < length; i++) {
@@ -156,10 +160,7 @@ export async function getPlaylistsAllBuckets(
     return getPlaylists(supabase, context)
   }
 
-  const orFilter = [
-    `user_id.eq.${userId}`,
-    ...teamIds.map((id) => `team_id.eq.${id}`)
-  ].join(",")
+  const orFilter = [`user_id.eq.${userId}`, ...teamIds.map((id) => `team_id.eq.${id}`)].join(",")
 
   const { data, error } = await supabase
     .from("playlists")
@@ -768,6 +769,44 @@ export async function getSongFrequencies(
       : query.eq("playlists.team_id", context.teamId).is("playlists.user_id", null)
 
   const { data, error } = await query
+
+  if (error) throw error
+
+  return computeSongFrequencies(
+    ((data || []) as SongFrequencyRow[]).map((row) => ({
+      songId: row.song_id,
+      date: row.playlists.date,
+      createdAt: row.playlists.created_at
+    }))
+  )
+}
+
+/**
+ * Fetch song frequencies across every bucket the user can see (their personal playlists plus
+ * each of their teams'), instead of a single context. A song only ever belongs to one bucket,
+ * so counting across all of them is safe, and it is what the "All" view needs: filtering to
+ * one context hides last-played dates of songs owned by the other buckets.
+ *
+ * @param supabase - Supabase client instance
+ * @param userId - Current user UUID
+ * @param teamIds - UUIDs of the user's teams
+ */
+export async function getSongFrequenciesAllBuckets(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  teamIds: string[]
+): Promise<Map<string, SongFrequency>> {
+  if (teamIds.length === 0) {
+    return getSongFrequencies(supabase, { type: "personal", userId })
+  }
+
+  // RLS also exposes other people's public playlists, so scope explicitly to our buckets.
+  const orFilter = [`user_id.eq.${userId}`, ...teamIds.map((id) => `team_id.eq.${id}`)].join(",")
+
+  const { data, error } = await supabase
+    .from("playlist_songs")
+    .select("song_id, playlists!inner(date, created_at, user_id, team_id)")
+    .or(orFilter, { referencedTable: "playlists" })
 
   if (error) throw error
 

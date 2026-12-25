@@ -12,6 +12,7 @@ import {
   getPlaylistsAllBuckets as getPlaylistsAllBucketsApi,
   getPlaylistWithSongs as getPlaylistWithSongsApi,
   getSongFrequencies as getSongFrequenciesApi,
+  getSongFrequenciesAllBuckets as getSongFrequenciesAllBucketsApi,
   createPlaylist as createPlaylistApi,
   updatePlaylist as updatePlaylistApi,
   deletePlaylist as deletePlaylistApi,
@@ -49,6 +50,16 @@ export async function getSongFrequenciesAction(
 ): Promise<Map<string, SongFrequency>> {
   const supabase = await createClient()
   return getSongFrequenciesApi(supabase, context)
+}
+
+export async function getSongFrequenciesAllBucketsAction(
+  userId: string,
+  teamIds: string[]
+): Promise<Map<string, SongFrequency>> {
+  uuidSchema.parse(userId)
+  uuidArraySchema.parse(teamIds)
+  const supabase = await createClient()
+  return getSongFrequenciesAllBucketsApi(supabase, userId, teamIds)
 }
 
 const createPlaylistSchema = z.object({
@@ -117,10 +128,7 @@ export async function deletePlaylistAction(playlistId: string): Promise<void> {
   await deletePlaylistApi(supabase, playlistId)
 }
 
-export async function addSongToPlaylistAction(
-  playlistId: string,
-  songId: string
-): Promise<void> {
+export async function addSongToPlaylistAction(playlistId: string, songId: string): Promise<void> {
   uuidSchema.parse(playlistId)
   uuidSchema.parse(songId)
   const supabase = await createClient()

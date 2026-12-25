@@ -48,12 +48,13 @@ import type { Song } from "@/types"
 import type { Playlist } from "@/features/playlists/lite"
 import { useSongFrequencies, getFrequencyBadgeInfo } from "@/features/playlists/lite"
 import { useTranslation } from "@/hooks/use-translation"
+import { BucketSelector, useAppContext, type AppContext } from "@/features/app-context"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 import { blockNextDocumentClick } from "@/lib/dnd"
 
 type SubmitSelection =
-  | { type: "new"; name: string }
+  | { type: "new"; name: string; bucket?: AppContext }
   | { type: "existing"; playlistId: string }
 
 interface PlaylistDraftProps {
@@ -75,6 +76,8 @@ interface PlaylistDraftBodyProps {
   onSelectPlaylist: (value: string) => void
   newPlaylistName: string
   onNewPlaylistNameChange: (value: string) => void
+  bucket: AppContext | null
+  onBucketChange: (ctx: AppContext) => void
   onRemove: (songId: string) => void
   onDragEnd: (event: DragEndEvent) => void
 }
@@ -114,10 +117,13 @@ function PlaylistDraftBody({
   onSelectPlaylist,
   newPlaylistName,
   onNewPlaylistNameChange,
+  bucket,
+  onBucketChange,
   onRemove,
   onDragEnd
 }: PlaylistDraftBodyProps) {
   const { t } = useTranslation()
+  const { teams } = useAppContext()
   const { data: frequencies = new Map() } = useSongFrequencies()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { delay: 200, tolerance: 5 } })
@@ -162,12 +168,25 @@ function PlaylistDraftBody({
       </Select>
 
       {selectedPlaylist === "new" && (
-        <Input
-          className="mt-2"
-          placeholder={t.playlists.playlistNamePlaceholder}
-          value={newPlaylistName}
-          onChange={(e) => onNewPlaylistNameChange(e.target.value)}
-        />
+        <>
+          {bucket && (
+            <div className="mt-2">
+              <BucketSelector
+                value={bucket}
+                onChange={onBucketChange}
+                userId={bucket.userId}
+                teams={teams}
+                label={t.playlists.bucket}
+              />
+            </div>
+          )}
+          <Input
+            className="mt-2"
+            placeholder={t.playlists.playlistNamePlaceholder}
+            value={newPlaylistName}
+            onChange={(e) => onNewPlaylistNameChange(e.target.value)}
+          />
+        </>
       )}
     </>
   )
@@ -186,6 +205,10 @@ export function PlaylistDraft({
 }: PlaylistDraftProps) {
   const [selectedPlaylist, setSelectedPlaylist] = useState<string>("new")
   const [newPlaylistName, setNewPlaylistName] = useState("")
+  // Where a *new* playlist is saved; follows the active workspace until the user picks one.
+  const { context } = useAppContext()
+  const [pickedBucket, setPickedBucket] = useState<AppContext | null>(null)
+  const bucket = pickedBucket ?? context
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const drawerIds = createOverlayIds("playlist-draft-drawer")
@@ -209,7 +232,7 @@ export function PlaylistDraft({
 
   const handleAdd = async () => {
     if (selectedPlaylist === "new") {
-      await onSubmit({ type: "new", name: newPlaylistName.trim() })
+      await onSubmit({ type: "new", name: newPlaylistName.trim(), bucket: bucket ?? undefined })
     } else {
       await onSubmit({ type: "existing", playlistId: selectedPlaylist })
     }
@@ -266,6 +289,8 @@ export function PlaylistDraft({
     onSelectPlaylist: setSelectedPlaylist,
     newPlaylistName,
     onNewPlaylistNameChange: setNewPlaylistName,
+    bucket,
+    onBucketChange: setPickedBucket,
     onRemove,
     onDragEnd: handleDragEnd
   }

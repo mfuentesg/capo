@@ -10,6 +10,7 @@ import {
 import { useUser } from "@/features/auth"
 import { useTranslation } from "@/hooks/use-translation"
 import type { Playlist } from "@/features/playlists/lite"
+import type { AppContext } from "@/features/app-context"
 
 /**
  * Client component that handles playlist draft state.
@@ -27,7 +28,9 @@ export function DraftIndicator() {
   const isSubmitting = createPlaylistMutation.isPending || addSongsMutation.isPending
 
   const handleSubmit = async (
-    selection: { type: "new"; name: string } | { type: "existing"; playlistId: string }
+    selection:
+      | { type: "new"; name: string; bucket?: AppContext }
+      | { type: "existing"; playlistId: string }
   ) => {
     if (!user?.id) return
 
@@ -39,7 +42,7 @@ export function DraftIndicator() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       }
-      await createPlaylistMutation.mutateAsync({ playlist, userId: user.id })
+      await createPlaylistMutation.mutateAsync({ playlist, userId: user.id, context: selection.bucket })
     } else {
       const targetPlaylist = playlists.find((p) => p.id === selection.playlistId)
       const existingIds = new Set(targetPlaylist?.songs ?? [])

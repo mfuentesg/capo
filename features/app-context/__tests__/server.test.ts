@@ -112,7 +112,7 @@ describe("getInitialAppContextData", () => {
     expect(result.initialViewFilter).toEqual({ type: "team", teamId: "team-42" })
   })
 
-  it("resets to initialViewFilter: all when view filter cookie is 'team' but no team is selected", async () => {
+  it("falls back to initialViewFilter: all (without modifying cookies during render) when view filter cookie is 'team' but no team is selected", async () => {
     ;(getUserFromClaims as jest.Mock).mockResolvedValue({ id: "user-1", email: "test@example.com" })
     ;(getTeamsWithClient as jest.Mock).mockResolvedValue([])
     mockGet.mockImplementation((key: string) => {
@@ -123,6 +123,6 @@ describe("getInitialAppContextData", () => {
     const result = await getInitialAppContextData()
 
     expect(result.initialViewFilter).toEqual({ type: "all" })
-    expect(mockDelete).toHaveBeenCalledWith(VIEW_FILTER_KEY)
+    expect(mockDelete).not.toHaveBeenCalled()
   })
 })

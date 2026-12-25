@@ -19,8 +19,11 @@ export function useSongRealtime(songId: string) {
     if (!songId) return
 
     const supabase = createClient()
+    // Unique per effect run: supabase-js reuses a channel with the same topic, and adding
+    // `postgres_changes` callbacks to one that is already subscribed throws.
+    const nonce = Math.random().toString(36).slice(2)
     const channel = supabase
-      .channel(`song:${songId}`)
+      .channel(`song:${songId}:${nonce}`)
       .on(
         "postgres_changes",
         {
@@ -53,7 +56,7 @@ export function useSongRealtime(songId: string) {
       .subscribe()
 
     return () => {
-      channel.unsubscribe()
+      void supabase.removeChannel(channel)
     }
   }, [songId, queryClient])
 }

@@ -7,7 +7,10 @@ import type { Song } from "@/features/songs/lite"
 
 interface PublicPlaylistRealtimeCallbacks {
   onSongsChange: (songs: Song[]) => void
-  onPlaylistChange: (update: { visibility: "public" | "private"; allowGuestEditing: boolean }) => void
+  onPlaylistChange: (update: {
+    visibility: "public" | "private"
+    allowGuestEditing: boolean
+  }) => void
 }
 
 /**
@@ -44,6 +47,9 @@ export function usePublicPlaylistRealtime(
     if (!playlistId || !shareCode) return
 
     const supabase = createClient()
+    // Unique per effect run: supabase-js reuses a channel with the same topic, and adding
+    // `postgres_changes` callbacks to one that is already subscribed throws.
+    const nonce = Math.random().toString(36).slice(2)
 
     const fetchSongs = async () => {
       const seq = ++fetchSeqRef.current
@@ -54,7 +60,7 @@ export function usePublicPlaylistRealtime(
     }
 
     const channel = supabase
-      .channel(`share-view:${playlistId}`)
+      .channel(`share-view:${playlistId}:${nonce}`)
       .on(
         "postgres_changes",
         {
@@ -96,7 +102,7 @@ export function usePublicPlaylistRealtime(
       .subscribe()
 
     return () => {
-      channel.unsubscribe()
+      void supabase.removeChannel(channel)
     }
   }, [playlistId, shareCode])
 }

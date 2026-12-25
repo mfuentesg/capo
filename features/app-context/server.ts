@@ -172,9 +172,9 @@ export const getInitialAppContextData = cache(async () => {
     if (initialSelectedTeamId) {
       initialViewFilter = { type: "team", teamId: initialSelectedTeamId }
     } else {
-      // Stale team ID — reset cookie
-      const cookieStore = await cookies()
-      cookieStore.delete(VIEW_FILTER_KEY)
+      // Stale team ID — fall back to "all". Cookies cannot be modified while rendering a
+      // server component (Next.js throws and the whole page fails), so the stale cookie is
+      // left in place; it is overwritten the next time the user picks a filter.
       initialViewFilter = { type: "all" }
     }
   }

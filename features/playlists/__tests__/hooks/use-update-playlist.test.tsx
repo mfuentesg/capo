@@ -29,6 +29,7 @@ describe("useUpdatePlaylist", () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
     const { result } = renderHook(() => useUpdatePlaylist(), { wrapper })
+    const refetch = jest.spyOn(queryClient, "invalidateQueries")
     const cached = () => queryClient.getQueryData<Playlist[]>(key)?.[0]
     const toggle = (allowGuestEditing: boolean) =>
       act(async () => {
@@ -48,5 +49,6 @@ describe("useUpdatePlaylist", () => {
 
     await act(async () => responses[1]({ ...playlist, name: "server" }))
     await waitFor(() => expect(cached()?.name).toBe("server"))
+    expect(refetch).not.toHaveBeenCalled()
   })
 })

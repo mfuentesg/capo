@@ -43,6 +43,8 @@ function restorePlaylistQueries(
 interface PlaylistWrites {
   /** Update, archive and unarchive calls that have not settled yet */
   pending: number
+  /** Whose responses were ignored because newer writes were queued */
+  skipped: Set<string>
   /** Per playlist: the last update sent, and the one still waiting to be sent */
   updates: Map<
     string,
@@ -55,7 +57,7 @@ const writesByClient = new WeakMap<ReturnType<typeof useQueryClient>, PlaylistWr
 function playlistWrites(queryClient: ReturnType<typeof useQueryClient>) {
   let writes = writesByClient.get(queryClient)
   if (!writes) {
-    writes = { pending: 0, updates: new Map() }
+    writes = { pending: 0, skipped: new Set(), updates: new Map() }
     writesByClient.set(queryClient, writes)
   }
   return writes
@@ -225,15 +227,23 @@ export function useUpdatePlaylist() {
         restorePlaylistQueries(queryClient, rollbackContext?.snapshots)
       }
     },
-    onSettled: (updatedPlaylist) => {
+    onSettled: (updatedPlaylist, _error, { playlistId }) => {
+      const writes = playlistWrites(queryClient)
       // An earlier response is stale while newer writes are queued: applying it flips switches back
-      if (--playlistWrites(queryClient).pending > 0) return
+      if (--writes.pending > 0) {
+        writes.skipped.add(playlistId)
+        return
+      }
       if (updatedPlaylist) {
         queryClient.setQueriesData<Playlist[]>({ queryKey: playlistsKeys.lists() }, (old) =>
           old?.map((p) => (p.id === updatedPlaylist.id ? updatedPlaylist : p))
         )
       }
-      void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
+      // The returned row is enough, unless something failed or another write's response was ignored
+      const isComplete =
+        !!updatedPlaylist && [...writes.skipped].every((id) => id === updatedPlaylist.id)
+      writes.skipped.clear()
+      if (!isComplete) void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })
 }
@@ -300,7 +310,13 @@ export function useArchivePlaylist() {
       }
     },
     onSettled: () => {
-      if (--playlistWrites(queryClient).pending > 0) return
+      const writes = playlistWrites(queryClient)
+      if (--writes.pending > 0) {
+        // Not a playlist id, so a later update cannot count its own row as covering this write
+        writes.skipped.add("archive")
+        return
+      }
+      writes.skipped.clear()
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })
@@ -337,7 +353,13 @@ export function useUnarchivePlaylist() {
       }
     },
     onSettled: () => {
-      if (--playlistWrites(queryClient).pending > 0) return
+      const writes = playlistWrites(queryClient)
+      if (--writes.pending > 0) {
+        // Not a playlist id, so a later update cannot count its own row as covering this write
+        writes.skipped.add("archive")
+        return
+      }
+      writes.skipped.clear()
       void queryClient.invalidateQueries({ queryKey: playlistsKeys.lists() })
     }
   })

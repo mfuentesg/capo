@@ -19,7 +19,7 @@ import dynamic from "next/dynamic"
 import type { DropResult } from "@hello-pangea/dnd"
 import { useLocale } from "@/features/settings"
 import { useUser } from "@/features/auth"
-import { useTeams } from "@/features/teams/lite"
+import { useTeams, useCanEditTeamContent } from "@/features/teams/lite"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
@@ -123,31 +123,49 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   const reorderMutation = useReorderPlaylistSongs()
   const updateMutation = useUpdatePlaylist()
-  // Settings as the server last had them, to roll back to
+  // What the server last confirmed, to roll back to. mutateAsync, because callbacks passed to
+  // mutate() only run for the latest call, so an earlier success would never be recorded.
   const confirmedRef = useRef({
     visibility: playlist.visibility,
     allowGuestEditing: playlist.allowGuestEditing ?? false
   })
+  const pendingSettingsRef = useRef(0)
+  const confirmedSongsRef = useRef(playlist.songs)
+  const pendingReorderRef = useRef(0)
 
-  const saveSettings = (updates: Partial<Playlist>) => {
-    updateMutation.mutate(
-      { playlistId: playlist.id, updates },
-      {
-        onSuccess: (row) => {
-          if (!row) return
-          confirmedRef.current = {
-            visibility: row.visibility,
-            allowGuestEditing: row.allowGuestEditing ?? false
-          }
-          setLocalVisibility(confirmedRef.current.visibility)
-          setLocalGuestEditing(confirmedRef.current.allowGuestEditing)
-        },
-        onError: () => {
-          setLocalVisibility(confirmedRef.current.visibility)
-          setLocalGuestEditing(confirmedRef.current.allowGuestEditing)
+  const saveSettings = async (updates: Partial<Playlist>) => {
+    pendingSettingsRef.current += 1
+    try {
+      const row = await updateMutation.mutateAsync({ playlistId: playlist.id, updates })
+      if (row) {
+        confirmedRef.current = {
+          visibility: row.visibility,
+          allowGuestEditing: row.allowGuestEditing ?? false
         }
       }
-    )
+    } catch {
+      // The mutation reports the error
+    }
+    // While newer changes are still saving, what is on screen is theirs
+    if (--pendingSettingsRef.current > 0) return
+    setLocalVisibility(confirmedRef.current.visibility)
+    setLocalGuestEditing(confirmedRef.current.allowGuestEditing)
+  }
+
+  const saveOrder = async (previous: Song[], reordered: Song[], from: number, to: number) => {
+    pendingReorderRef.current += 1
+    try {
+      await reorderMutation.mutateAsync({
+        playlistId: playlist.id,
+        sourceIndex: from,
+        destinationIndex: to,
+        currentSongs: previous.map((song) => song.id)
+      })
+      confirmedSongsRef.current = reordered
+      pendingReorderRef.current -= 1
+    } catch {
+      if (--pendingReorderRef.current === 0) setSongs(confirmedSongsRef.current)
+    }
   }
 
   const handleDragEnd = (result: DropResult) => {
@@ -159,15 +177,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
     reordered.splice(destination.index, 0, moved)
 
     setSongs(reordered)
-    reorderMutation.mutate(
-      {
-        playlistId: playlist.id,
-        sourceIndex: source.index,
-        destinationIndex: destination.index,
-        currentSongs: songs.map((song) => song.id)
-      },
-      { onError: () => setSongs(songs) }
-    )
+    void saveOrder(songs, reordered, source.index, destination.index)
   }
 
   // Not the index: changing songs must not unlock, scroll and relock the page
@@ -190,10 +200,14 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   // Realtime: subscribe to playlist settings and song order changes
   usePublicPlaylistRealtime(playlist.id, playlist.shareCode ?? "", {
-    onSongsChange: setSongs,
+    onSongsChange: (next) => {
+      if (pendingReorderRef.current > 0) return
+      confirmedSongsRef.current = next
+      setSongs(next)
+    },
     onPlaylistChange: ({ visibility, allowGuestEditing }) => {
       // While our own save is pending, this is an echo of an older one
-      if (updateMutation.isPending) return
+      if (pendingSettingsRef.current > 0) return
       confirmedRef.current = { visibility, allowGuestEditing }
       setLocalVisibility(visibility)
       setLocalGuestEditing(allowGuestEditing)
@@ -207,7 +221,8 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   const isOwner = user && playlist.userId === user.id
   const isTeamMember = !!(user && playlist.teamId && teams.some((t) => t.id === playlist.teamId))
-  const canEditSongs = !!(isOwner || isTeamMember)
+  const canEditTeam = useCanEditTeamContent(playlist.teamId)
+  const canEditSongs = !!(isOwner || (isTeamMember && canEditTeam))
 
   const handleCloseDrawer = () => startTransition(() => setActiveIndex(null))
   const handlePrevSong = () => {
@@ -241,15 +256,15 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
     setLocalVisibility(newVisibility)
     if (!checked && localGuestEditing) {
       setLocalGuestEditing(false)
-      saveSettings({ visibility: newVisibility, allowGuestEditing: false })
+      void saveSettings({ visibility: newVisibility, allowGuestEditing: false })
     } else {
-      saveSettings({ visibility: newVisibility })
+      void saveSettings({ visibility: newVisibility })
     }
   }
 
   const handleGuestEditingChange = (checked: boolean) => {
     setLocalGuestEditing(checked)
-    saveSettings({ allowGuestEditing: checked })
+    void saveSettings({ allowGuestEditing: checked })
   }
 
   const canReorder = canEditSongs || localGuestEditing
@@ -309,7 +324,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                 </Button>
               )}
 
-              {!!user && (
+              {canEditSongs && (
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8">

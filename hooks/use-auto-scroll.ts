@@ -44,6 +44,8 @@ export function useAutoScroll({ speed, containerRef }: UseAutoScrollOptions): Us
   const lastTimeRef = useRef<number | null>(null)
   const isScrollingRef = useRef(false)
   const speedRef = useRef(speed)
+  // Browsers round scroll positions, so a fraction of a pixel per frame would never move
+  const pendingRef = useRef(0)
 
   useEffect(() => {
     speedRef.current = speed
@@ -55,6 +57,7 @@ export function useAutoScroll({ speed, containerRef }: UseAutoScrollOptions): Us
       rafRef.current = null
     }
     lastTimeRef.current = null
+    pendingRef.current = 0
     isScrollingRef.current = false
     setIsScrolling(false)
   }, [])
@@ -80,7 +83,12 @@ export function useAutoScroll({ speed, containerRef }: UseAutoScrollOptions): Us
 
       if (lastTimeRef.current !== null) {
         const delta = (now - lastTimeRef.current) / 1000
-        scrollByAmount(target, speedRef.current * delta)
+        pendingRef.current += speedRef.current * delta
+        const pixels = Math.floor(pendingRef.current)
+        if (pixels > 0) {
+          scrollByAmount(target, pixels)
+          pendingRef.current -= pixels
+        }
       }
 
       lastTimeRef.current = now

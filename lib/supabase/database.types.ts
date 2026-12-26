@@ -186,7 +186,7 @@ export type Database = {
           allow_guest_editing: boolean
           archived_at: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           date: string | null
           description: string | null
           id: string
@@ -202,7 +202,7 @@ export type Database = {
           allow_guest_editing?: boolean
           archived_at?: string | null
           created_at?: string
-          created_by: string
+          created_by: string | null
           date?: string | null
           description?: string | null
           id?: string
@@ -218,7 +218,7 @@ export type Database = {
           allow_guest_editing?: boolean
           archived_at?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           date?: string | null
           description?: string | null
           id?: string
@@ -355,7 +355,7 @@ export type Database = {
           bpm: number | null
           capo: number
           created_at: string
-          created_by: string
+          created_by: string | null
           id: string
           key: string | null
           lyrics: string | null
@@ -373,7 +373,7 @@ export type Database = {
           bpm?: number | null
           capo?: number
           created_at?: string
-          created_by: string
+          created_by: string | null
           id?: string
           key?: string | null
           lyrics?: string | null
@@ -391,7 +391,7 @@ export type Database = {
           bpm?: number | null
           capo?: number
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           id?: string
           key?: string | null
           lyrics?: string | null
@@ -525,7 +525,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           icon: string | null
           id: string
           is_public: boolean
@@ -535,7 +535,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
-          created_by: string
+          created_by: string | null
           icon?: string | null
           id?: string
           is_public?: boolean
@@ -545,7 +545,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           icon?: string | null
           id?: string
           is_public?: boolean
@@ -623,6 +623,7 @@ export type Database = {
         Args: { p_playlist_id: string; p_song_id: string }
         Returns: undefined
       }
+      can_access_song: { Args: { p_song_id: string }; Returns: boolean }
       change_team_member_role: {
         Args: {
           new_role: Database["public"]["Enums"]["team_role_enum"]
@@ -674,6 +675,7 @@ export type Database = {
           valid: boolean
         }[]
       }
+      get_shared_playlist: { Args: { p_share_code: string }; Returns: Json }
       get_team_role: {
         Args: { team_id: string; user_id: string }
         Returns: Database["public"]["Enums"]["team_role_enum"]
@@ -763,6 +765,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_song_tags: {
+        Args: { p_song_id: string; p_tag_ids: string[] }
+        Returns: undefined
       }
       transfer_team_ownership: {
         Args: { new_owner_id: string; target_team_id: string }

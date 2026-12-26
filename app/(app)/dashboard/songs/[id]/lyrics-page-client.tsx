@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
+import { useCanEditTeamContent } from "@/features/teams/lite"
 import {
   useUpdateSong,
   useUserSongSettings,
@@ -10,8 +12,7 @@ import {
   SongActionsMenu
 } from "@/features/songs"
 import { LyricsView } from "@/features/lyrics-editor"
-import type { Song } from "@/types"
-import type { UserSongSettings } from "@/features/songs"
+import type { Song, UserSongSettings } from "@/features/songs"
 
 interface LyricsPageClientProps {
   song: Song
@@ -25,7 +26,9 @@ export function LyricsPageClient({
   initialLyricsColumns = 2
 }: LyricsPageClientProps) {
   const router = useRouter()
-  useSongRealtime(song.id)
+  const [remoteLyrics, setRemoteLyrics] = useState<string>()
+  useSongRealtime(song.id, setRemoteLyrics)
+  const canEdit = useCanEditTeamContent(song.teamId)
   const { mutate: updateSong, mutateAsync: saveSong, isPending: isSaving } = useUpdateSong()
   useUserSongSettings(song, initialUserSettings)
   const effectiveSettings = useEffectiveSongSettings(song)
@@ -35,7 +38,8 @@ export function LyricsPageClient({
 
   return (
     <LyricsView
-      song={song}
+      song={{ ...song, lyrics: remoteLyrics ?? song.lyrics }}
+      readOnly={!canEdit}
       onSaveLyrics={(lyrics) => saveSong({ songId: song.id, updates: { lyrics } })}
       isSaving={isSaving}
       initialSettings={effectiveSettings}
@@ -43,12 +47,14 @@ export function LyricsPageClient({
       initialLyricsColumns={initialLyricsColumns}
       initialEditing={initialEditing}
       actionsSlot={
-        <SongActionsMenu
-          song={song}
-          onUpdate={(songId, updates) => updateSong({ songId, updates })}
-          onDelete={() => router.push("/dashboard/songs")}
-          onTransferSuccess={() => router.push("/dashboard/songs")}
-        />
+        canEdit && (
+          <SongActionsMenu
+            song={song}
+            onUpdate={(songId, updates) => updateSong({ songId, updates })}
+            onDelete={() => router.push("/dashboard/songs")}
+            onTransferSuccess={() => router.push("/dashboard/songs")}
+          />
+        )
       }
     />
   )

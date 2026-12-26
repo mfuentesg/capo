@@ -93,7 +93,8 @@
     "dangerZone": "Zona de peligro",
     "dangerZoneDescription": "Elimina permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer.",
     "deleteAccount": "Eliminar cuenta",
-    "deleteAccountConfirm": "¿Estás seguro? Esto es irreversible.",
+    "deleteAccountConfirm": "Se eliminarán tus canciones y listas personales. Lo que agregaste a un equipo se queda en el equipo. No se puede deshacer.",
+    "deleteAccountOwnsTeam": "Transfiere la propiedad de tus equipos a otro miembro antes de eliminar tu cuenta.",
     "deleteAccountConfirmButton": "Sí, eliminar mi cuenta",
     "deleteAccountPending": "Eliminando…",
     "apiTokens": {
@@ -196,6 +197,9 @@
     "lyricsLoadError": "No se pudo cargar la letra.",
     "lyricsAvailable": "La letra está disponible para esta canción.",
     "lyrics": {
+      "changedElsewhere": "Otra persona cambió esta canción.",
+      "useTheirVersion": "Usar la suya",
+      "keepMyVersion": "Conservar la mía",
       "settings": "Configuración",
       "displaySettings": "Configuración de Visualización",
       "displaySettingsDescription": "Ajusta el tamaño de fuente, transposición y cejilla",

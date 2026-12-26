@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { createClient } from "@/lib/supabase/client"
 import { songsKeys } from "./query-keys"
@@ -12,8 +12,12 @@ import { songsKeys } from "./query-keys"
  *
  * @param songId - Song UUID to subscribe to
  */
-export function useSongRealtime(songId: string) {
+export function useSongRealtime(songId: string, onLyricsChange?: (lyrics: string) => void) {
   const queryClient = useQueryClient()
+  const onLyricsChangeRef = useRef(onLyricsChange)
+  useEffect(() => {
+    onLyricsChangeRef.current = onLyricsChange
+  })
 
   useEffect(() => {
     if (!songId) return
@@ -32,7 +36,11 @@ export function useSongRealtime(songId: string) {
           table: "songs",
           filter: `id=eq.${songId}`
         },
-        () => {
+        (payload) => {
+          // The song page renders server data, so hand it new lyrics directly. A missing
+          // value means the column was not part of the event, not that it was emptied.
+          const { lyrics } = (payload?.new ?? {}) as { lyrics?: string | null }
+          if (lyrics !== undefined) onLyricsChangeRef.current?.(lyrics ?? "")
           // Invalidate the song detail query
           // Note: The specific key might depend on how songs are fetched,
           // but usually this would invalidate any song list or detail query.

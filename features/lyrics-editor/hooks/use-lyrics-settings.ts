@@ -1,9 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import {
+  readFontSize,
+  readSongSettings,
+  writeFontSize,
+  writeSongSettings
+} from "../utils/local-settings"
 import { useTranslation } from "@/hooks/use-translation"
 
 interface UseLyricsSettingsOptions {
+  /** Needed to remember transpose and capo for guests, who have nowhere else to keep them */
+  songId?: string
   initialFontSize?: number
   initialTranspose?: number
   initialCapo?: number
@@ -16,8 +24,28 @@ export function useLyricsSettings(options?: UseLyricsSettingsOptions) {
   const [transposeValue, setTransposeValue] = useState(options?.initialTranspose ?? 0)
   const [capoValue, setCapoValue] = useState(options?.initialCapo ?? 0)
 
+  // After mount: the server render has no access to this device's storage
+  useEffect(() => {
+    queueMicrotask(() => {
+      // A song without a size of its own uses the last one chosen here
+      const fontSize = readFontSize()
+      if (fontSize && (options?.initialFontSize ?? 1) === 1) setFontSizeValue(fontSize)
+
+      if (!options?.songId || options.onSettingsChange) return
+      const saved = readSongSettings(options.songId)
+      if (!saved) return
+      setTransposeValue(saved.transpose)
+      setCapoValue(saved.capo)
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const notify = (next: { capo: number; transpose: number; fontSize: number }) => {
-    options?.onSettingsChange?.(next)
+    if (next.fontSize !== fontSizeValue) writeFontSize(next.fontSize)
+    if (options?.onSettingsChange) options.onSettingsChange(next)
+    else if (options?.songId) {
+      writeSongSettings(options.songId, { transpose: next.transpose, capo: next.capo })
+    }
   }
 
   const font = {

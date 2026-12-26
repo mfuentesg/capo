@@ -17,7 +17,7 @@ type SongRow = Pick<
   Tables<"songs">,
   "id" | "title" | "artist" | "key" | "bpm" | "transpose" | "capo" | "status"
 > &
-  Partial<Pick<Tables<"songs">, "lyrics" | "notes">>
+  Partial<Pick<Tables<"songs">, "lyrics" | "notes" | "team_id">>
 
 type TagJoinRow = { id: string; name: string; color: string | null }
 
@@ -27,8 +27,7 @@ type SongRowWithTags = SongRow & {
 }
 
 // Extended row type including ownership columns
-type SongRowWithOwnership = SongRowWithTags &
-  Pick<Tables<"songs">, "user_id" | "team_id">
+type SongRowWithOwnership = SongRowWithTags & Pick<Tables<"songs">, "user_id" | "team_id">
 
 function mapDBSongToFrontend(dbSong: SongRow): FrontendSong {
   return {
@@ -40,7 +39,8 @@ function mapDBSongToFrontend(dbSong: SongRow): FrontendSong {
     lyrics: dbSong.lyrics || undefined,
     notes: dbSong.notes || undefined,
     transpose: dbSong.transpose ?? 0,
-    capo: dbSong.capo ?? 0
+    capo: dbSong.capo ?? 0,
+    ...(dbSong.team_id && { teamId: dbSong.team_id })
   }
 }
 
@@ -113,10 +113,11 @@ function mapDBSongWithOwnershipToFrontend(
 // List queries: no lyrics/notes (heavy text fetched on demand via getSong),
 // tags embedded in the same query to avoid a second round-trip.
 const TAGS_EMBED = "song_tag_assignments(song_tags(id, name, color))"
-const SONG_LIST_COLUMNS = `id, title, artist, key, bpm, transpose, capo, status, ${TAGS_EMBED}`
+const SONG_LIST_COLUMNS = `id, title, artist, key, bpm, transpose, capo, status, team_id, ${TAGS_EMBED}`
 const SONG_LIST_COLUMNS_WITH_OWNERSHIP = `id, title, artist, key, bpm, transpose, capo, status, user_id, team_id, ${TAGS_EMBED}`
 // Detail query: full content, no embeds
-const SONG_DETAIL_COLUMNS = "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status"
+const SONG_DETAIL_COLUMNS =
+  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, team_id"
 
 /**
  * Maps the embedded song_tag_assignments join to the frontend SongTag[] shape.
@@ -134,6 +135,9 @@ function mapAssignedTags(assignments: SongRowWithTags["song_tag_assignments"]): 
   }
   return tags
 }
+
+// Ignores accents and keeps common words; defined with the search_vector column
+const SEARCH_CONFIG = "capo_search"
 
 /**
  * Builds a prefix-matching tsquery string for use with to_tsquery().
@@ -159,7 +163,9 @@ export async function getSongs(
   query = applyContextFilter(query, context)
 
   if (searchQuery && searchQuery.trim().length > 0) {
-    query = query.textSearch("search_vector", buildPrefixTsQuery(searchQuery))
+    query = query.textSearch("search_vector", buildPrefixTsQuery(searchQuery), {
+      config: SEARCH_CONFIG
+    })
   }
 
   const { data, error } = await query.order("created_at", { ascending: false })
@@ -193,18 +199,14 @@ export async function getSongsAllBuckets(
     return getSongs(supabase, context, searchQuery)
   }
 
-  const orFilter = [
-    `user_id.eq.${userId}`,
-    ...teamIds.map((id) => `team_id.eq.${id}`)
-  ].join(",")
+  const orFilter = [`user_id.eq.${userId}`, ...teamIds.map((id) => `team_id.eq.${id}`)].join(",")
 
-  let query = supabase
-    .from("songs")
-    .select(SONG_LIST_COLUMNS_WITH_OWNERSHIP)
-    .or(orFilter)
+  let query = supabase.from("songs").select(SONG_LIST_COLUMNS_WITH_OWNERSHIP).or(orFilter)
 
   if (searchQuery && searchQuery.trim().length > 0) {
-    query = query.textSearch("search_vector", buildPrefixTsQuery(searchQuery))
+    query = query.textSearch("search_vector", buildPrefixTsQuery(searchQuery), {
+      config: SEARCH_CONFIG
+    })
   }
 
   const { data, error } = await query.order("created_at", { ascending: false })
@@ -252,10 +254,7 @@ export async function getSongsByIds(
 ): Promise<FrontendSong[]> {
   if (songIds.length === 0) return []
 
-  const { data, error } = await supabase
-    .from("songs")
-    .select(SONG_DETAIL_COLUMNS)
-    .in("id", songIds)
+  const { data, error } = await supabase.from("songs").select(SONG_DETAIL_COLUMNS).in("id", songIds)
 
   if (error) throw error
   return (data || []).map(mapDBSongToFrontend)

@@ -46,6 +46,8 @@ import { LazySongEditor, preloadSongEditor } from "./song-editor"
 import { useTranslation } from "@/hooks/use-translation"
 import { useAutoSave } from "@/hooks/use-auto-save"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
+import { useWakeLock } from "@/hooks/use-wake-lock"
+import { transposeKey } from "@/lib/music-theory"
 import { AutoScrollControls } from "./auto-scroll-controls"
 import { SaveStatus } from "@/components/ui/save-status"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
@@ -139,6 +141,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 ) {
   const { t } = useTranslation()
   const router = useRouter()
+  useWakeLock()
   const containerRef = useRef<HTMLDivElement>(null)
   const touchStartRef = useRef<{ x: number; y: number } | null>(null)
   const [isEditing, setIsEditing] = useState(initialEditing)
@@ -192,10 +195,12 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
   // The last text handed to onSaveLyrics, so leaving the view only sends what never was
   const lastSentRef = useRef(song.lyrics || "")
+  const sentRef = useRef(new Set<string>())
   const sendLyrics = useCallback(
     async (lyrics: string) => {
       if (!onSaveLyrics) return
       lastSentRef.current = lyrics
+      sentRef.current.add(lyrics)
       try {
         await onSaveLyrics(lyrics)
       } catch (error) {
@@ -228,6 +233,29 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     }
   }, [])
 
+  // Someone else's edit. Shown at once, unless it would replace text still being typed
+  const [remoteLyrics, setRemoteLyrics] = useState<string | null>(null)
+  const seenLyricsRef = useRef(song.lyrics || "")
+  const adoptLyrics = useCallback((lyrics: string) => {
+    lastSentRef.current = lyrics
+    setSavedLyrics(lyrics)
+    setEditedLyrics(lyrics)
+    setEditorResetKey((k) => k + 1)
+    setRemoteLyrics(null)
+  }, [])
+
+  useEffect(() => {
+    const incoming = song.lyrics || ""
+    if (incoming === seenLyricsRef.current) return
+    seenLyricsRef.current = incoming
+    // Our own save coming back
+    if (sentRef.current.has(incoming)) return
+    if (isEditing && editedLyrics !== savedLyrics) setRemoteLyrics(incoming)
+    else adoptLyrics(incoming)
+    // Only a change of the incoming text matters here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song.lyrics])
+
   // Auto-save lyrics while editing
   const { status: saveStatus } = useAutoSave(
     editedLyrics,
@@ -237,7 +265,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
         setSavedLyrics(lyrics)
       }
     },
-    { enabled: isEditing && editedLyrics !== savedLyrics }
+    { enabled: isEditing && editedLyrics !== savedLyrics && remoteLyrics === null }
   )
 
   useImperativeHandle(ref, () => ({ requestClose: handleClose }), [handleClose])
@@ -251,6 +279,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   }, [])
 
   const { font, transpose, capo, hasModifications } = useLyricsSettings({
+    songId: song.id,
     initialFontSize: initialSettings?.fontSize ?? song.fontSize,
     initialTranspose: initialSettings?.transpose ?? song.transpose,
     initialCapo: initialSettings?.capo ?? song.capo,
@@ -270,6 +299,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const handleSave = () => {
     sendLyrics(editedLyrics).catch(() => {})
     setSavedLyrics(editedLyrics)
+    setRemoteLyrics(null)
     setIsEditing(false)
     setIsPreviewing(false)
   }
@@ -609,7 +639,9 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               )}
               {song.key && (
                 <Badge variant="secondary" className="shrink-0 text-xs">
-                  {song.key}
+                  {transpose.isAtDefault()
+                    ? song.key
+                    : `${song.key} → ${transposeKey(song.key, transpose.value)}`}
                 </Badge>
               )}
               {song.bpm > 0 && (
@@ -722,6 +754,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
           {/* Row 3: tags + active settings chips inline */}
           <div className="pl-1 pb-1">
             <TagSelector
+              readOnly={!canEdit}
               selectedTags={currentTags}
               availableTags={availableTags}
               onTagsChange={(tags) => {
@@ -781,6 +814,21 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       >
         <div className="w-full">
           <div className="max-w-5xl mx-auto">
+            {isEditing && remoteLyrics !== null && (
+              <div
+                role="alert"
+                className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3"
+              >
+                <p className="flex-1 text-sm">{t.songs.lyrics.changedElsewhere}</p>
+                <Button size="sm" variant="outline" onClick={() => adoptLyrics(remoteLyrics)}>
+                  {t.songs.lyrics.useTheirVersion}
+                </Button>
+                <Button size="sm" onClick={() => setRemoteLyrics(null)}>
+                  {t.songs.lyrics.keepMyVersion}
+                </Button>
+              </div>
+            )}
+
             {isEditing && (
               <div className="mb-4">
                 <h3 className="text-sm font-medium text-muted-foreground mb-2">
@@ -866,24 +914,20 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
           {/* Auto-scroll + display settings — bottom-right */}
           <div className="fixed bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
-            {!isPanel && (
-              <>
-                <AutoScrollControls
-                  isScrolling={isScrolling}
-                  onToggle={toggleAutoScroll}
-                  speed={scrollSpeed}
-                  onIncrease={() =>
-                    setScrollSpeed((s) => Math.min(s + SCROLL_SPEED_STEP, MAX_SCROLL_SPEED))
-                  }
-                  onDecrease={() =>
-                    setScrollSpeed((s) => Math.max(s - SCROLL_SPEED_STEP, MIN_SCROLL_SPEED))
-                  }
-                  isAtMin={scrollSpeed <= MIN_SCROLL_SPEED}
-                  isAtMax={scrollSpeed >= MAX_SCROLL_SPEED}
-                />
-                <Separator orientation="vertical" className="mx-0.5 h-4" />
-              </>
-            )}
+            <AutoScrollControls
+              isScrolling={isScrolling}
+              onToggle={toggleAutoScroll}
+              speed={scrollSpeed}
+              onIncrease={() =>
+                setScrollSpeed((s) => Math.min(s + SCROLL_SPEED_STEP, MAX_SCROLL_SPEED))
+              }
+              onDecrease={() =>
+                setScrollSpeed((s) => Math.max(s - SCROLL_SPEED_STEP, MIN_SCROLL_SPEED))
+              }
+              isAtMin={scrollSpeed <= MIN_SCROLL_SPEED}
+              isAtMax={scrollSpeed >= MAX_SCROLL_SPEED}
+            />
+            <Separator orientation="vertical" className="mx-0.5 h-4" />
             <Popover>
               <PopoverTrigger asChild>
                 <Button

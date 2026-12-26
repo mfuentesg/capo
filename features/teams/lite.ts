@@ -3,3 +3,4 @@
  * pages that just need team data; the main barrel re-exports forms (zod, react-hook-form).
  */
 export { useTeams } from "./hooks"
+export { useCanEditTeamContent } from "./hooks/use-can-edit-team-content"

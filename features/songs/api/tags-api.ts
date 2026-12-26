@@ -114,26 +114,13 @@ export async function deleteTag(supabase: SupabaseClient, tagId: string): Promis
 }
 
 /**
- * Replace all tag assignments for a song with the given tag IDs.
- * Uses delete-then-insert (not transactional, but sufficient for UI usage).
+ * Replace all tag assignments for a song with the given tag IDs, in one transaction.
  */
 export async function setSongTags(
   supabase: SupabaseClient,
   songId: string,
   tagIds: string[]
 ): Promise<void> {
-  const { error: deleteError } = await supabase
-    .from("song_tag_assignments")
-    .delete()
-    .eq("song_id", songId)
-
-  if (deleteError) throw deleteError
-
-  if (tagIds.length === 0) return
-
-  const { error: insertError } = await supabase
-    .from("song_tag_assignments")
-    .insert(tagIds.map((tag_id) => ({ song_id: songId, tag_id })))
-
-  if (insertError) throw insertError
+  const { error } = await supabase.rpc("set_song_tags", { p_song_id: songId, p_tag_ids: tagIds })
+  if (error) throw error
 }

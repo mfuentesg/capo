@@ -22,7 +22,9 @@ describe("getSongs", () => {
 
     await getSongs(supabase, mockPersonalContext, "amazing grace")
 
-    expect(chain.textSearch).toHaveBeenCalledWith("search_vector", "amazing:* & grace:*")
+    expect(chain.textSearch).toHaveBeenCalledWith("search_vector", "amazing:* & grace:*", {
+      config: "capo_search"
+    })
   })
 
   it("applies prefix matching for partial words", async () => {
@@ -30,7 +32,9 @@ describe("getSongs", () => {
 
     await getSongs(supabase, mockPersonalContext, "hay lib")
 
-    expect(chain.textSearch).toHaveBeenCalledWith("search_vector", "hay:* & lib:*")
+    expect(chain.textSearch).toHaveBeenCalledWith("search_vector", "hay:* & lib:*", {
+      config: "capo_search"
+    })
   })
 
   it("does not call textSearch when query is empty", async () => {

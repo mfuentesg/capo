@@ -4,12 +4,36 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts"
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")
 const SITE_URL = Deno.env.get("SITE_URL") || "https://capo.mfuentesg.dev"
 
-interface InvitationRequest {
-  to: string
-  teamName: string
-  inviterName: string
-  token: string
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+interface Invitation {
+  email: string
   role: string
+  teams: { name: string }
+  profiles: { full_name: string | null; email: string | null } | null
+}
+
+/**
+ * The endpoint takes no credentials, so only the token is read from the request: recipient and
+ * names come from a pending invitation in the database, never from the caller.
+ */
+const findInvitation = async (token: string): Promise<Invitation | null> => {
+  const query = new URLSearchParams({
+    select: "email,role,teams(name),profiles!team_invitations_invited_by_fkey(full_name,email)",
+    token: `eq.${token}`,
+    accepted_at: "is.null",
+    expires_at: `gt.${new Date().toISOString()}`
+  })
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/team_invitations?${query}`, {
+    headers: { apikey: SERVICE_ROLE_KEY!, Authorization: `Bearer ${SERVICE_ROLE_KEY}` }
+  })
+  if (!res.ok) throw new Error(`Invitation lookup failed: ${res.status}`)
+  const [invitation] = await res.json()
+  return invitation ?? null
 }
 
 const createInvitationEmail = (
@@ -67,25 +91,27 @@ const handler = async (request: Request): Promise<Response> => {
       })
     }
 
-    // Parse request body
-    const body: InvitationRequest = await request.json()
-    const { to, teamName, inviterName, token, role } = body
-
-    // Validate required fields
-    if (!to || !teamName || !inviterName || !token || !role) {
-      return new Response(
-        JSON.stringify({
-          error: "Missing required fields: to, teamName, inviterName, token, role"
-        }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
-      )
+    const { token } = (await request.json()) as { token?: string }
+    const invitation = token ? await findInvitation(token) : null
+    if (!token || !invitation) {
+      return new Response(JSON.stringify({ error: "No pending invitation" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" }
+      })
     }
 
-    // Create acceptance URL
-    const acceptUrl = `${SITE_URL}/teams/accept-invitation?token=${token}`
+    const to = invitation.email
+    const teamName = invitation.teams.name
+    const inviterName =
+      invitation.profiles?.full_name ?? invitation.profiles?.email ?? "A team member"
 
-    // Create email HTML
-    const html = createInvitationEmail(teamName, inviterName, acceptUrl, role)
+    const acceptUrl = `${SITE_URL}/teams/accept-invitation?token=${encodeURIComponent(token)}`
+    const html = createInvitationEmail(
+      escapeHtml(teamName),
+      escapeHtml(inviterName),
+      acceptUrl,
+      escapeHtml(invitation.role)
+    )
 
     // Send email via Resend
     const res = await fetch("https://api.resend.com/emails", {
@@ -106,7 +132,8 @@ const handler = async (request: Request): Promise<Response> => {
 
     // Check if email was sent successfully
     if (!res.ok) {
-      return new Response(JSON.stringify({ error: "Failed to send email", details: data }), {
+      console.error("Resend rejected the invitation:", data)
+      return new Response(JSON.stringify({ error: "Failed to send email" }), {
         status: res.status,
         headers: { "Content-Type": "application/json" }
       })
@@ -118,13 +145,10 @@ const handler = async (request: Request): Promise<Response> => {
     })
   } catch (error) {
     console.error("Error sending invitation email:", error)
-    return new Response(
-      JSON.stringify({
-        error: "Internal server error",
-        message: error instanceof Error ? error.message : "Unknown error"
-      }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    )
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" }
+    })
   }
 }
 

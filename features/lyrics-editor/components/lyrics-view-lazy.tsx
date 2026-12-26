@@ -14,3 +14,13 @@ import dynamic from "next/dynamic"
 export const LyricsView = dynamic(() => import("./lyrics-view").then((m) => m.LyricsView), {
   loading: () => <div aria-busy="true" className="min-h-[50vh]" />
 })
+
+/**
+ * Fetches the view and its chord diagrams ahead of use, so they can be stored for offline use.
+ * The exports are returned on purpose: the bundler drops an import whose result is unused.
+ */
+export const preloadLyricsView = () =>
+  Promise.all([
+    import("./lyrics-view").then((m) => m.LyricsView),
+    import("./chord-diagram").then((m) => m.ChordDiagram)
+  ])

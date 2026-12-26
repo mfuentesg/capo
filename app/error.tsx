@@ -3,7 +3,8 @@
 import { useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { useTranslation } from "@/hooks/use-translation"
+import { defaultLocale, isValidLocale } from "@/lib/i18n/config"
+import { getTranslations } from "@/lib/i18n/translations"
 
 export default function GlobalError({
   error,
@@ -12,7 +13,9 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
-  const { t } = useTranslation()
+  // This boundary sits above the LocaleProvider, so it cannot use the translation hook
+  const lang = typeof document === "undefined" ? "" : document.documentElement.lang
+  const t = getTranslations(isValidLocale(lang) ? lang : defaultLocale)
 
   useEffect(() => {
     console.error("Global error:", error)

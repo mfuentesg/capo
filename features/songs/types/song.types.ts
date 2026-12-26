@@ -21,6 +21,8 @@ export interface Song {
   transpose?: number
   capo?: number
   ownership?: SongOwnership
+  /** Set for team songs */
+  teamId?: string
   userSettings?: UserSongSettings | null
 }
 

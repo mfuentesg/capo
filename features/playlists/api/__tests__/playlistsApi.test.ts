@@ -276,9 +276,9 @@ describe("updatePlaylist", () => {
         .mockReturnValue({ eq: jest.fn().mockReturnValue({ single: prefetchSingle }) })
     })
 
-    await expect(updatePlaylist({ from } as never, "playlist-1", { visibility: "public" })).rejects.toThrow(
-      "not found"
-    )
+    await expect(
+      updatePlaylist({ from } as never, "playlist-1", { visibility: "public" })
+    ).rejects.toThrow("not found")
   })
 })
 
@@ -299,42 +299,16 @@ describe("getPlaylistByShareCode", () => {
   }
 
   function makeShareSupabase(result: { data: unknown; error: unknown }) {
-    const single = jest.fn().mockResolvedValue(result)
-    const eq = jest.fn().mockReturnValue({ single })
-    const select = jest.fn().mockReturnValue({ eq })
-    const from = jest.fn().mockReturnValue({ select })
-    return { supabase: { from }, select, eq, single }
+    const rpc = jest.fn().mockResolvedValue(result)
+    return { supabase: { rpc }, rpc }
   }
 
-  it("selects only the needed song columns (not *)", async () => {
-    const { supabase, select } = makeShareSupabase({ data: DB_PLAYLIST, error: null })
-
-    await getPlaylistByShareCode(supabase as never, "ABCDEF123456")
-
-    const selectArg = (select.mock.calls[0] as [string])[0]
-    expect(selectArg).toContain("song:songs (")
-    expect(selectArg).toContain("id, title, artist")
-    expect(selectArg).toContain("lyrics")
-    expect(selectArg).not.toMatch(/song:songs \(\s*\*\s*\)/)
-  })
-
-  it("does not select all columns from playlist_songs (avoids *)", async () => {
-    const { supabase, select } = makeShareSupabase({ data: DB_PLAYLIST, error: null })
-
-    await getPlaylistByShareCode(supabase as never, "ABCDEF123456")
-
-    const selectArg = (select.mock.calls[0] as [string])[0]
-    // The junction table portion should only include song_id and position, not *
-    expect(selectArg).toContain("song_id")
-    expect(selectArg).toContain("position")
-  })
-
-  it("filters by share_code", async () => {
-    const { supabase, eq } = makeShareSupabase({ data: DB_PLAYLIST, error: null })
+  it("asks the database for the playlist behind the share code", async () => {
+    const { supabase, rpc } = makeShareSupabase({ data: DB_PLAYLIST, error: null })
 
     await getPlaylistByShareCode(supabase as never, "MYCODE")
 
-    expect(eq).toHaveBeenCalledWith("share_code", "MYCODE")
+    expect(rpc).toHaveBeenCalledWith("get_shared_playlist", { p_share_code: "MYCODE" })
   })
 
   it("sorts songs by position ascending before returning", async () => {
@@ -361,15 +335,13 @@ describe("getPlaylistByShareCode", () => {
     })
   })
 
-  it("returns null for PGRST116 (row not found)", async () => {
-    const { supabase } = makeShareSupabase({ data: null, error: { code: "PGRST116" } })
+  it("returns null when there is nothing to show", async () => {
+    const { supabase } = makeShareSupabase({ data: null, error: null })
 
-    const result = await getPlaylistByShareCode(supabase as never, "MISSING")
-
-    expect(result).toBeNull()
+    expect(await getPlaylistByShareCode(supabase as never, "MISSING")).toBeNull()
   })
 
-  it("throws for non-PGRST116 errors", async () => {
+  it("throws on database errors", async () => {
     const { supabase } = makeShareSupabase({ data: null, error: new Error("timeout") })
 
     await expect(getPlaylistByShareCode(supabase as never, "CODE")).rejects.toThrow("timeout")
@@ -381,53 +353,19 @@ describe("getPlaylistByShareCode", () => {
 // ---------------------------------------------------------------------------
 
 describe("getPublicPlaylistByShareCode", () => {
-  afterEach(() => jest.clearAllMocks())
-
-  function makePublicShareSupabase(result: { data: unknown; error: unknown }) {
-    const single = jest.fn().mockResolvedValue(result)
-    const or = jest.fn().mockReturnValue({ single })
-    const isPublicEq = jest.fn().mockReturnValue({ or })
-    const shareCodeEq = jest.fn().mockReturnValue({ eq: isPublicEq })
-    const select = jest.fn().mockReturnValue({ eq: shareCodeEq })
-    const from = jest.fn().mockReturnValue({ select })
-    return { supabase: { from }, select, shareCodeEq, isPublicEq, or }
-  }
-
-  it("filters by share_code, is_public, and expiry", async () => {
-    const DB = {
-      ...BASE_PLAYLIST_ROW,
-      is_public: true,
-      playlist_songs: []
-    }
-    const { supabase, shareCodeEq, isPublicEq, or } = makePublicShareSupabase({
-      data: DB,
-      error: null
-    })
-
-    await getPublicPlaylistByShareCode(supabase as never, "MYCODE")
-
-    expect(shareCodeEq).toHaveBeenCalledWith("share_code", "MYCODE")
-    expect(isPublicEq).toHaveBeenCalledWith("is_public", true)
-    expect(or).toHaveBeenCalledWith("share_expires_at.is.null,share_expires_at.gt.now()")
+  const row = { ...BASE_PLAYLIST_ROW, is_public: true, playlist_songs: [] }
+  const supabaseWith = (data: unknown) => ({
+    rpc: jest.fn().mockResolvedValue({ data, error: null })
   })
 
-  it("selects specific song columns (not *)", async () => {
-    const DB = { ...BASE_PLAYLIST_ROW, is_public: true, playlist_songs: [] }
-    const { supabase, select } = makePublicShareSupabase({ data: DB, error: null })
-
-    await getPublicPlaylistByShareCode(supabase as never, "MYCODE")
-
-    const selectArg = (select.mock.calls[0] as [string])[0]
-    expect(selectArg).toContain("song:songs (")
-    expect(selectArg).not.toMatch(/song:songs \(\s*\*\s*\)/)
+  it("returns a public playlist", async () => {
+    const result = await getPublicPlaylistByShareCode(supabaseWith(row) as never, "CODE")
+    expect(result?.visibility).toBe("public")
   })
 
-  it("returns null for PGRST116", async () => {
-    const { supabase } = makePublicShareSupabase({ data: null, error: { code: "PGRST116" } })
-
-    const result = await getPublicPlaylistByShareCode(supabase as never, "MISSING")
-
-    expect(result).toBeNull()
+  it("returns null once the playlist is private, even to its owner", async () => {
+    const supabase = supabaseWith({ ...row, is_public: false })
+    expect(await getPublicPlaylistByShareCode(supabase as never, "CODE")).toBeNull()
   })
 })
 

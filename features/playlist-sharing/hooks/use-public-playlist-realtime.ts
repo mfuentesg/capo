@@ -6,6 +6,8 @@ import { api } from "@/features/playlists/lite"
 import type { Song } from "@/features/songs/lite"
 import { debounce } from "@/lib/debounce"
 
+const GUEST_POLL_MS = 15_000
+
 interface PublicPlaylistRealtimeCallbacks {
   onSongsChange: (songs: Song[]) => void
   onPlaylistChange: (update: {
@@ -54,13 +56,28 @@ export function usePublicPlaylistRealtime(
 
     const fetchSongs = async () => {
       const seq = ++fetchSeqRef.current
-      const updated = await api.getPublicPlaylistByShareCode(shareCode)
-      if (seq === fetchSeqRef.current && updated) {
-        callbacksRef.current.onSongsChange(updated.songs)
+      const updated = await api.getPublicPlaylistByShareCode(shareCode).catch(() => undefined)
+      if (seq !== fetchSeqRef.current || updated === undefined) return
+      if (!updated) {
+        // Made private, or the link expired
+        callbacksRef.current.onPlaylistChange({ visibility: "private", allowGuestEditing: false })
+        return
       }
+      callbacksRef.current.onSongsChange(updated.songs)
+      callbacksRef.current.onPlaylistChange({
+        visibility: updated.visibility === "public" ? "public" : "private",
+        allowGuestEditing: updated.allowGuestEditing ?? false
+      })
     }
 
     const refetch = debounce(() => void fetchSongs(), 400)
+
+    // Row events only reach the band. Everyone with just the link checks back on a timer.
+    const fetchIfVisible = () => {
+      if (document.visibilityState === "visible") refetch()
+    }
+    const poll = setInterval(fetchIfVisible, GUEST_POLL_MS)
+    document.addEventListener("visibilitychange", fetchIfVisible)
 
     const channel = supabase
       .channel(`share-view:${playlistId}:${nonce}`)
@@ -105,6 +122,8 @@ export function usePublicPlaylistRealtime(
       .subscribe()
 
     return () => {
+      clearInterval(poll)
+      document.removeEventListener("visibilitychange", fetchIfVisible)
       refetch.cancel()
       void supabase.removeChannel(channel)
     }

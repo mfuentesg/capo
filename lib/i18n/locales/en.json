@@ -93,7 +93,8 @@
     "dangerZone": "Danger Zone",
     "dangerZoneDescription": "Permanently delete your account and all associated data. This cannot be undone.",
     "deleteAccount": "Delete account",
-    "deleteAccountConfirm": "Are you sure? This is irreversible.",
+    "deleteAccountConfirm": "Your personal songs and playlists will be deleted. What you added to a team stays with the team. This cannot be undone.",
+    "deleteAccountOwnsTeam": "Transfer ownership of your teams to another member before deleting your account.",
     "deleteAccountConfirmButton": "Yes, delete my account",
     "deleteAccountPending": "Deleting…",
     "apiTokens": {
@@ -196,6 +197,9 @@
     "lyricsLoadError": "Couldn't load the lyrics.",
     "lyricsAvailable": "Lyrics are available for this song.",
     "lyrics": {
+      "changedElsewhere": "This song was changed by someone else.",
+      "useTheirVersion": "Use theirs",
+      "keepMyVersion": "Keep mine",
       "settings": "Settings",
       "displaySettings": "Display Settings",
       "displaySettingsDescription": "Adjust font size, transpose, and capo",
@@ -410,6 +414,7 @@
     "addYourFirstSong": "Add your first song"
   },
   "playlistShare": {
+    "savedOffline": "Saved on this device: opens without a connection",
     "publicPlaylist": "Public Playlist",
     "emptyDescription": "This playlist is currently empty",
     "guestEditing": "Guest Editing",

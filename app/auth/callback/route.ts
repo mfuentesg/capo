@@ -13,15 +13,9 @@ function isValidRedirect(url: string | null, requestOrigin: string): boolean {
     return false
   }
 
-  // Allow relative paths that are not protocol-relative (//example.com)
-  if (url.startsWith("/") && !url.startsWith("//")) {
-    return true
-  }
-
+  // Compare after parsing: browsers read "/\\evil.example" as another site
   try {
-    const parsedUrl = new URL(url, requestOrigin)
-    // Only allow same origin redirects
-    return parsedUrl.origin === new URL(requestOrigin).origin
+    return new URL(url, requestOrigin).origin === new URL(requestOrigin).origin
   } catch {
     return false
   }

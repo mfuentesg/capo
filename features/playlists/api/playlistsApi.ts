@@ -235,31 +235,21 @@ export async function getPlaylistWithSongs(
   }
 }
 
-/**
- * Fetch public playlist by share code (anonymous access)
- *
- * @param shareCode - Share code string
- * @returns Promise<PlaylistWithSongs | null> - Public playlist or null
- */
-export async function getPublicPlaylistByShareCode(
+type SharedPlaylistRow = Tables<"playlists"> & {
+  playlist_songs: Array<{ song_id: string; position: number; song: NestedSongRow }>
+}
+
+/** Share pages cannot read the tables: the database checks the code and returns the playlist */
+async function fetchSharedPlaylist(
   supabase: SupabaseClient<Database>,
   shareCode: string
-): Promise<PlaylistWithSongs | null> {
-  const { data, error } = await supabase
-    .from("playlists")
-    .select(`*, playlist_songs (${PLAYLIST_SONGS_WITH_SONG_AND_TAGS})`)
-    .eq("share_code", shareCode)
-    .eq("is_public", true)
-    .or("share_expires_at.is.null,share_expires_at.gt.now()")
-    .single()
+): Promise<SharedPlaylistRow | null> {
+  const { data, error } = await supabase.rpc("get_shared_playlist", { p_share_code: shareCode })
+  if (error) throw error
+  return (data as unknown as SharedPlaylistRow) ?? null
+}
 
-  if (error) {
-    if (error.code === "PGRST116") return null
-    throw error
-  }
-
-  if (!data) return null
-
+function mapSharedPlaylist(data: SharedPlaylistRow): PlaylistWithSongs {
   const sortedPlaylistSongs =
     data.playlist_songs?.sort(
       (a: { position: number }, b: { position: number }) => a.position - b.position
@@ -300,9 +290,22 @@ export async function getPublicPlaylistByShareCode(
 }
 
 /**
- * Fetch playlist by share code (authenticated access — RLS handles visibility)
+ * Fetch a public playlist by share code
  *
- * @param supabase - Supabase client instance
+ * @param shareCode - Share code string
+ * @returns Promise<PlaylistWithSongs | null> - Public playlist or null
+ */
+export async function getPublicPlaylistByShareCode(
+  supabase: SupabaseClient<Database>,
+  shareCode: string
+): Promise<PlaylistWithSongs | null> {
+  const data = await fetchSharedPlaylist(supabase, shareCode)
+  return data?.is_public ? mapSharedPlaylist(data) : null
+}
+
+/**
+ * Fetch playlist by share code. Its owner and team also get it while it is private.
+ *
  * @param shareCode - Share code string
  * @returns Promise<PlaylistWithSongs | null> - Playlist or null if not found/no access
  */
@@ -310,56 +313,8 @@ export async function getPlaylistByShareCode(
   supabase: SupabaseClient<Database>,
   shareCode: string
 ): Promise<PlaylistWithSongs | null> {
-  const { data, error } = await supabase
-    .from("playlists")
-    .select(`*, playlist_songs (${PLAYLIST_SONGS_WITH_SONG_AND_TAGS})`)
-    .eq("share_code", shareCode)
-    .single()
-
-  if (error) {
-    if (error.code === "PGRST116") return null
-    throw error
-  }
-
-  if (!data) return null
-
-  const sortedPlaylistSongs =
-    data.playlist_songs?.sort(
-      (a: { position: number }, b: { position: number }) => a.position - b.position
-    ) || []
-
-  return {
-    id: data.id,
-    userId: data.user_id,
-    teamId: data.team_id,
-    name: data.name,
-    description: data.description || undefined,
-    date: data.date || undefined,
-    songs: sortedPlaylistSongs
-      .filter((ps: { song: NestedSongRow | null }) => ps.song !== null)
-      .map((ps: { song: NestedSongRow }): Song => {
-        const song = ps.song
-        return {
-          id: song.id,
-          title: song.title,
-          artist: song.artist || "",
-          key: song.key || "",
-          bpm: song.bpm || 0,
-          lyrics: song.lyrics || undefined,
-          notes: song.notes || undefined,
-          transpose: song.transpose ?? undefined,
-          capo: song.capo ?? undefined,
-          tags: mapAssignedTags(song.song_tag_assignments)
-        }
-      }),
-    createdAt: data.created_at,
-    updatedAt: data.updated_at,
-    visibility: data.is_public ? "public" : "private",
-    allowGuestEditing: data.allow_guest_editing ?? false,
-    shareCode: data.share_code || undefined,
-    archivedAt: data.archived_at || undefined,
-    playlist_songs: sortedPlaylistSongs
-  }
+  const data = await fetchSharedPlaylist(supabase, shareCode)
+  return data ? mapSharedPlaylist(data) : null
 }
 
 /**
@@ -647,7 +602,10 @@ export async function addSongsToPlaylist(
     position: startPos + index
   }))
 
-  const { error } = await supabase.from("playlist_songs").insert(playlistSongs)
+  // One song already in the playlist must not fail the whole batch
+  const { error } = await supabase
+    .from("playlist_songs")
+    .upsert(playlistSongs, { onConflict: "playlist_id,song_id", ignoreDuplicates: true })
   if (error) throw error
 }
 

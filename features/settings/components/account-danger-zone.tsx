@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { useLocale } from "../contexts"
 import { deleteAccountAction } from "../api/actions"
@@ -12,7 +13,12 @@ export function AccountDangerZone() {
 
   const handleDelete = () => {
     startTransition(async () => {
-      await deleteAccountAction()
+      const failure = await deleteAccountAction()
+      if (failure) {
+        toast.error(
+          failure === "OWNS_SHARED_TEAM" ? t.settings.deleteAccountOwnsTeam : t.toasts.error
+        )
+      }
     })
   }
 
@@ -23,18 +29,18 @@ export function AccountDangerZone() {
         <p className="text-sm text-muted-foreground mt-0.5">{t.settings.dangerZoneDescription}</p>
       </div>
       {!confirming ? (
-        <Button variant="destructive" onClick={() => setConfirming(true)} className="transition active:scale-[0.98]">
+        <Button
+          variant="destructive"
+          onClick={() => setConfirming(true)}
+          className="transition active:scale-[0.98]"
+        >
           {t.settings.deleteAccount}
         </Button>
       ) : (
         <div className="space-y-3">
           <p className="text-sm font-medium">{t.settings.deleteAccountConfirm}</p>
           <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              disabled={isPending}
-              onClick={() => setConfirming(false)}
-            >
+            <Button variant="ghost" disabled={isPending} onClick={() => setConfirming(false)}>
               {t.common.cancel}
             </Button>
             <Button

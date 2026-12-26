@@ -8,7 +8,9 @@ jest.mock("@/features/settings/api/actions", () => ({
   deleteAccountAction: jest.fn()
 }))
 
-const mockDeleteAccountAction = deleteAccountAction as jest.MockedFunction<typeof deleteAccountAction>
+const mockDeleteAccountAction = deleteAccountAction as jest.MockedFunction<
+  typeof deleteAccountAction
+>
 
 describe("AccountDangerZone", () => {
   let queryClient: QueryClient
@@ -30,13 +32,13 @@ describe("AccountDangerZone", () => {
   it("renders the delete account button initially", () => {
     renderComponent()
     expect(screen.getByRole("button", { name: /delete account/i })).toBeInTheDocument()
-    expect(screen.queryByText(/are you sure/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will be deleted/i)).not.toBeInTheDocument()
   })
 
   it("shows confirmation step when delete button is clicked", () => {
     renderComponent()
     fireEvent.click(screen.getByRole("button", { name: /delete account/i }))
-    expect(screen.getByText(/are you sure/i)).toBeInTheDocument()
+    expect(screen.getByText(/will be deleted/i)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /yes, delete my account/i })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /cancel/i })).toBeInTheDocument()
   })
@@ -46,7 +48,7 @@ describe("AccountDangerZone", () => {
     fireEvent.click(screen.getByRole("button", { name: /delete account/i }))
     fireEvent.click(screen.getByRole("button", { name: /cancel/i }))
     expect(screen.getByRole("button", { name: /delete account/i })).toBeInTheDocument()
-    expect(screen.queryByText(/are you sure/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/will be deleted/i)).not.toBeInTheDocument()
   })
 
   it("calls deleteAccountAction when confirm button is clicked", async () => {

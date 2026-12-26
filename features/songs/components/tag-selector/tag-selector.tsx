@@ -38,6 +38,8 @@ interface TagSelectorProps {
   onCreateTag: (name: string, color: string) => Promise<SongTag>
   onDeleteTag?: (tagId: string) => void
   disabled?: boolean
+  /** Show the tags without any way to change them */
+  readOnly?: boolean
   appendContent?: React.ReactNode
 }
 
@@ -48,6 +50,7 @@ export function TagSelector({
   onCreateTag,
   onDeleteTag,
   disabled = false,
+  readOnly = false,
   appendContent
 }: TagSelectorProps) {
   const { t } = useTranslation()
@@ -96,6 +99,18 @@ export function TagSelector({
       e.preventDefault()
       void handleCreate()
     }
+  }
+
+  if (readOnly) {
+    if (selectedTags.length === 0 && !appendContent) return null
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {selectedTags.map((tag) => (
+          <TagBadge key={tag.id} tag={tag} />
+        ))}
+        {appendContent}
+      </div>
+    )
   }
 
   return (

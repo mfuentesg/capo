@@ -42,13 +42,21 @@ describe("deleteAccountAction", () => {
     expect(redirect).toHaveBeenCalledWith("/login")
   })
 
-  it("throws when RPC returns an error", async () => {
+  it("says when a team still needs a new owner", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "user-abc" } } })
+    mockRpc.mockResolvedValue({ error: { message: "OWNS_SHARED_TEAM" } })
+
+    await expect(deleteAccountAction()).resolves.toBe("OWNS_SHARED_TEAM")
+    expect(mockSignOut).not.toHaveBeenCalled()
+  })
+
+  it("reports other RPC errors", async () => {
     const user = { id: "user-abc" }
     const rpcError = new Error("DB error")
     mockGetUser.mockResolvedValue({ data: { user } })
     mockRpc.mockResolvedValue({ error: rpcError })
 
-    await expect(deleteAccountAction()).rejects.toThrow("DB error")
+    await expect(deleteAccountAction()).resolves.toBe("FAILED")
     expect(mockSignOut).not.toHaveBeenCalled()
   })
 })

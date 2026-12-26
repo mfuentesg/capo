@@ -58,6 +58,7 @@ import {
   SongEditDialog
 } from "@/features/songs"
 import type { Song } from "@/features/songs"
+import { useCanEditTeamContent } from "@/features/teams/lite"
 import type { Playlist } from "@/features/playlists/types"
 import type { SongWithPosition, PlaylistWithSongs } from "@/types/extended"
 import { DraggablePlaylist } from "@/features/playlists/utils"
@@ -98,8 +99,9 @@ function ActiveSongLyrics({
   hasPrevSong,
   hasNextSong,
   songPosition,
-  slideDirection
-}: ActiveSongLyricsProps) {
+  slideDirection,
+  canEdit
+}: ActiveSongLyricsProps & { canEdit: boolean }) {
   const { t } = useTranslation()
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false)
   const { data: userSettings, isError: isSettingsError } = useUserSongSettings(song)
@@ -123,7 +125,8 @@ function ActiveSongLyrics({
         capo: song.capo ?? 0
       }}
       onClose={onClose}
-      onSaveLyrics={onSaveLyrics}
+      readOnly={!canEdit}
+      onSaveLyrics={canEdit ? onSaveLyrics : undefined}
       isSaving={isSaving}
       initialSettings={effectiveSettings}
       onSettingsChange={upsertSettings}
@@ -269,6 +272,7 @@ function EditableField({
 
 export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: PlaylistDetailProps) {
   usePlaylistRealtime(playlist.id)
+  const canEditSongs = useCanEditTeamContent(playlist.teamId)
   // One fetch for all songs, so moving between them does not wait on a request each time
   useAllUserSongSettings()
   const reorderMutation = useReorderPlaylistSongs()
@@ -731,6 +735,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
               {activeSong && (
                 <ActiveSongLyrics
                   key={activeSong.id}
+                  canEdit={canEditSongs}
                   song={activeSong}
                   onClose={() => setActiveIndex(null)}
                   onPrevSong={handlePrevSong}

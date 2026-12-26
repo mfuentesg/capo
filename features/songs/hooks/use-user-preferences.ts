@@ -37,7 +37,12 @@ export function useUpsertUserPreferences() {
   const queryClient = useQueryClient()
   const queryKey = songsKeys.userPreferences()
 
+  const mutationKey = [...queryKey, "write"]
+  // A newer write is queued: applying this response would undo it on screen
+  const isLastWrite = () => queryClient.isMutating({ mutationKey }) === 1
+
   return useMutation({
+    mutationKey,
     mutationFn: async (updates: Partial<UserPreferences>) => {
       const existing = queryClient.getQueryData<UserPreferences | null>(queryKey)
       const merged: UserPreferences = {
@@ -58,10 +63,10 @@ export function useUpsertUserPreferences() {
       return { previous }
     },
     onError: (_err, _updates, context) => {
-      queryClient.setQueryData(queryKey, context?.previous)
+      if (isLastWrite()) queryClient.setQueryData(queryKey, context?.previous)
     },
     onSuccess: (data) => {
-      if (data) queryClient.setQueryData(queryKey, data)
+      if (data && isLastWrite()) queryClient.setQueryData(queryKey, data)
     }
   })
 }

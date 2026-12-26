@@ -22,7 +22,7 @@ import {
   setSelectedTeamId as setClientSelectedTeamId,
   unsetSelectedTeamId as unsetClientSelectedTeamId,
   setViewFilterCookie
-} from "./server"
+} from "./save-context-cookies"
 // Import only data utilities directly to prevent the teams feature barrel from pulling
 // all team UI components (dialogs, cards, etc.) into the root-layout client bundle.
 import { getTeamsAction } from "@/features/teams/api/actions"

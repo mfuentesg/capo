@@ -47,12 +47,38 @@ interface SongEditDialogProps {
 
 export function SongEditDialog({ song, open, onOpenChange, onUpdate }: SongEditDialogProps) {
   const { t } = useTranslation()
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.songs.editDetails}</DialogTitle>
+        </DialogHeader>
+        {/* Unmounted while closed: cancelled edits and old values never come back */}
+        <SongEditForm song={song} onOpenChange={onOpenChange} onUpdate={onUpdate} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function SongEditForm({ song, onOpenChange, onUpdate }: Omit<SongEditDialogProps, "open">) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const { data: availableTags = [] } = useTags()
   const { mutateAsync: createTag } = useCreateTag()
   const { mutate: deleteTag } = useDeleteTag()
   const { mutate: setSongTags } = useSetSongTags(song.id)
-  const [localTags, setLocalTags] = useState<SongTag[]>(song.tags ?? [])
+  // Read the latest tags from the cache: the prop may lag behind the panel's TagSelector
+  const [initialTags] = useState<SongTag[]>(() => {
+    const cached = queryClient.getQueriesData<SongFull[]>({ queryKey: songsKeys.lists() })
+    for (const [, data] of cached) {
+      if (!Array.isArray(data)) continue
+      const found = data.find((s) => s.id === song.id)
+      if (found?.tags) return found.tags
+    }
+    return song.tags ?? []
+  })
+  const [localTags, setLocalTags] = useState(initialTags)
 
   const schema = z.object({
     title: z
@@ -78,135 +104,113 @@ export function SongEditDialog({ song, open, onOpenChange, onUpdate }: SongEditD
     }
   })
 
-  const handleOpenChange = (next: boolean) => {
-    if (next) {
-      // Read latest song data from cache — prop may lag behind
-      // if tags were changed via the panel TagSelector before opening.
-      let latestTags = song.tags ?? []
-      const cached = queryClient.getQueriesData<SongFull[]>({ queryKey: songsKeys.lists() })
-      for (const [, data] of cached) {
-        if (!Array.isArray(data)) continue
-        const found = data.find((s) => s.id === song.id)
-        if (found?.tags) { latestTags = found.tags; break }
-      }
-      form.reset({
-        title: song.title,
-        artist: song.artist,
-        key: song.key,
-        bpm: song.bpm ?? 120
-      })
-      setLocalTags(latestTags)
-    }
-    onOpenChange(next)
-  }
-
   const onSubmit = (values: SongEditFormValues) => {
     onUpdate(song.id, values)
-    setSongTags({ tagIds: localTags.map((t) => t.id), tags: localTags })
+    const tagIds = localTags.map((t) => t.id)
+    const isSameTags =
+      tagIds.length === initialTags.length && initialTags.every((t) => tagIds.includes(t.id))
+    if (!isSameTags) setSongTags({ tagIds, tags: localTags })
     onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t.songs.editDetails}</DialogTitle>
-        </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="space-y-4 py-2">
-              <FormField
-                control={form.control}
-                name="title"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t.songs.songTitle}</FormLabel>
-                    <FormControl>
-                      <Input placeholder={t.songs.songTitlePlaceholder} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="artist"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t.songs.artist}</FormLabel>
-                    <FormControl>
-                      <Input placeholder={t.songs.artistPlaceholder} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <FormField
-                  control={form.control}
-                  name="key"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.key}</FormLabel>
-                      <FormControl>
-                        <KeySelect value={field.value} onValueChange={field.onChange} className="w-full" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="bpm"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.bpm}</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          inputMode="numeric"
-                          min="40"
-                          max="300"
-                          value={field.value || ""}
-                          onChange={(e) => {
-                            const num = parseInt(e.target.value, 10)
-                            field.onChange(isNaN(num) ? 0 : num)
-                          }}
-                          onBlur={field.onBlur}
-                          name={field.name}
-                          ref={field.ref}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium">
-                  <Tag className="h-3.5 w-3.5" />
-                  {t.songs.tags.title}
-                </span>
-                <TagSelector
-                  selectedTags={localTags}
-                  availableTags={availableTags}
-                  onTagsChange={setLocalTags}
-                  onCreateTag={(name, color) => createTag({ name, color })}
-                  onDeleteTag={(tagId) => deleteTag(tagId)}
-                />
-              </div>
-            </div>
-            <DialogFooter className="mt-4">
-              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-                {t.common.cancel}
-              </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting}>
-                {t.common.save}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="space-y-4 py-2">
+          <FormField
+            control={form.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t.songs.songTitle}</FormLabel>
+                <FormControl>
+                  <Input placeholder={t.songs.songTitlePlaceholder} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="artist"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t.songs.artist}</FormLabel>
+                <FormControl>
+                  <Input placeholder={t.songs.artistPlaceholder} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <FormField
+              control={form.control}
+              name="key"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.songs.key}</FormLabel>
+                  <FormControl>
+                    <KeySelect
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      className="w-full"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="bpm"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t.songs.bpm}</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      inputMode="numeric"
+                      min="40"
+                      max="300"
+                      value={field.value || ""}
+                      onChange={(e) => {
+                        const num = parseInt(e.target.value, 10)
+                        field.onChange(isNaN(num) ? 0 : num)
+                      }}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      ref={field.ref}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              <Tag className="h-3.5 w-3.5" />
+              {t.songs.tags.title}
+            </span>
+            <TagSelector
+              selectedTags={localTags}
+              availableTags={availableTags}
+              onTagsChange={setLocalTags}
+              onCreateTag={(name, color) => createTag({ name, color })}
+              onDeleteTag={(tagId) => deleteTag(tagId)}
+            />
+          </div>
+        </div>
+        <DialogFooter className="mt-4">
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {t.common.save}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
   )
 }

@@ -243,7 +243,9 @@
       "noTags": "No tags yet",
       "createTag": "Create tag",
       "create": "Create",
-      "deleteTag": "Delete tag"
+      "deleteTag": "Delete tag",
+      "deleteConfirmTitle": "Delete the tag \"{name}\"?",
+      "deleteConfirmDescription": "It will be removed from every song. This cannot be undone."
     },
     "cifraImport": {
       "button": "Import",

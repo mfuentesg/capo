@@ -18,22 +18,6 @@ import { cookies } from "next/headers"
 import { cache } from "react"
 import { getUserPreferences } from "@/features/songs/server"
 
-export async function setSelectedTeamId(teamId: string) {
-  const cookieStore = await cookies()
-  cookieStore.set(SELECTED_TEAM_ID_KEY, teamId, {
-    path: "/",
-    maxAge: 31536000,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production"
-  })
-}
-
-export async function unsetSelectedTeamId() {
-  const cookieStore = await cookies()
-  cookieStore.delete(SELECTED_TEAM_ID_KEY)
-}
-
 export async function getSelectedTeamId(): Promise<string | null> {
   const cookieStore = await cookies()
   return cookieStore.get(SELECTED_TEAM_ID_KEY)?.value ?? null
@@ -44,21 +28,6 @@ async function getViewFilterCookie(): Promise<"all" | "personal" | "team" | null
   const value = cookieStore.get(VIEW_FILTER_KEY)?.value
   if (value === "all" || value === "personal" || value === "team") return value
   return null
-}
-
-export async function setViewFilterCookie(type: "all" | "personal" | "team") {
-  const cookieStore = await cookies()
-  if (type === "all") {
-    cookieStore.delete(VIEW_FILTER_KEY)
-  } else {
-    cookieStore.set(VIEW_FILTER_KEY, type, {
-      path: "/",
-      maxAge: 31536000,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production"
-    })
-  }
 }
 
 export async function getAppContext(): Promise<AppContext | null> {

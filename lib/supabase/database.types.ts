@@ -740,6 +740,10 @@ export type Database = {
         Args: { target_team_id: string; target_user_id: string }
         Returns: undefined
       }
+      reorder_playlist_songs: {
+        Args: { p_playlist_id: string; p_song_ids: string[] }
+        Returns: undefined
+      }
       resend_team_invitation: {
         Args: { p_invitation_id: string }
         Returns: {

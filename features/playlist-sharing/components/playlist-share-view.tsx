@@ -14,8 +14,7 @@ import {
   Zap
 } from "lucide-react"
 import { toast } from "sonner"
-import { useEffect, useState, startTransition } from "react"
-import { useMutation } from "@tanstack/react-query"
+import { useEffect, useRef, useState, startTransition } from "react"
 import dynamic from "next/dynamic"
 import type { DropResult } from "@hello-pangea/dnd"
 import { useLocale } from "@/features/settings"
@@ -27,7 +26,7 @@ import { Switch } from "@/components/ui/switch"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { LyricsView } from "@/features/lyrics-editor"
-import { reorderPlaylistSongsAction, updatePlaylistAction } from "@/features/playlists/lite"
+import { useUpdatePlaylist, useReorderPlaylistSongs } from "@/features/playlists/lite"
 import type { PlaylistWithSongs, Playlist } from "@/features/playlists/lite"
 import type { Song } from "@/features/songs/lite"
 import {
@@ -49,7 +48,7 @@ interface ActiveSongLyricsForShareProps {
   onClose: () => void
   isAuthenticated: boolean
   canEdit?: boolean
-  onSaveLyrics?: (lyrics: string) => void
+  onSaveLyrics?: (lyrics: string) => Promise<unknown>
   isSaving?: boolean
   onPrevSong?: () => void
   onNextSong?: () => void
@@ -122,17 +121,34 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   const songsCountLabel = songs.length === 1 ? t.playlistDetail.song : t.playlistDetail.songsPlural
 
-  const reorderMutation = useMutation({
-    mutationFn: (updates: Array<{ songId: string; position: number }>) =>
-      reorderPlaylistSongsAction(playlist.id, updates, playlist.shareCode)
+  const reorderMutation = useReorderPlaylistSongs()
+  const updateMutation = useUpdatePlaylist()
+  // Settings as the server last had them, to roll back to
+  const confirmedRef = useRef({
+    visibility: playlist.visibility,
+    allowGuestEditing: playlist.allowGuestEditing ?? false
   })
 
-  const updateMutation = useMutation({
-    mutationFn: (updates: Partial<Playlist>) => updatePlaylistAction(playlist.id, updates),
-    onError: () => {
-      toast.error(t.toasts?.error || "Something went wrong")
-    }
-  })
+  const saveSettings = (updates: Partial<Playlist>) => {
+    updateMutation.mutate(
+      { playlistId: playlist.id, updates },
+      {
+        onSuccess: (row) => {
+          if (!row) return
+          confirmedRef.current = {
+            visibility: row.visibility,
+            allowGuestEditing: row.allowGuestEditing ?? false
+          }
+          setLocalVisibility(confirmedRef.current.visibility)
+          setLocalGuestEditing(confirmedRef.current.allowGuestEditing)
+        },
+        onError: () => {
+          setLocalVisibility(confirmedRef.current.visibility)
+          setLocalGuestEditing(confirmedRef.current.allowGuestEditing)
+        }
+      }
+    )
+  }
 
   const handleDragEnd = (result: DropResult) => {
     const { destination, source } = result
@@ -143,11 +159,21 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
     reordered.splice(destination.index, 0, moved)
 
     setSongs(reordered)
-    reorderMutation.mutate(reordered.map((song, position) => ({ songId: song.id, position })))
+    reorderMutation.mutate(
+      {
+        playlistId: playlist.id,
+        sourceIndex: source.index,
+        destinationIndex: destination.index,
+        currentSongs: songs.map((song) => song.id)
+      },
+      { onError: () => setSongs(songs) }
+    )
   }
 
+  // Not the index: changing songs must not unlock, scroll and relock the page
+  const isLyricsOpen = activeIndex !== null
   useEffect(() => {
-    if (activeIndex === null) return
+    if (!isLyricsOpen) return
 
     const scrollY = window.scrollY
     document.body.style.position = "fixed"
@@ -160,12 +186,15 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
       document.body.style.width = ""
       window.scrollTo(0, scrollY)
     }
-  }, [activeIndex])
+  }, [isLyricsOpen])
 
   // Realtime: subscribe to playlist settings and song order changes
   usePublicPlaylistRealtime(playlist.id, playlist.shareCode ?? "", {
     onSongsChange: setSongs,
     onPlaylistChange: ({ visibility, allowGuestEditing }) => {
+      // While our own save is pending, this is an echo of an older one
+      if (updateMutation.isPending) return
+      confirmedRef.current = { visibility, allowGuestEditing }
       setLocalVisibility(visibility)
       setLocalGuestEditing(allowGuestEditing)
     }
@@ -174,7 +203,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
   const activeSong = activeIndex !== null ? songs[activeIndex] : null
   const totalSongs = songs.length
 
-  const { mutate: updateSong, isPending: isSavingLyrics } = useUpdateSong()
+  const { mutateAsync: updateSong, isPending: isSavingLyrics } = useUpdateSong()
 
   const isOwner = user && playlist.userId === user.id
   const isTeamMember = !!(user && playlist.teamId && teams.some((t) => t.id === playlist.teamId))
@@ -212,18 +241,18 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
     setLocalVisibility(newVisibility)
     if (!checked && localGuestEditing) {
       setLocalGuestEditing(false)
-      updateMutation.mutate({ visibility: newVisibility, allowGuestEditing: false })
+      saveSettings({ visibility: newVisibility, allowGuestEditing: false })
     } else {
-      updateMutation.mutate({ visibility: newVisibility })
+      saveSettings({ visibility: newVisibility })
     }
   }
 
   const handleGuestEditingChange = (checked: boolean) => {
     setLocalGuestEditing(checked)
-    updateMutation.mutate({ allowGuestEditing: checked })
+    saveSettings({ allowGuestEditing: checked })
   }
 
-  const canReorder = !!user || localGuestEditing
+  const canReorder = canEditSongs || localGuestEditing
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-background">
@@ -231,9 +260,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
         {/* Playlist header */}
         <div className="rounded-2xl border border-border/50 bg-linear-to-br from-accent-playlists/10 via-accent-playlists/5 to-transparent p-7 mb-8">
           {/* Title */}
-          <h1 className="text-2xl font-bold tracking-tight leading-snug mb-3">
-            {playlist.name}
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight leading-snug mb-3">{playlist.name}</h1>
           {playlist.description && (
             <p className="text-sm text-muted-foreground mb-3">{playlist.description}</p>
           )}
@@ -355,7 +382,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                         </div>
                         <Switch
                           checked={localGuestEditing}
-                          disabled={localVisibility !== "public" || updateMutation.isPending}
+                          disabled={localVisibility !== "public"}
                           onCheckedChange={handleGuestEditingChange}
                         />
                       </div>
@@ -399,7 +426,10 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                 key={song.id}
                 type="button"
                 className="group flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/50 first:rounded-t-xl last:rounded-b-xl active:bg-muted"
-                onClick={() => { setSlideDirection(null); startTransition(() => setActiveIndex(index)) }}
+                onClick={() => {
+                  setSlideDirection(null)
+                  startTransition(() => setActiveIndex(index))
+                }}
                 aria-label={`${song.title} ${song.artist}`}
               >
                 <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground transition-colors group-hover:text-accent-playlists">
@@ -447,10 +477,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
       </main>
 
       {/* Lyrics Sheet */}
-      <Sheet
-        open={activeIndex !== null}
-        onOpenChange={(open) => !open && handleCloseDrawer()}
-      >
+      <Sheet open={activeIndex !== null} onOpenChange={(open) => !open && handleCloseDrawer()}>
         <SheetContent
           side="top"
           hideClose
@@ -460,7 +487,6 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
             {activeSong ? `${activeSong.title} lyrics` : "Song lyrics"}
           </SheetTitle>
           <div className="relative flex h-full flex-col">
-
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               {activeSong && (
                 <ActiveSongLyricsForShare
@@ -471,10 +497,8 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                   canEdit={canEditSongs}
                   onSaveLyrics={(lyrics) => {
                     const songId = activeSong.id
-                    setSongs((prev) =>
-                      prev.map((s) => (s.id === songId ? { ...s, lyrics } : s))
-                    )
-                    updateSong({ songId, updates: { lyrics } })
+                    setSongs((prev) => prev.map((s) => (s.id === songId ? { ...s, lyrics } : s)))
+                    return updateSong({ songId, updates: { lyrics } })
                   }}
                   isSaving={isSavingLyrics}
                   onPrevSong={handlePrevSong}

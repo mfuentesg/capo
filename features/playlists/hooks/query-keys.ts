@@ -11,6 +11,7 @@ import type { AppContext } from "@/features/app-context"
  */
 export const playlistsKeys = {
   all: ["playlists"] as const,
+  reorder: () => [...playlistsKeys.all, "reorder"] as const,
   lists: () => [...playlistsKeys.all, "list"] as const,
   list: (context: AppContext) => [...playlistsKeys.lists(), context] as const,
   listAll: (userId: string) => [...playlistsKeys.lists(), "all", userId] as const,

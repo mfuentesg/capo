@@ -56,7 +56,7 @@ export function TeamsClient({ initialTeams = [], t }: TeamsClientProps) {
 
   return (
     <div className="relative min-h-screen bg-background overflow-hidden p-4 sm:p-6 lg:p-8">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+      <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
         <div className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full bg-green-500/5 blur-[100px]" />
         <div className="absolute -bottom-32 -left-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
       </div>

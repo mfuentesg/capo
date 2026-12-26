@@ -52,6 +52,7 @@ import {
   useUserSongSettings,
   useEffectiveSongSettings,
   useUpsertUserSongSettings,
+  useAllUserSongSettings,
   useUserPreferences,
   SongSkeleton,
   SongEditDialog
@@ -60,7 +61,13 @@ import type { Song } from "@/features/songs"
 import type { Playlist } from "@/features/playlists/types"
 import type { SongWithPosition, PlaylistWithSongs } from "@/types/extended"
 import { DraggablePlaylist } from "@/features/playlists/utils"
-import { useReorderPlaylistSongs, usePlaylistSongs, usePlaylistRealtime, useArchivePlaylist, useUnarchivePlaylist } from "../../hooks"
+import {
+  useReorderPlaylistSongs,
+  usePlaylistSongs,
+  usePlaylistRealtime,
+  useArchivePlaylist,
+  useUnarchivePlaylist
+} from "../../hooks"
 import { playlistsKeys } from "../../hooks/query-keys"
 import { removeSongFromPlaylistAction } from "../../api/actions"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
@@ -69,7 +76,7 @@ import { AddSongsSheet } from "./add-songs-sheet"
 interface ActiveSongLyricsProps {
   song: SongWithPosition
   onClose: () => void
-  onSaveLyrics: (lyrics: string) => void
+  onSaveLyrics: (lyrics: string) => Promise<unknown>
   onUpdate: (songId: string, updates: Partial<Song>) => void
   isSaving: boolean
   onPrevSong?: () => void
@@ -95,12 +102,13 @@ function ActiveSongLyrics({
 }: ActiveSongLyricsProps) {
   const { t } = useTranslation()
   const [isEditDetailsOpen, setIsEditDetailsOpen] = useState(false)
-  const { data: userSettings } = useUserSongSettings(song)
+  const { data: userSettings, isError: isSettingsError } = useUserSongSettings(song)
   const effectiveSettings = useEffectiveSongSettings(song)
   const { mutate: upsertSettings } = useUpsertUserSongSettings(song)
   const { data: preferences } = useUserPreferences()
 
-  if (userSettings === undefined) {
+  // A failed fetch falls back to the song's own settings instead of a skeleton forever
+  if (userSettings === undefined && !isSettingsError) {
     return <SongSkeleton />
   }
 
@@ -243,7 +251,11 @@ function EditableField({
 
   return (
     <button
-      onClick={() => setIsEditing(true)}
+      onClick={() => {
+        // The value may have changed since mount (another save, or a realtime edit)
+        setEditValue(value)
+        setIsEditing(true)
+      }}
       className={cn(
         "group inline-flex items-center gap-1.5 rounded px-1 -ml-1 hover:bg-muted transition-colors text-left",
         className
@@ -257,6 +269,8 @@ function EditableField({
 
 export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: PlaylistDetailProps) {
   usePlaylistRealtime(playlist.id)
+  // One fetch for all songs, so moving between them does not wait on a request each time
+  useAllUserSongSettings()
   const reorderMutation = useReorderPlaylistSongs()
   const archiveMutation = useArchivePlaylist()
   const unarchiveMutation = useUnarchivePlaylist()
@@ -285,7 +299,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
     [playlist, songsWithPosition]
   )
 
-  const { mutate: updateSong, isPending: isSavingLyrics } = useUpdateSong()
+  const { mutateAsync: updateSong, isPending: isSavingLyrics } = useUpdateSong()
 
   const handleUpdateSongDetails = useCallback(
     (songId: string, updates: Partial<Song>) => {
@@ -299,13 +313,11 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
           }
         }
       )
-      updateSong(
-        { songId, updates },
-        {
-          onSuccess: () =>
-            queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlist.id) })
-        }
-      )
+      updateSong({ songId, updates })
+        .catch(() => {}) // the mutation shows the error
+        .finally(() =>
+          queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlist.id) })
+        )
     },
     [queryClient, playlist.id, updateSong]
   )
@@ -338,8 +350,10 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
     }
   })
 
+  // Not the index: changing songs must not unlock, scroll and relock the page
+  const isLyricsOpen = activeIndex !== null
   useEffect(() => {
-    if (activeIndex === null) return
+    if (!isLyricsOpen) return
     const scrollY = window.scrollY
     document.body.style.position = "fixed"
     document.body.style.top = `-${scrollY}px`
@@ -350,7 +364,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
       document.body.style.width = ""
       window.scrollTo(0, scrollY)
     }
-  }, [activeIndex])
+  }, [isLyricsOpen])
 
   const activeSong = activeIndex !== null ? songsWithPosition[activeIndex] : null
   const totalSongs = songsWithPosition.length
@@ -406,6 +420,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
               value={playlist.name}
               onSave={(value) => onUpdate(playlist.id, { name: value })}
               className="text-lg font-bold tracking-tight"
+              inputClassName="text-base md:text-sm"
               label={t.common.clickToAdd}
             />
           </div>
@@ -415,9 +430,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
         </div>
         <EditableField
           value={playlist.description || ""}
-          onSave={(value) => onUpdate(playlist.id, { description: value || undefined })}
+          onSave={(value) => onUpdate(playlist.id, { description: value })}
           className="text-sm text-muted-foreground mt-1"
-          inputClassName="text-sm"
+          inputClassName="text-base md:text-sm"
           multiline
           allowEmpty
           label={t.playlistDetail.addDescription}
@@ -427,7 +442,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
       <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6">
         {/* Details Section */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.playlistDetail.details}</h3>
+          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            {t.playlistDetail.details}
+          </h3>
           <div className="flex flex-wrap gap-2">
             <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
               <PopoverTrigger asChild>
@@ -477,7 +494,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
 
         {/* Privacy Settings Section */}
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.playlistDetail.privacySharing}</h3>
+          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            {t.playlistDetail.privacySharing}
+          </h3>
           <div className="rounded-xl border bg-card shadow-sm p-4 space-y-4 max-w-md">
             <div className="flex items-center justify-between gap-4">
               <div className="space-y-0.5 flex-1">
@@ -504,11 +523,16 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                     variant="outline"
                     // Touch has no hover state: without this a tap shows nothing until the toast
                     className="gap-1.5 active:scale-95 active:bg-accent"
-                    onClick={() => {
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          `${window.location.origin}/shared/${playlist.shareCode}`
+                        )
+                      } catch {
+                        toast.error(t.common.copyToClipboardFailed)
+                        return
+                      }
                       setIsLinkCopied(true)
-                      navigator.clipboard.writeText(
-                        `${window.location.origin}/shared/${playlist.shareCode}`
-                      )
                       toast.success(t.playlistDetail.copied, { id: "playlist-link-copied" })
                     }}
                   >
@@ -591,7 +615,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
         {/* Songs Section */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t.playlistDetail.songs}</h3>
+            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              {t.playlistDetail.songs}
+            </h3>
             <Button
               variant="outline"
               size="sm"
@@ -642,9 +668,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
 
         {/* Danger Zone */}
         <div className="rounded-2xl border border-destructive/30 bg-destructive/[0.02] p-4">
-          <h3 className="text-sm font-bold text-destructive mb-3">
-            {t.playlistDetail.dangerZone}
-          </h3>
+          <h3 className="text-sm font-bold text-destructive mb-3">{t.playlistDetail.dangerZone}</h3>
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
               <p className="text-sm font-medium">{t.playlistDetail.deletePlaylist}</p>
@@ -703,7 +727,6 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
             {activeSong ? `${activeSong.title} lyrics` : "Song lyrics"}
           </SheetTitle>
           <div className="relative flex h-full flex-col">
-
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
               {activeSong && (
                 <ActiveSongLyrics
@@ -722,8 +745,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                   slideDirection={slideDirection ?? undefined}
                   onSaveLyrics={(lyrics) => {
                     const songId = activeSong.id
+                    const queryKey = playlistsKeys.detail(playlist.id)
                     queryClient.setQueryData(
-                      playlistsKeys.detail(playlist.id),
+                      queryKey,
                       (old: PlaylistWithSongs | null | undefined) => {
                         if (!old) return old
                         return {
@@ -732,14 +756,8 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                         }
                       }
                     )
-                    updateSong(
-                      { songId, updates: { lyrics } },
-                      {
-                        onSuccess: () =>
-                          queryClient.invalidateQueries({
-                            queryKey: playlistsKeys.detail(playlist.id)
-                          })
-                      }
+                    return updateSong({ songId, updates: { lyrics } }).finally(() =>
+                      queryClient.invalidateQueries({ queryKey })
                     )
                   }}
                   onUpdate={handleUpdateSongDetails}

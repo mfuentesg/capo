@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { createClient } from "@/lib/supabase/client"
-import { useUser } from "@/features/auth"
 import { playlistsKeys } from "./query-keys"
+import { debounce } from "@/lib/debounce"
 
 /**
  * Real-time hook for playlist collaboration (dashboard view)
@@ -15,7 +15,6 @@ import { playlistsKeys } from "./query-keys"
  */
 export function usePlaylistRealtime(playlistId: string) {
   const queryClient = useQueryClient()
-  const { data: user } = useUser()
   const [isConnected, setIsConnected] = useState(false)
 
   useEffect(() => {
@@ -25,6 +24,16 @@ export function usePlaylistRealtime(playlistId: string) {
     // Unique per effect run: supabase-js reuses a channel with the same topic, and adding
     // `postgres_changes` callbacks to one that is already subscribed throws.
     const nonce = Math.random().toString(36).slice(2)
+    // A reorder emits an event per row, and every refetch queues ahead of the user's next tap
+    const refetch = debounce(() => {
+      // Our own drag is still saving: the cache is newer than the server
+      if (queryClient.isMutating({ mutationKey: playlistsKeys.reorder() }) > 0) {
+        refetch()
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
+    }, 400)
+
     const channel = supabase
       .channel(`playlist:${playlistId}:${nonce}`)
       .on(
@@ -35,9 +44,7 @@ export function usePlaylistRealtime(playlistId: string) {
           table: "playlist_songs",
           filter: `playlist_id=eq.${playlistId}`
         },
-        () => {
-          queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
-        }
+        refetch
       )
       .on(
         "postgres_changes",
@@ -60,19 +67,7 @@ export function usePlaylistRealtime(playlistId: string) {
           if (changedId && cached?.songs && !cached.songs.some((s) => s.id === changedId)) {
             return
           }
-          queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
-        }
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "user_song_settings",
-          filter: user?.id ? `user_id=eq.${user.id}` : undefined
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: playlistsKeys.detail(playlistId) })
+          refetch()
         }
       )
       .subscribe((status) => {
@@ -80,10 +75,11 @@ export function usePlaylistRealtime(playlistId: string) {
       })
 
     return () => {
+      refetch.cancel()
       void supabase.removeChannel(channel)
       setIsConnected(false)
     }
-  }, [playlistId, queryClient, user?.id])
+  }, [playlistId, queryClient])
 
   return { isConnected }
 }

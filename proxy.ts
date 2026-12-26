@@ -69,9 +69,10 @@ function applyAuthHeadersToResponse(
 
 function applyCookiesToResponse(response: NextResponse, cookiesToSet: CookieToSet[]): void {
   cookiesToSet.forEach(({ name, value, options }) => {
+    // Keep Supabase's own httpOnly setting: the browser client reads the session from
+    // document.cookie, so forcing it on signed the client out after the first refresh
     response.cookies.set(name, value, {
       ...options,
-      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax"
     })
@@ -116,10 +117,7 @@ export async function proxy(request: NextRequest) {
 
     let response: NextResponse = NextResponse.next()
 
-    if (
-      (pathname === "/" || pathname === "/login") &&
-      shouldRedirectToDashboard(claims)
-    ) {
+    if ((pathname === "/" || pathname === "/login") && shouldRedirectToDashboard(claims)) {
       response = NextResponse.redirect(new URL(DEFAULT_REDIRECT_PATH, request.url))
     } else if (
       pathname.startsWith("/dashboard") &&
@@ -140,7 +138,7 @@ export async function proxy(request: NextRequest) {
         cookiesToSet.push({
           name: "_invitation_token",
           value: token,
-          options: { path: "/" }
+          options: { path: "/", httpOnly: true }
         })
       }
 

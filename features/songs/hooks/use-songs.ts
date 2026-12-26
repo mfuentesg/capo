@@ -164,6 +164,8 @@ export function useCreateSong() {
   })
 }
 
+const songUpdateKey = [...songsKeys.all, "update"] as const
+
 /**
  * Hook to update a song with optimistic updates
  */
@@ -171,7 +173,15 @@ export function useUpdateSong() {
   const queryClient = useQueryClient()
   const { t } = useLocale()
 
+  // Writes to the same song queued behind the one settling: its response is already stale
+  const isLastWrite = (songId: string) =>
+    queryClient.isMutating({
+      mutationKey: songUpdateKey,
+      predicate: (m) => (m.state.variables as { songId: string }).songId === songId
+    }) === 1
+
   return useMutation({
+    mutationKey: songUpdateKey,
     mutationFn: async ({ songId, updates }: { songId: string; updates: Partial<Song> }) => {
       return updateSongAction(songId, updates)
     },
@@ -188,17 +198,22 @@ export function useUpdateSong() {
       }
       // Confirm right away: the cache already shows the change, so waiting for the server
       // round trip only delays feedback. onError swaps this toast for the error (same id).
-      const toastId = toast.success(t.toasts?.songUpdated || "Song updated")
+      const toastId = toast.success(t.toasts?.songUpdated || "Song updated", {
+        id: `song-write-${songId}`
+      })
       return { snapshots, previousDetail, toastId }
     },
     onError: (_err, { songId }, rollbackContext) => {
+      toast.error(t.toasts?.error || "Failed to update song", { id: rollbackContext?.toastId })
+      if (!isLastWrite(songId)) return
       restoreSongQueries(queryClient, rollbackContext?.snapshots)
       if (rollbackContext?.previousDetail) {
         queryClient.setQueryData(songsKeys.detail(songId), rollbackContext.previousDetail)
       }
-      toast.error(t.toasts?.error || "Failed to update song", { id: rollbackContext?.toastId })
+      void queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
     },
-    onSuccess: (updatedSong) => {
+    onSuccess: (updatedSong, { songId }) => {
+      if (!isLastWrite(songId)) return
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
         old?.map((s) => (s.id === updatedSong.id ? { ...s, ...updatedSong } : s))
       )

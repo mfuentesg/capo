@@ -327,7 +327,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
 
   return (
     <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+      <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
         <div className="absolute -top-32 -left-32 h-[400px] w-[400px] rounded-full bg-violet-500/5 blur-[100px]" />
         <div className="absolute bottom-0 -right-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
       </div>
@@ -357,7 +357,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
           minSize="40%"
           className="hidden md:flex"
         >
-          {isCreating ? (
+          {isMobile ? null : isCreating ? (
             <PlaylistCreateFormLazy
               onSubmit={handleCreateSubmit}
               onCancel={handleCreateCancel}
@@ -367,6 +367,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
             />
           ) : selectedPlaylist ? (
             <PlaylistDetailLazy
+              key={selectedPlaylist.id}
               playlist={selectedPlaylist}
               onClose={handleClosePlaylistDetail}
               onUpdate={(playlistId, updates) =>
@@ -432,6 +433,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
                 />
               ) : selectedPlaylist ? (
                 <PlaylistDetailLazy
+                  key={selectedPlaylist.id}
                   playlist={selectedPlaylist}
                   onClose={handleClosePlaylistDetail}
                   onUpdate={(playlistId, updates) =>

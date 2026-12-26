@@ -532,7 +532,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
 
   return (
     <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
+      <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
         <div className="absolute -top-32 -right-32 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px]" />
         <div className="absolute bottom-0 -left-32 h-[500px] w-[500px] rounded-full bg-blue-500/5 blur-[100px]" />
       </div>
@@ -562,7 +562,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
           minSize="40%"
           className="hidden md:flex"
         >
-          {isCreatingNewSong ? (
+          {isMobile ? null : isCreatingNewSong ? (
             <div className="flex-1 overflow-y-auto min-h-0">
               <SongDraftFormLazy
                 song={previewSong || undefined}

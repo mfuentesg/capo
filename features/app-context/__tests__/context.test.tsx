@@ -3,7 +3,7 @@ import { AppContextProvider } from "../context"
 import { useViewFilter } from "../view-filter-context"
 
 // Mock server actions
-jest.mock("../server", () => ({
+jest.mock("../save-context-cookies", () => ({
   setSelectedTeamId: jest.fn().mockResolvedValue(undefined),
   unsetSelectedTeamId: jest.fn().mockResolvedValue(undefined),
   setViewFilterCookie: jest.fn().mockResolvedValue(undefined)

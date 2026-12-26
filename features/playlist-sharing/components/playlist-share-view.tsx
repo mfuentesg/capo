@@ -25,7 +25,8 @@ import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
-import { LyricsView } from "@/features/lyrics-editor"
+import { LyricsView, preloadLyricsView } from "@/features/lyrics-editor"
+import { saveForOffline } from "@/lib/offline"
 import { useUpdatePlaylist, useReorderPlaylistSongs } from "@/features/playlists/lite"
 import type { PlaylistWithSongs, Playlist } from "@/features/playlists/lite"
 import type { Song } from "@/features/songs/lite"
@@ -118,6 +119,19 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
   const [songs, setSongs] = useState<Song[]>(playlist.songs)
   const [localVisibility, setLocalVisibility] = useState(playlist.visibility)
   const [localGuestEditing, setLocalGuestEditing] = useState(playlist.allowGuestEditing ?? false)
+
+  const [isSavedOffline, setIsSavedOffline] = useState(false)
+  // Load the song view now, so it is part of what gets saved and opens without a network
+  useEffect(() => {
+    let isMounted = true
+    preloadLyricsView()
+      .then(saveForOffline)
+      .then((saved) => isMounted && setIsSavedOffline(saved))
+      .catch(() => {})
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const songsCountLabel = songs.length === 1 ? t.playlistDetail.song : t.playlistDetail.songsPlural
 
@@ -298,6 +312,10 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
               </Badge>
             )}
           </div>
+
+          {isSavedOffline && (
+            <p className="text-xs text-muted-foreground mb-3">{t.playlistShare.savedOffline}</p>
+          )}
 
           {/* Bottom row: date on left, actions on right */}
           <div className="flex items-center justify-between gap-3">

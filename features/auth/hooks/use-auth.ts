@@ -16,6 +16,7 @@ import type { UserInfo } from "../types"
 import type { Session } from "@supabase/supabase-js"
 import { api as authApi } from "../api"
 import { signOutAction } from "../api/actions"
+import { clearOfflinePages } from "@/lib/offline"
 
 export function useSession() {
   return useQuery<Session | null, Error, Session | null, readonly ["auth", "session"]>({
@@ -96,6 +97,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       await signOutAction()
+      await clearOfflinePages()
     },
     onSuccess: () => {
       // Clear auth queries

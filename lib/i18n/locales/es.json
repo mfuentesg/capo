@@ -414,6 +414,7 @@
     "addYourFirstSong": "Agrega tu primera canción"
   },
   "playlistShare": {
+    "savedOffline": "Guardada en este dispositivo: se abre sin conexión",
     "publicPlaylist": "Playlist público",
     "emptyDescription": "Este playlist está vacío actualmente",
     "guestEditing": "Edición de invitados",

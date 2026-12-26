@@ -14,3 +14,6 @@ import dynamic from "next/dynamic"
 export const LyricsView = dynamic(() => import("./lyrics-view").then((m) => m.LyricsView), {
   loading: () => <div aria-busy="true" className="min-h-[50vh]" />
 })
+
+/** Fetches the chunk ahead of use, so it can be stored for offline use */
+export const preloadLyricsView = () => import("./lyrics-view").then(() => undefined)

@@ -71,7 +71,15 @@ export function useDeleteTag() {
 export function useSetSongTags(songId: string) {
   const queryClient = useQueryClient()
 
+  const mutationKey = [...songsKeys.all, "set-tags", songId]
+  // Refetch once the last tag tap is saved, not between taps
+  const refetchWhenDone = () => {
+    if (queryClient.isMutating({ mutationKey }) > 1) return
+    void queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
+  }
+
   return useMutation({
+    mutationKey,
     mutationFn: ({ tagIds }: { tagIds: string[]; tags: SongTag[] }) =>
       setSongTagsAction(songId, tagIds),
     onMutate: async ({ tags: newTags }) => {
@@ -85,11 +93,7 @@ export function useSetSongTags(songId: string) {
         }
       )
     },
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
-    }
+    onError: refetchWhenDone,
+    onSuccess: refetchWhenDone
   })
 }

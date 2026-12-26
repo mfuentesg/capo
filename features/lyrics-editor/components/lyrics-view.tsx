@@ -99,7 +99,8 @@ interface LyricsViewProps {
   mode?: "page" | "panel"
   readOnly?: boolean
   onClose?: () => void
-  onSaveLyrics?: (lyrics: string) => void
+  /** Return a promise that rejects on failure so "Saved" is only shown once it is true */
+  onSaveLyrics?: (lyrics: string) => void | Promise<unknown>
   isSaving?: boolean
   initialSettings?: { capo?: number; transpose?: number; fontSize?: number }
   onSettingsChange?: (settings: { capo: number; transpose: number; fontSize: number }) => void
@@ -164,7 +165,11 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const [scrollSpeed, setScrollSpeed] = useState(() =>
     song.bpm > 0 ? song.bpm : DEFAULT_SCROLL_SPEED
   )
-  const { isScrolling, stop: stopAutoScroll, toggle: toggleAutoScroll } = useAutoScroll({
+  const {
+    isScrolling,
+    stop: stopAutoScroll,
+    toggle: toggleAutoScroll
+  } = useAutoScroll({
     speed: scrollSpeed,
     containerRef
   })
@@ -185,12 +190,50 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     }
   }, [onClose, router])
 
+  // The last text handed to onSaveLyrics, so leaving the view only sends what never was
+  const lastSentRef = useRef(song.lyrics || "")
+  const sendLyrics = useCallback(
+    async (lyrics: string) => {
+      if (!onSaveLyrics) return
+      lastSentRef.current = lyrics
+      try {
+        await onSaveLyrics(lyrics)
+      } catch (error) {
+        lastSentRef.current = ""
+        throw error
+      }
+    },
+    [onSaveLyrics]
+  )
+
+  // Closing the view (or backgrounding the app) must not drop edits still waiting to auto-save
+  const pendingEditRef = useRef({ isEditing, editedLyrics, sendLyrics })
+  useEffect(() => {
+    pendingEditRef.current = { isEditing, editedLyrics, sendLyrics }
+  })
+  useEffect(() => {
+    const flush = () => {
+      const pending = pendingEditRef.current
+      if (!pending.isEditing || pending.editedLyrics === lastSentRef.current) return
+      // The mutation reports its own failure
+      pending.sendLyrics(pending.editedLyrics).catch(() => {})
+    }
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flush()
+    }
+    document.addEventListener("visibilitychange", flushWhenHidden)
+    return () => {
+      document.removeEventListener("visibilitychange", flushWhenHidden)
+      flush()
+    }
+  }, [])
+
   // Auto-save lyrics while editing
   const { status: saveStatus } = useAutoSave(
     editedLyrics,
     async (lyrics) => {
       if (onSaveLyrics) {
-        onSaveLyrics(lyrics)
+        await sendLyrics(lyrics)
         setSavedLyrics(lyrics)
       }
     },
@@ -225,14 +268,14 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   }
 
   const handleSave = () => {
-    onSaveLyrics?.(editedLyrics)
+    sendLyrics(editedLyrics).catch(() => {})
     setSavedLyrics(editedLyrics)
     setIsEditing(false)
     setIsPreviewing(false)
   }
 
   const handleShapeChange = (lyrics: string) => {
-    onSaveLyrics?.(lyrics)
+    sendLyrics(lyrics).catch(() => {})
     setSavedLyrics(lyrics)
   }
 
@@ -293,23 +336,29 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     [t.toasts.cifraImportSuccess]
   )
 
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    if (isEditing || (!onPrevSong && !onNextSong)) return
-    const touch = e.touches[0]
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY }
-  }, [isEditing, onPrevSong, onNextSong])
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent) => {
+      if (isEditing || (!onPrevSong && !onNextSong)) return
+      const touch = e.touches[0]
+      touchStartRef.current = { x: touch.clientX, y: touch.clientY }
+    },
+    [isEditing, onPrevSong, onNextSong]
+  )
 
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    if (isEditing || !touchStartRef.current || (!onPrevSong && !onNextSong)) return
-    const touch = e.changedTouches[0]
-    const dx = touch.clientX - touchStartRef.current.x
-    const dy = touch.clientY - touchStartRef.current.y
-    touchStartRef.current = null
-    // Only trigger if horizontal swipe dominates and exceeds threshold
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return
-    if (dx < 0 && hasNextSong) onNextSong?.()
-    else if (dx > 0 && hasPrevSong) onPrevSong?.()
-  }, [isEditing, onPrevSong, onNextSong, hasPrevSong, hasNextSong])
+  const handleTouchEnd = useCallback(
+    (e: React.TouchEvent) => {
+      if (isEditing || !touchStartRef.current || (!onPrevSong && !onNextSong)) return
+      const touch = e.changedTouches[0]
+      const dx = touch.clientX - touchStartRef.current.x
+      const dy = touch.clientY - touchStartRef.current.y
+      touchStartRef.current = null
+      // Only trigger if horizontal swipe dominates and exceeds threshold
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return
+      if (dx < 0 && hasNextSong) onNextSong?.()
+      else if (dx > 0 && hasPrevSong) onPrevSong?.()
+    },
+    [isEditing, onPrevSong, onNextSong, hasPrevSong, hasNextSong]
+  )
 
   // Reset scroll position and stop auto-scroll when song changes
   useEffect(() => {
@@ -318,7 +367,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       scrollContainer.scrollTo({ top: 0 })
     }
     stopAutoScroll()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id])
 
   // Infer scroll speed from actual content height, line count, and BPM
@@ -328,12 +377,10 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       return
     }
     const lines =
-      (song.lyrics || "")
-        .split("\n")
-        .filter((l) => {
-          const trimmed = l.trim()
-          return trimmed.length > 0 && !trimmed.startsWith("{")
-        }).length || 1
+      (song.lyrics || "").split("\n").filter((l) => {
+        const trimmed = l.trim()
+        return trimmed.length > 0 && !trimmed.startsWith("{")
+      }).length || 1
 
     const durationSec = (lines * BEATS_PER_LINE) / (song.bpm / 60)
 
@@ -353,7 +400,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
     const inferred = Math.round(scrollableHeight / durationSec)
     setScrollSpeed(Math.min(Math.max(inferred, MIN_SCROLL_SPEED), MAX_SCROLL_SPEED))
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [song.id])
 
   const settingsPopoverContent = (
@@ -590,11 +637,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     onClick={togglePreview}
                     aria-label={isPreviewing ? t.common.edit : t.songs.preview}
                   >
-                    {isPreviewing ? (
-                      <Pencil className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {isPreviewing ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </Button>
                   <Button
                     variant="ghost"
@@ -630,7 +673,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     size="sm"
                     className="gap-1.5 px-2.5"
                     onClick={handleSave}
-                    disabled={isSaving}
+                    aria-busy={isSaving}
                     aria-label={t.common.done}
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -776,7 +819,11 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                   isEditing && !isPreviewing ? "block" : "hidden"
                 )}
               >
-                <LazySongEditor key={editorResetKey} content={savedLyrics} onChange={handleLyricsChange} />
+                <LazySongEditor
+                  key={editorResetKey}
+                  content={savedLyrics}
+                  onChange={handleLyricsChange}
+                />
               </div>
             )}
           </div>
@@ -819,53 +866,53 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
           {/* Auto-scroll + display settings — bottom-right */}
           <div className="fixed bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
-          {!isPanel && (
-            <>
-              <AutoScrollControls
-                isScrolling={isScrolling}
-                onToggle={toggleAutoScroll}
-                speed={scrollSpeed}
-                onIncrease={() =>
-                  setScrollSpeed((s) => Math.min(s + SCROLL_SPEED_STEP, MAX_SCROLL_SPEED))
-                }
-                onDecrease={() =>
-                  setScrollSpeed((s) => Math.max(s - SCROLL_SPEED_STEP, MIN_SCROLL_SPEED))
-                }
-                isAtMin={scrollSpeed <= MIN_SCROLL_SPEED}
-                isAtMax={scrollSpeed >= MAX_SCROLL_SPEED}
-              />
-              <Separator orientation="vertical" className="mx-0.5 h-4" />
-            </>
-          )}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative h-8 w-8"
-                id={settingsPopoverIds.triggerId}
-                aria-controls={settingsPopoverIds.contentId}
-                aria-label={t.songs.lyrics.settings}
+            {!isPanel && (
+              <>
+                <AutoScrollControls
+                  isScrolling={isScrolling}
+                  onToggle={toggleAutoScroll}
+                  speed={scrollSpeed}
+                  onIncrease={() =>
+                    setScrollSpeed((s) => Math.min(s + SCROLL_SPEED_STEP, MAX_SCROLL_SPEED))
+                  }
+                  onDecrease={() =>
+                    setScrollSpeed((s) => Math.max(s - SCROLL_SPEED_STEP, MIN_SCROLL_SPEED))
+                  }
+                  isAtMin={scrollSpeed <= MIN_SCROLL_SPEED}
+                  isAtMax={scrollSpeed >= MAX_SCROLL_SPEED}
+                />
+                <Separator orientation="vertical" className="mx-0.5 h-4" />
+              </>
+            )}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative h-8 w-8"
+                  id={settingsPopoverIds.triggerId}
+                  aria-controls={settingsPopoverIds.contentId}
+                  aria-label={t.songs.lyrics.settings}
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                  {(hasModifications() || !showChords || !showLyrics) && (
+                    <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                align="end"
+                className="w-auto"
+                id={settingsPopoverIds.contentId}
+                aria-labelledby={settingsPopoverIds.triggerId}
               >
-                <Settings2 className="h-3.5 w-3.5" />
-                {(hasModifications() || !showChords || !showLyrics) && (
-                  <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              side="top"
-              align="end"
-              className="w-auto"
-              id={settingsPopoverIds.contentId}
-              aria-labelledby={settingsPopoverIds.triggerId}
-            >
-              {settingsPopoverContent}
-            </PopoverContent>
-          </Popover>
+                {settingsPopoverContent}
+              </PopoverContent>
+            </Popover>
           </div>
         </>
       )}

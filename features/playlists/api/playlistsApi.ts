@@ -686,38 +686,13 @@ export async function reorderPlaylistSongs(
   playlistId: string,
   updates: Array<{ songId: string; position: number }>
 ): Promise<void> {
-  // Two-phase update to avoid unique constraint violations on (playlist_id, position).
-  // Swapping adjacent positions in parallel (e.g. 0↔1) would temporarily produce two rows
-  // with the same position, hitting the playlist_songs_playlist_id_position_key constraint.
-  // Phase 1 moves all rows to safe temporary positions (final + large offset), phase 2 sets
-  // the final positions — neither phase conflicts with itself or the other.
-  const OFFSET = 10000
+  // One call and one transaction: the function also lets guests reorder when the playlist allows it
+  const { error } = await supabase.rpc("reorder_playlist_songs", {
+    p_playlist_id: playlistId,
+    p_song_ids: [...updates].sort((a, b) => a.position - b.position).map((u) => u.songId)
+  })
 
-  const phase1 = updates.map(({ songId, position }) =>
-    supabase
-      .from("playlist_songs")
-      .update({ position: position + OFFSET })
-      .eq("playlist_id", playlistId)
-      .eq("song_id", songId)
-  )
-
-  const phase1Results = await Promise.all(phase1)
-  for (const { error } of phase1Results) {
-    if (error) throw error
-  }
-
-  const phase2 = updates.map(({ songId, position }) =>
-    supabase
-      .from("playlist_songs")
-      .update({ position })
-      .eq("playlist_id", playlistId)
-      .eq("song_id", songId)
-  )
-
-  const phase2Results = await Promise.all(phase2)
-  for (const { error } of phase2Results) {
-    if (error) throw error
-  }
+  if (error) throw error
 }
 
 /**

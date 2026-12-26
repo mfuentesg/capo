@@ -243,7 +243,9 @@
       "noTags": "Aún no hay etiquetas",
       "createTag": "Crear etiqueta",
       "create": "Crear",
-      "deleteTag": "Eliminar etiqueta"
+      "deleteTag": "Eliminar etiqueta",
+      "deleteConfirmTitle": "¿Eliminar la etiqueta \"{name}\"?",
+      "deleteConfirmDescription": "Se quitará de todas las canciones. No se puede deshacer."
     },
     "cifraImport": {
       "button": "Importar",

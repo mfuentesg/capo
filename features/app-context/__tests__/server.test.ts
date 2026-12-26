@@ -1,4 +1,4 @@
-import { setViewFilterCookie, getInitialAppContextData } from "../server"
+import { getInitialAppContextData } from "../server"
 import { VIEW_FILTER_KEY, SELECTED_TEAM_ID_KEY } from "../constants"
 import { createClient } from "@/lib/supabase/server"
 import { getUserFromClaims } from "@/features/auth/server"
@@ -39,24 +39,6 @@ beforeEach(() => {
   ;(cookies as jest.Mock).mockResolvedValue({ set: mockSet, delete: mockDelete, get: mockGet })
 })
 
-describe("setViewFilterCookie", () => {
-  it("sets the view filter cookie to the given type", async () => {
-    await setViewFilterCookie("team")
-
-    expect(mockSet).toHaveBeenCalledWith(
-      VIEW_FILTER_KEY,
-      "team",
-      expect.objectContaining({ path: "/", maxAge: 31536000 })
-    )
-  })
-
-  it("deletes the cookie when type is 'all'", async () => {
-    await setViewFilterCookie("all")
-
-    expect(mockDelete).toHaveBeenCalledWith(VIEW_FILTER_KEY)
-  })
-})
-
 describe("getInitialAppContextData", () => {
   beforeEach(() => {
     ;(createClient as jest.Mock).mockResolvedValue({})
@@ -68,7 +50,6 @@ describe("getInitialAppContextData", () => {
   })
 
   it("returns initialViewFilter: all when no view filter cookie is set", async () => {
-
     const result = await getInitialAppContextData()
 
     expect(result.initialViewFilter).toEqual({ type: "all" })

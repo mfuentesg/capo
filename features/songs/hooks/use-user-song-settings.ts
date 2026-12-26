@@ -8,6 +8,12 @@ import {
 } from "../api/actions"
 import { songsKeys } from "./query-keys"
 import type { Song, UserSongSettings } from "../types"
+import { createCoalescer } from "@/lib/coalesce"
+
+type Settings = Omit<UserSongSettings, "songId">
+
+// Taps on transpose, capo or font size while one save runs collapse into one follow-up
+const sendSettings = createCoalescer<Settings, UserSongSettings>((_, next) => next)
 
 /**
  * Fetches the current user's personal settings for a specific song.
@@ -38,7 +44,11 @@ export function useUpsertUserSongSettings(song: Song) {
   const queryClient = useQueryClient()
   const queryKey = songsKeys.userSettings(song.id)
 
+  const mutationKey = [...queryKey, "write"]
+  const isLastWrite = () => queryClient.isMutating({ mutationKey }) === 1
+
   return useMutation({
+    mutationKey,
     mutationFn: async (updates: Partial<Omit<UserSongSettings, "songId">>) => {
       const existing = queryClient.getQueryData<UserSongSettings | null>(queryKey)
       const merged: Omit<UserSongSettings, "songId"> = {
@@ -46,7 +56,7 @@ export function useUpsertUserSongSettings(song: Song) {
         capo: updates.capo ?? existing?.capo ?? song.capo ?? 0,
         fontSize: updates.fontSize ?? existing?.fontSize ?? song.fontSize
       }
-      return upsertUserSongSettingsAction(song.id, merged)
+      return sendSettings(song.id, merged, (value) => upsertUserSongSettingsAction(song.id, value))
     },
     onMutate: async (updates) => {
       await queryClient.cancelQueries({ queryKey })
@@ -60,10 +70,10 @@ export function useUpsertUserSongSettings(song: Song) {
       return { previous }
     },
     onError: (_err, _updates, context) => {
-      queryClient.setQueryData(queryKey, context?.previous)
+      if (isLastWrite()) queryClient.setQueryData(queryKey, context?.previous)
     },
     onSuccess: (data) => {
-      queryClient.setQueryData(queryKey, data)
+      if (isLastWrite()) queryClient.setQueryData(queryKey, data)
     }
   })
 }

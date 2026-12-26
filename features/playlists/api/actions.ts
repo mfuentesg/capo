@@ -1,6 +1,5 @@
 "use server"
 
-import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { uuidSchema, uuidArraySchema } from "@/lib/validation"
@@ -155,16 +154,12 @@ export async function removeSongFromPlaylistAction(
 
 export async function reorderPlaylistSongsAction(
   playlistId: string,
-  updates: Array<{ songId: string; position: number }>,
-  shareCode?: string
+  updates: Array<{ songId: string; position: number }>
 ): Promise<void> {
   uuidSchema.parse(playlistId)
   reorderUpdatesSchema.parse(updates)
   const supabase = await createClient()
   await reorderPlaylistSongsApi(supabase, playlistId, updates)
-  if (shareCode) {
-    revalidatePath(`/shared/${shareCode}`)
-  }
 }
 
 export async function archivePlaylistAction(playlistId: string): Promise<void> {

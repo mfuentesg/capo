@@ -26,7 +26,7 @@ export function LyricsPageClient({
 }: LyricsPageClientProps) {
   const router = useRouter()
   useSongRealtime(song.id)
-  const { mutate: updateSong, isPending: isSaving } = useUpdateSong()
+  const { mutate: updateSong, mutateAsync: saveSong, isPending: isSaving } = useUpdateSong()
   useUserSongSettings(song, initialUserSettings)
   const effectiveSettings = useEffectiveSongSettings(song)
   const { mutate: upsertSettings } = useUpsertUserSongSettings(song)
@@ -36,7 +36,7 @@ export function LyricsPageClient({
   return (
     <LyricsView
       song={song}
-      onSaveLyrics={(lyrics) => updateSong({ songId: song.id, updates: { lyrics } })}
+      onSaveLyrics={(lyrics) => saveSong({ songId: song.id, updates: { lyrics } })}
       isSaving={isSaving}
       initialSettings={effectiveSettings}
       onSettingsChange={upsertSettings}

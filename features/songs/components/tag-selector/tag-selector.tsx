@@ -3,12 +3,18 @@
 import { useState, useRef } from "react"
 import { Plus, Tag, Trash2, Check, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from "@/components/ui/popover"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
+import { Input } from "@/components/ui/input"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import type { SongTag } from "@/features/songs/types"
 import { TagBadge } from "../tag-badge"
@@ -48,6 +54,7 @@ export function TagSelector({
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
   const [creating, setCreating] = useState(false)
+  const [tagToDelete, setTagToDelete] = useState<SongTag | null>(null)
   const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[5])
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -121,10 +128,7 @@ export function TagSelector({
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent
-          className="w-64 p-0 data-[state=closed]:pointer-events-none"
-          align="start"
-        >
+        <PopoverContent className="w-64 p-0 data-[state=closed]:pointer-events-none" align="start">
           <div className="p-2 border-b">
             <Input
               ref={inputRef}
@@ -132,7 +136,7 @@ export function TagSelector({
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t.songs.tags.searchOrCreate}
-              className="h-7 text-xs shadow-none"
+              className="h-7 text-base md:text-xs shadow-none"
             />
           </div>
 
@@ -157,16 +161,15 @@ export function TagSelector({
                   <span className="text-xs truncate">{tag.name}</span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  {selectedIds.has(tag.id) && (
-                    <Check className="h-3.5 w-3.5 text-primary" />
-                  )}
+                  {selectedIds.has(tag.id) && <Check className="h-3.5 w-3.5 text-primary" />}
                   {onDeleteTag && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation()
-                        onDeleteTag(tag.id)
+                        setTagToDelete(tag)
                       }}
-                      className="opacity-0 group-hover:opacity-60 hover:!opacity-100 transition-opacity p-0.5 rounded"
+                      // Touch has no hover: a hover-only button is invisible there but still tappable
+                      className="opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-60 hover:!opacity-100 transition-opacity p-1 rounded"
                       aria-label={`Delete ${tag.name} tag`}
                     >
                       <Trash2 className="h-3 w-3 text-destructive" />
@@ -178,9 +181,7 @@ export function TagSelector({
 
             {canCreate && (
               <>
-                {filtered.length > 0 && (
-                  <div className="my-1 border-t" />
-                )}
+                {filtered.length > 0 && <div className="my-1 border-t" />}
                 <div className="px-2 py-1.5 space-y-2">
                   <p className="text-[11px] text-muted-foreground">
                     {t.songs.tags.createTag}:{" "}
@@ -219,6 +220,26 @@ export function TagSelector({
           </div>
         </PopoverContent>
       </Popover>
+
+      <AlertDialog open={!!tagToDelete} onOpenChange={(next) => !next && setTagToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t.songs.tags.deleteConfirmTitle.replace("{name}", tagToDelete?.name ?? "")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{t.songs.tags.deleteConfirmDescription}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => tagToDelete && onDeleteTag?.(tagToDelete.id)}
+            >
+              {t.songs.tags.deleteTag}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {appendContent}
     </div>
   )

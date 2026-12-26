@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { api } from "@/features/playlists/lite"
 import type { Song } from "@/features/songs/lite"
+import { debounce } from "@/lib/debounce"
 
 interface PublicPlaylistRealtimeCallbacks {
   onSongsChange: (songs: Song[]) => void
@@ -59,6 +60,8 @@ export function usePublicPlaylistRealtime(
       }
     }
 
+    const refetch = debounce(() => void fetchSongs(), 400)
+
     const channel = supabase
       .channel(`share-view:${playlistId}:${nonce}`)
       .on(
@@ -85,7 +88,7 @@ export function usePublicPlaylistRealtime(
           table: "playlist_songs",
           filter: `playlist_id=eq.${playlistId}`
         },
-        fetchSongs
+        refetch
       )
       .on(
         "postgres_changes",
@@ -97,11 +100,12 @@ export function usePublicPlaylistRealtime(
           // playlist_songs). Any song edit triggers a refetch via the public share-code
           // API, which naturally scopes the result to this playlist.
         },
-        fetchSongs
+        refetch
       )
       .subscribe()
 
     return () => {
+      refetch.cancel()
       void supabase.removeChannel(channel)
     }
   }, [playlistId, shareCode])

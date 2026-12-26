@@ -18,7 +18,8 @@ const EditorLoadingSkeleton = () => (
 )
 
 export function preloadSongEditor() {
-  void loadSongEditor()
+  // Offline this fails, and the editor reports it when it is actually opened
+  loadSongEditor().catch(() => {})
 }
 
 export const LazySongEditor = dynamic(loadSongEditor, {

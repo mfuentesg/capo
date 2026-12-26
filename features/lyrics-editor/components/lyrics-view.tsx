@@ -147,6 +147,12 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const [isEditing, setIsEditing] = useState(initialEditing)
   const [isPreviewing, setIsPreviewing] = useState(false)
   const [isReferenceOpen, setIsReferenceOpen] = useState(false)
+  // Mounted from the first opening on, so its code is not fetched until someone asks for it
+  const [hasOpenedReference, setHasOpenedReference] = useState(false)
+  const openReference = () => {
+    setHasOpenedReference(true)
+    setIsReferenceOpen(true)
+  }
   const [isCifraImportOpen, setIsCifraImportOpen] = useState(false)
   const [hasInitializedEditor, setHasInitializedEditor] = useState(initialEditing)
   const [editedLyrics, setEditedLyrics] = useState(song.lyrics || "")
@@ -233,6 +239,15 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     }
   }, [])
 
+  // A reload or closed tab cannot be relied on to finish a save, so the browser asks first
+  const hasUnsavedText = isEditing && editedLyrics !== savedLyrics
+  useEffect(() => {
+    if (!hasUnsavedText) return
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [hasUnsavedText])
+
   // Someone else's edit. Shown at once, unless it would replace text still being typed
   const [remoteLyrics, setRemoteLyrics] = useState<string | null>(null)
   const seenLyricsRef = useRef(song.lyrics || "")
@@ -274,9 +289,10 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const isPanel = mode === "panel"
   const canEdit = !readOnly
 
+  // Only for people who can edit: the editor is by far the largest thing on this screen
   useEffect(() => {
-    preloadSongEditor()
-  }, [])
+    if (canEdit) preloadSongEditor()
+  }, [canEdit])
 
   const { font, transpose, capo, hasModifications } = useLyricsSettings({
     songId: song.id,
@@ -695,7 +711,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     variant="ghost"
                     size="icon"
                     className="h-9 w-9"
-                    onClick={() => setIsReferenceOpen(true)}
+                    onClick={openReference}
                     aria-label={t.songs.lyrics.chordproReference}
                   >
                     <BookOpen className="h-4 w-4" />
@@ -739,7 +755,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                       variant="ghost"
                       size="icon"
                       className="h-9 w-9"
-                      onClick={() => setIsReferenceOpen(true)}
+                      onClick={openReference}
                       aria-label={t.songs.lyrics.chordproReference}
                     >
                       <BookOpen className="h-4 w-4" />
@@ -960,7 +976,9 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
           </div>
         </>
       )}
-      <LazyChordProReference open={isReferenceOpen} onOpenChange={setIsReferenceOpen} />
+      {hasOpenedReference && (
+        <LazyChordProReference open={isReferenceOpen} onOpenChange={setIsReferenceOpen} />
+      )}
       <CifraClubImportDialog
         mode="replace-lyrics"
         hasExistingLyrics={editedLyrics.trim().length > 0}

@@ -1,10 +1,10 @@
-/** Client side of public/sw.js */
+/** Client side of public/offline-sw.js */
 
 /** Stores the current page and the code it needs. Resolves true once it is on the device. */
 export async function saveForOffline(): Promise<boolean> {
   if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return false
   try {
-    await navigator.serviceWorker.register("/sw.js")
+    await navigator.serviceWorker.register("/offline-sw.js")
     const { active } = await navigator.serviceWorker.ready
     if (!active) return false
 

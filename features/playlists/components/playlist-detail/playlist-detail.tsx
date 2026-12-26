@@ -268,6 +268,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const [slideDirection, setSlideDirection] = useState<"next" | "prev" | null>(null)
   const [isAddSongsOpen, setIsAddSongsOpen] = useState(false)
+  const [isLinkCopied, setIsLinkCopied] = useState(false)
   const deleteDialogIds = createOverlayIds(`playlist-detail-delete-${playlist.id}`)
   const calendarPopoverIds = createOverlayIds(`playlist-detail-calendar-${playlist.id}`)
 
@@ -372,6 +373,12 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
       setActiveIndex((i) => (i !== null && i < total - 1 ? i + 1 : i))
     })
   }, [])
+
+  useEffect(() => {
+    if (!isLinkCopied) return
+    const timeout = setTimeout(() => setIsLinkCopied(false), 1500)
+    return () => clearTimeout(timeout)
+  }, [isLinkCopied])
 
   const handleSongReorder = async (sourceIndex: number, destinationIndex: number) => {
     reorderMutation.mutate({
@@ -495,15 +502,17 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                   <Button
                     size="sm"
                     variant="outline"
-                    className="gap-1.5"
+                    // Touch has no hover state: without this a tap shows nothing until the toast
+                    className="gap-1.5 active:scale-95 active:bg-accent"
                     onClick={() => {
+                      setIsLinkCopied(true)
                       navigator.clipboard.writeText(
                         `${window.location.origin}/shared/${playlist.shareCode}`
                       )
                       toast.success(t.playlistDetail.copied, { id: "playlist-link-copied" })
                     }}
                   >
-                    <Copy className="h-3 w-3" />
+                    {isLinkCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                     {t.playlistDetail.copy}
                   </Button>
                   <Button size="sm" variant="outline" asChild>

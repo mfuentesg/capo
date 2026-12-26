@@ -478,21 +478,20 @@ export async function updatePlaylist(
     dbUpdates.allow_guest_editing = updates.allowGuestEditing
   }
 
-  // Avoid broken DB trigger path: on any update, ensure public playlists always have share_code.
-  const { data: currentPlaylist, error: currentPlaylistError } = await supabase
-    .from("playlists")
-    .select("is_public, share_code")
-    .eq("id", playlistId)
-    .single()
+  // Making a playlist public needs a share code (avoids a broken DB trigger path). Other updates
+  // don't: a playlists constraint already guarantees every public playlist has one.
+  if (updates.visibility === "public") {
+    const { data: currentPlaylist, error: currentPlaylistError } = await supabase
+      .from("playlists")
+      .select("share_code")
+      .eq("id", playlistId)
+      .single()
 
-  if (currentPlaylistError) throw currentPlaylistError
+    if (currentPlaylistError) throw currentPlaylistError
 
-  const willBePublic =
-    updates.visibility !== undefined ? updates.visibility === "public" : currentPlaylist.is_public
-  const nextShareCode = dbUpdates.share_code ?? currentPlaylist.share_code
-
-  if (willBePublic && !nextShareCode) {
-    dbUpdates.share_code = generateShareCode()
+    if (!currentPlaylist.share_code) {
+      dbUpdates.share_code = generateShareCode()
+    }
   }
 
   const playlistSelect = `

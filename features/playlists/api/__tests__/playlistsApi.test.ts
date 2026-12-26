@@ -187,18 +187,27 @@ describe("updatePlaylist", () => {
     const updateEq = jest.fn().mockReturnValue({ select: updateSelectFn })
     const updateFn = jest.fn().mockReturnValue({ eq: updateEq })
 
-    const from = jest
-      .fn()
-      .mockReturnValueOnce({ select: prefetchSelect }) // pre-fetch
-      .mockReturnValueOnce({ update: updateFn }) // update + RETURNING
+    const from = jest.fn().mockReturnValue({ select: prefetchSelect, update: updateFn })
 
     return { supabase: { from }, from, prefetchSelect, updateFn, updateSelectFn, updateSingle }
   }
 
-  it("makes exactly 2 DB calls (pre-fetch + update-with-RETURNING, no separate SELECT)", async () => {
+  it.each([{ name: "Updated" }, { allowGuestEditing: true }, { visibility: "private" as const }])(
+    "makes a single DB call for %o",
+    async (updates) => {
+      const { supabase, from, prefetchSelect } = makeUpdateSupabase()
+
+      await updatePlaylist(supabase as never, "playlist-1", updates)
+
+      expect(from).toHaveBeenCalledTimes(1)
+      expect(prefetchSelect).not.toHaveBeenCalled()
+    }
+  )
+
+  it("reads the share code before making a playlist public", async () => {
     const { supabase, from } = makeUpdateSupabase()
 
-    await updatePlaylist(supabase as never, "playlist-1", { name: "Updated" })
+    await updatePlaylist(supabase as never, "playlist-1", { visibility: "public" })
 
     expect(from).toHaveBeenCalledTimes(2)
   })
@@ -267,7 +276,7 @@ describe("updatePlaylist", () => {
         .mockReturnValue({ eq: jest.fn().mockReturnValue({ single: prefetchSingle }) })
     })
 
-    await expect(updatePlaylist({ from } as never, "playlist-1", { name: "x" })).rejects.toThrow(
+    await expect(updatePlaylist({ from } as never, "playlist-1", { visibility: "public" })).rejects.toThrow(
       "not found"
     )
   })

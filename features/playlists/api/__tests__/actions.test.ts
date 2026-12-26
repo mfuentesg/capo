@@ -90,7 +90,7 @@ describe("playlist actions", () => {
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
-  it("updates a playlist with shareCode and revalidates shared route", async () => {
+  it("updates a shared playlist without re-rendering the current page", async () => {
     const updatedPlaylist = {
       id: "11111111-1111-4111-8111-111111111111",
       name: "Updated",
@@ -103,7 +103,7 @@ describe("playlist actions", () => {
 
     await updatePlaylistAction("11111111-1111-4111-8111-111111111111", { name: "Updated" })
 
-    expect(revalidatePath).toHaveBeenCalledWith("/shared/ABC123")
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it("deletes a playlist", async () => {

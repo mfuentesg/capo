@@ -20,7 +20,7 @@ describe("api token actions", () => {
   const update = jest.fn(() => ({ eq: eqFirst }))
   const order = jest.fn()
   const listEq = jest.fn(() => ({ order }))
-  const select = jest.fn(() => ({ eq: listEq }))
+  const select = jest.fn(() => ({ eq: listEq, order }))
   const from = jest.fn(() => ({ insert, update, select }))
 
   beforeEach(() => {
@@ -62,22 +62,24 @@ describe("api token actions", () => {
     expect(inserted).not.toHaveProperty("token")
   })
 
-  it("revokes by id and user_id", async () => {
-    eqSecond.mockResolvedValue({ error: null })
+  // The table grants SELECT on a few columns only: filtering on user_id needs SELECT on it and
+  // Postgres answers "permission denied". Row level security already limits rows to their owner.
+  it("revokes by id, without reading user_id", async () => {
+    eqFirst.mockResolvedValueOnce({ error: null } as never)
     await revokeApiTokenAction("tok-1")
     const payload = (update.mock.calls[0] as unknown[])[0] as { revoked_at: string }
     expect(typeof payload.revoked_at).toBe("string")
     expect(eqFirst).toHaveBeenCalledWith("id", "tok-1")
-    expect(eqSecond).toHaveBeenCalledWith("user_id", "user-1")
+    expect(eqSecond).not.toHaveBeenCalled()
   })
 
-  it("lists without selecting token_hash", async () => {
+  it("lists the granted columns only, without filtering on user_id", async () => {
     const rows = [{ id: "a", name: "n", created_at: "t", last_used_at: null, revoked_at: null }]
     order.mockResolvedValue({ data: rows, error: null })
     const result = await listApiTokensAction()
     expect(select).toHaveBeenCalledWith("id,name,created_at,last_used_at,revoked_at")
     expect(String((select.mock.calls[0] as unknown[])[0])).not.toContain("token_hash")
-    expect(listEq).toHaveBeenCalledWith("user_id", "user-1")
+    expect(listEq).not.toHaveBeenCalled()
     expect(result).toEqual(rows)
   })
 })

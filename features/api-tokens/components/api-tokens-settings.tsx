@@ -51,7 +51,8 @@ export function ApiTokensSettings() {
       setRevealed(token)
       setCopied(false)
       setName("")
-      await refresh()
+      // Not awaited: the token is already saved, the list can catch up on its own.
+      void refresh()
     } catch {
       setError(s.createError)
     } finally {

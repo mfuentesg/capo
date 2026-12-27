@@ -75,6 +75,20 @@ describe("ApiTokensSettings", () => {
     expect(document.body.textContent).not.toContain("capo_secret123")
   })
 
+  it("shows the token and frees the button without waiting for the list", async () => {
+    create.mockResolvedValue({ id: "3", token: "capo_secret123" })
+    renderIt()
+    await screen.findByText("laptop")
+    // The reload never answers: creating must not depend on it.
+    list.mockReturnValue(new Promise(() => {}))
+
+    fireEvent.change(screen.getByLabelText("Token name"), { target: { value: "ci" } })
+    fireEvent.click(screen.getByRole("button", { name: "Create token" }))
+
+    expect(await screen.findByDisplayValue("capo_secret123")).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Create token" })).toBeInTheDocument()
+  })
+
   it("revokes a token", async () => {
     revoke.mockResolvedValue(undefined)
     renderIt()

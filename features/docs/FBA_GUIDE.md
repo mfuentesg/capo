@@ -73,7 +73,6 @@ features/
 ├── auth/                    # Feature: Authentication (Google OAuth)
 ├── chord-audio/             # Feature: Chord audio playback via Tone.js
 ├── chords/                  # Feature: Chord glossary and analyzer
-├── dashboard/               # Feature: Dashboard stats and recent songs
 ├── feedback/                # Feature: In-app feedback and newsletter opt-in
 ├── lyrics-editor/           # Feature: ChordPro editor and live preview
 ├── playlist-draft/          # Feature: Quick add-to-playlist cart

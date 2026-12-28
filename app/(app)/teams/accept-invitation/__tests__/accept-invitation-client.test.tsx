@@ -42,7 +42,7 @@ jest.mock("@/hooks/use-translation", () => ({
         invalidLinkDescription: "This invitation link is invalid or has already been used.",
         signIn: "Sign In",
         goToTeams: "Go to Teams",
-        goToDashboard: "Go to Dashboard",
+        goToSongs: "Go to songs",
         missingToken: "No invitation token provided",
         signInRequiredDescription:
           "You need to be signed in with the email address that matches this invitation."
@@ -320,16 +320,16 @@ describe("AcceptInvitationClient", () => {
     expect(mockRouterPush).toHaveBeenCalledWith("/")
   })
 
-  // ── Go to Dashboard button ─────────────────────────────────────────────────
+  // ── Go to songs button ─────────────────────────────────────────────────
 
-  it("always shows Go to Dashboard button in error states", async () => {
+  it("always shows Go to songs button in error states", async () => {
     const mutateAsync = jest.fn().mockRejectedValue(new Error("Something went wrong"))
     mockUseAcceptTeamInvitation.mockReturnValue(makeAcceptMutation(mutateAsync))
 
     render(<AcceptInvitationClient />)
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Go to Dashboard" })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Go to songs" })).toBeInTheDocument()
     })
   })
 })

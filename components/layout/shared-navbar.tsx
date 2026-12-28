@@ -31,7 +31,7 @@ export function SharedNavbar() {
         {!!user && <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />}
 
         <Link
-          href={user ? "/dashboard" : "/"}
+          href={user ? "/dashboard/songs" : "/"}
           prefetch={user ? false : undefined}
           className="mr-6 flex items-center lg:mr-8"
         >

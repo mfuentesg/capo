@@ -48,7 +48,6 @@ features/
 ├── song-draft/      # Song creation and editing
 ├── settings/        # Theme, language, user preferences
 ├── auth/            # Authentication
-├── dashboard/       # Dashboard UI
 ├── activity/        # Activity tracking
 ├── teams/           # Team management and invitations
 ├── app-context/     # Global app context

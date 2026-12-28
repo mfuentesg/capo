@@ -8,7 +8,7 @@ import {
   useDeclineTeamInvitation,
   usePendingInvitations,
   mapInvitationAcceptError
-} from "@/features/teams"
+} from "@/features/teams/lite"
 import type { PendingInvitation } from "@/features/teams"
 import type { Translations } from "@/lib/i18n/translations"
 import { Button } from "@/components/ui/button"
@@ -19,7 +19,11 @@ import { Badge } from "@/components/ui/badge"
 import { Mail, CheckCircle, Clock, AlertCircle, ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-function getExpiryMeta(expiresAt: string): { label: string; className: string; isExpired: boolean } {
+function getExpiryMeta(expiresAt: string): {
+  label: string
+  className: string
+  isExpired: boolean
+} {
   const now = new Date()
   const expires = new Date(expiresAt)
   const isExpired = expires < now
@@ -116,11 +120,15 @@ export function PendingInvitationsClient({
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
         <div
           className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)" }}
+          style={{
+            background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)"
+          }}
         />
         <div
           className="absolute -bottom-32 -left-32 h-[500px] w-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, oklch(0.793 0.132 56 / 10%) 0%, transparent 70%)" }}
+          style={{
+            background: "radial-gradient(circle, oklch(0.793 0.132 56 / 10%) 0%, transparent 70%)"
+          }}
         />
       </div>
 
@@ -132,7 +140,9 @@ export function PendingInvitationsClient({
               {t.invitations.pendingTitle}
             </h1>
             {invitations.length > 0 && (
-              <span className="text-lg text-muted-foreground tabular-nums">· {invitations.length}</span>
+              <span className="text-lg text-muted-foreground tabular-nums">
+                · {invitations.length}
+              </span>
             )}
           </div>
           <p className="text-muted-foreground mt-2">{t.invitations.pendingDescription}</p>
@@ -142,23 +152,35 @@ export function PendingInvitationsClient({
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="ml-2">
-              {error || (fetchError instanceof Error ? fetchError.message : t.invitations.loadFailed)}
+              {error ||
+                (fetchError instanceof Error ? fetchError.message : t.invitations.loadFailed)}
             </AlertDescription>
           </Alert>
         )}
 
         {invitations.length === 0 ? (
           <div className="rounded-2xl border bg-card shadow-sm relative overflow-hidden">
-            <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center" aria-hidden>
+            <div
+              className="pointer-events-none select-none absolute inset-0 flex items-center justify-center"
+              aria-hidden
+            >
               <Mail style={{ width: "40%", height: "40%" }} className="text-foreground/[0.04]" />
             </div>
             <div className="relative p-8 space-y-4">
-              <div className="h-0.5 w-8 rounded-full" style={{ background: "var(--accent-activity)" }} />
+              <div
+                className="h-0.5 w-8 rounded-full"
+                style={{ background: "var(--accent-activity)" }}
+              />
               <div className="space-y-1">
-                <p className="font-bold text-lg tracking-tight leading-none">{t.invitations.emptyTitle}</p>
+                <p className="font-bold text-lg tracking-tight leading-none">
+                  {t.invitations.emptyTitle}
+                </p>
                 <p className="text-sm text-muted-foreground">{t.invitations.emptyDescription}</p>
               </div>
-              <Button onClick={() => router.push("/dashboard/teams")} className="transition active:scale-[0.98]">
+              <Button
+                onClick={() => router.push("/dashboard/teams")}
+                className="transition active:scale-[0.98]"
+              >
                 {t.invitations.goToTeams}
               </Button>
             </div>
@@ -169,7 +191,10 @@ export function PendingInvitationsClient({
               {invitations.map((invitation) => {
                 const expiry = getExpiryMeta(invitation.expires_at)
                 return (
-                  <div key={invitation.id} className="rounded-2xl border bg-card shadow-sm overflow-hidden">
+                  <div
+                    key={invitation.id}
+                    className="rounded-2xl border bg-card shadow-sm overflow-hidden"
+                  >
                     <div className="p-6 pb-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
@@ -177,7 +202,10 @@ export function PendingInvitationsClient({
                             {invitation.teamName}
                           </h3>
                           <p className="text-sm text-muted-foreground mt-0.5">
-                            {t.invitations.invitationFrom.replace("{name}", invitation.inviterName || "")}
+                            {t.invitations.invitationFrom.replace(
+                              "{name}",
+                              invitation.inviterName || ""
+                            )}
                           </p>
                         </div>
                         <Badge variant="outline" className="capitalize shrink-0 mt-1">
@@ -203,7 +231,9 @@ export function PendingInvitationsClient({
                       {expiry.isExpired ? (
                         <Alert variant="destructive">
                           <AlertCircle className="h-4 w-4" />
-                          <AlertDescription className="ml-2">{t.invitations.expired}</AlertDescription>
+                          <AlertDescription className="ml-2">
+                            {t.invitations.expired}
+                          </AlertDescription>
                         </Alert>
                       ) : (
                         <div className="space-y-2">

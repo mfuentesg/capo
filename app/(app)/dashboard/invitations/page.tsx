@@ -11,7 +11,7 @@ import { cookies } from "next/headers"
 import { defaultLocale, isValidLocale } from "@/lib/i18n/config"
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUserId } from "@/features/auth/server"
-import { rawApi as teamsApi } from "@/features/teams"
+import { api as teamsApi } from "@/features/teams/server"
 
 export default async function PendingInvitationsPage() {
   const supabase = await createClient()
@@ -29,7 +29,7 @@ export default async function PendingInvitationsPage() {
 
   const [t, initialInvitations] = await Promise.all([
     getTranslations(locale),
-    teamsApi.getPendingInvitations(supabase).catch(() => [])
+    teamsApi.getPendingInvitations().catch(() => [])
   ])
 
   return <PendingInvitationsClient t={t} initialInvitations={initialInvitations} />

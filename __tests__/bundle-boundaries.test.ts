@@ -16,7 +16,8 @@ const ROOT = path.resolve(__dirname, "..")
 const EXTENSIONS = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
 
 // Static `import ... from "x"` and `export ... from "x"` (type-only ones are erased).
-const STATIC_IMPORT = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?from\s+)?["']([^"']+)["']/g
+const STATIC_IMPORT =
+  /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?from\s+)?["']([^"']+)["']/g
 
 const HEAVY_PACKAGES = [
   "chordsheetjs",
@@ -73,7 +74,10 @@ function isHeavy(spec: string): boolean {
   return HEAVY_PACKAGES.some((pkg) => (pkg.endsWith("/") ? spec.startsWith(pkg) : spec === pkg))
 }
 
-function findHeavyImports(entry: string): { chain: string[]; pkg: string }[] {
+function findImports(
+  entry: string,
+  isWanted: (spec: string) => boolean = isHeavy
+): { chain: string[]; pkg: string }[] {
   const parent = new Map<string, string | null>([[entry, null]])
   const queue = [entry]
   const hits: { chain: string[]; pkg: string }[] = []
@@ -85,7 +89,7 @@ function findHeavyImports(entry: string): { chain: string[]; pkg: string }[] {
 
     for (const match of source.matchAll(STATIC_IMPORT)) {
       const spec = match[1]
-      if (isHeavy(spec)) {
+      if (isWanted(spec)) {
         const chain = [file]
         for (let p = parent.get(file); p; p = parent.get(p)) chain.unshift(p)
         hits.push({ chain: chain.map((f) => path.relative(ROOT, f)), pkg: spec })
@@ -104,7 +108,25 @@ function findHeavyImports(entry: string): { chain: string[]; pkg: string }[] {
 describe("client bundle boundaries", () => {
   it.each(LAYOUTS)("%s does not statically reach heavy route-specific libraries", (layout) => {
     const allowed = ALLOWED[layout] ?? []
-    const hits = findHeavyImports(path.join(ROOT, layout)).filter((h) => !allowed.includes(h.pkg))
+    const hits = findImports(path.join(ROOT, layout)).filter((h) => !allowed.includes(h.pkg))
+    const report = hits.map((h) => `${h.pkg} via ${h.chain.join(" -> ")}`).join("\n")
+
+    expect(report).toBe("")
+  })
+})
+
+// These pages show lists with no form: the validation and form libraries (~54KB gzip) stay out.
+const FORM_PACKAGES = ["zod", "react-hook-form", "@hookform/resolvers/zod"]
+const WITHOUT_FORMS = [
+  "app/(app)/dashboard/invitations/page.tsx",
+  "app/(app)/dashboard/invitations/pending-invitations-client.tsx",
+  "features/songs/components/songs-client.tsx",
+  "features/playlists/components/playlists-client.tsx"
+]
+
+describe("form libraries", () => {
+  it.each(WITHOUT_FORMS)("%s does not statically reach them", (entry) => {
+    const hits = findImports(path.join(ROOT, entry), (spec) => FORM_PACKAGES.includes(spec))
     const report = hits.map((h) => `${h.pkg} via ${h.chain.join(" -> ")}`).join("\n")
 
     expect(report).toBe("")

@@ -35,7 +35,7 @@ import {
   useEffectiveSongSettings,
   useUpsertUserSongSettings
 } from "@/features/songs/hooks/use-user-song-settings"
-import { useTeams } from "@/features/teams"
+import { useTeams } from "@/features/teams/lite"
 import { useAppContext } from "@/features/app-context"
 import { transposeKey, calculateCapoKey } from "@/lib/music-theory"
 import { useTranslation } from "@/hooks/use-translation"

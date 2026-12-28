@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useTeams } from "@/features/teams"
+import { useTeams } from "@/features/teams/lite"
 import { useTransferSongToTeam } from "../hooks/use-songs"
 import type { Song } from "../types"
 import {

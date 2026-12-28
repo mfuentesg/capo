@@ -22,7 +22,7 @@ import {
   AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 import { useTranslation } from "@/hooks/use-translation"
-import { useTeams } from "@/features/teams"
+import { useTeams } from "@/features/teams/lite"
 import { useDeleteSong } from "@/features/songs"
 import { SongEditDialog } from "../song-edit-dialog"
 import { TransferToTeamDialog } from "../transfer-to-team-dialog"

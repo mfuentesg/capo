@@ -1,1 +1,1 @@
-export { SongEditDialog } from "./song-edit-dialog"
+export { SongEditDialog } from "./lazy-song-edit-dialog"

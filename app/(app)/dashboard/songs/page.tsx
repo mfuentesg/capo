@@ -5,6 +5,7 @@ import { SongsClient, getSongsAllBucketsAction } from "@/features/songs"
 import { getTranslations } from "@/lib/i18n/translations"
 import { defaultLocale, isValidLocale } from "@/lib/i18n/config"
 import { getInitialAppContextData } from "@/features/app-context/server"
+import { api as playlistsApi } from "@/features/playlists/server"
 
 export const metadata: Metadata = {
   title: "Songs",
@@ -36,10 +37,11 @@ export default async function SongsPage() {
   const teamsMeta = teams.map((t) => ({ id: t.id, name: t.name, icon: t.icon ?? null }))
 
   // Fetch songs (with tags) + translations in parallel
-  const [initialSongs, t] = await Promise.all([
+  const [initialSongs, initialFrequencies, t] = await Promise.all([
     getSongsAllBucketsAction(user.id, teamIds, teamsMeta).catch(() => []),
+    playlistsApi.getSongFrequenciesAllBuckets(user.id, teamIds).catch(() => undefined),
     getTranslations(locale)
   ])
 
-  return <SongsClient initialSongs={initialSongs} t={t} />
+  return <SongsClient initialSongs={initialSongs} initialFrequencies={initialFrequencies} t={t} />
 }

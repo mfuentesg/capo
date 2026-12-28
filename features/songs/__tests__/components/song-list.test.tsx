@@ -65,3 +65,14 @@ it("renders a frequency badge for a song with recorded plays", () => {
 
   expect(getByText((content) => content.startsWith("3×"))).toBeInTheDocument()
 })
+
+it("shows the server's frequencies while the query has no data, so rows never grow later", () => {
+  mockUseSongFrequencies.mockReturnValue({ data: undefined })
+  const initialFrequencies = new Map([
+    ["song-1", { count: 2, lastPlayedDate: new Date().toISOString() }]
+  ])
+
+  const { getByText } = render(<SongList {...baseProps} initialFrequencies={initialFrequencies} />)
+
+  expect(getByText((content) => content.startsWith("2×"))).toBeInTheDocument()
+})

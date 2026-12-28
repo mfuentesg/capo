@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { SongList, TagBadge, CifraClubImportDialog } from "@/features/songs"
+import type { SongFrequency } from "@/features/playlists/lite"
 import { useSongs, useCreateSong } from "../hooks/use-songs"
 import { useTags } from "../hooks/use-tags"
 import { useUser } from "@/features/auth"
@@ -36,6 +37,7 @@ import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 
 interface SongsClientProps {
   initialSongs?: Song[]
+  initialFrequencies?: Map<string, SongFrequency>
   t: Translations
 }
 
@@ -126,7 +128,7 @@ const SongDraftFormLazy = dynamic(
   { ssr: false, loading: () => <SongDraftFormSkeleton /> }
 )
 
-export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
+export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsClientProps) {
   const { data: user } = useUser()
   const { context } = useAppContext()
 
@@ -524,6 +526,7 @@ export function SongsClient({ initialSongs = [], t }: SongsClientProps) {
           filterTags={filterTags}
           isCreatingNewSong={isCreatingNewSong}
           isLoading={isLoading && songs.length === 0}
+          initialFrequencies={initialFrequencies}
           onSelectSong={handleSelectSong}
         />
       </div>

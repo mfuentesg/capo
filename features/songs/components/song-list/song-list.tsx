@@ -11,7 +11,11 @@ import { usePlaylistDraft } from "@/features/playlist-draft"
 import { useTranslation } from "@/hooks/use-translation"
 import { useAppContext, useViewFilter } from "@/features/app-context"
 import { getBucketColor } from "@/features/songs/utils"
-import { useSongFrequencies, getFrequencyBadgeInfo } from "@/features/playlists/lite"
+import {
+  useSongFrequencies,
+  getFrequencyBadgeInfo,
+  type SongFrequency
+} from "@/features/playlists/lite"
 
 export function SongSkeleton() {
   return (
@@ -40,14 +44,19 @@ export const SongList = memo(function SongList({
   filterTags = [],
   isCreatingNewSong = false,
   isLoading = false,
+  initialFrequencies,
   onSelectSong
-}: SongListProps & { isLoading?: boolean }) {
+}: SongListProps & {
+  isLoading?: boolean
+  initialFrequencies?: Map<string, SongFrequency>
+}) {
   const { toggleSongInDraft, isSongInDraft } = usePlaylistDraft()
   const { t } = useTranslation()
   const { teams } = useAppContext()
   const { viewFilter } = useViewFilter()
   const showBucketColors = viewFilter.type === "all"
-  const { data: frequencies = new Map() } = useSongFrequencies()
+  // The server's copy draws the badge with the first paint, so rows do not grow afterwards
+  const { data: frequencies = initialFrequencies ?? new Map() } = useSongFrequencies()
 
   const filteredSongs = useMemo(() => {
     return songs.filter((song) => {
@@ -83,7 +92,9 @@ export const SongList = memo(function SongList({
         } else {
           // "bucket"
           groupKey =
-            song.ownership?.type === "team" ? song.ownership.teamName : t.nav?.personal ?? "Personal"
+            song.ownership?.type === "team"
+              ? song.ownership.teamName
+              : (t.nav?.personal ?? "Personal")
         }
         if (!groups[groupKey]) {
           groups[groupKey] = []

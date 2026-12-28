@@ -132,7 +132,12 @@
       "deleteAria": "Delete token {name}",
       "deleteTitle": "Delete \"{name}\"?",
       "deleteBody": "It is removed from this list permanently.",
-      "deleteError": "Could not delete the token."
+      "deleteError": "Could not delete the token.",
+      "scopeLabel": "Songs this token can read",
+      "scopeMine": "My songs",
+      "scopeAll": "all your songs and teams",
+      "scopeGone": "a team you left",
+      "reads": "Reads: {scope}"
     }
   },
   "songs": {

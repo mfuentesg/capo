@@ -9,6 +9,14 @@ export interface ApiTokenRow {
   created_at: string
   last_used_at: string | null
   revoked_at: string | null
+  include_personal: boolean
+  /** null: every team (tokens created before scopes existed). */
+  team_ids: string[] | null
+}
+
+export interface TokenScope {
+  includePersonal: boolean
+  teamIds: string[]
 }
 
 export interface IssuedToken {
@@ -17,7 +25,7 @@ export interface IssuedToken {
 }
 
 // token_hash is not readable and neither is user_id: never select or filter on them.
-const COLUMNS = "id,name,created_at,last_used_at,revoked_at"
+const COLUMNS = "id,name,created_at,last_used_at,revoked_at,include_personal,team_ids"
 
 export async function listApiTokens(): Promise<ApiTokenRow[]> {
   const { data, error } = await createClient()
@@ -28,9 +36,10 @@ export async function listApiTokens(): Promise<ApiTokenRow[]> {
   return data ?? []
 }
 
-export async function createApiToken(name: string): Promise<IssuedToken> {
+export async function createApiToken(name: string, scope: TokenScope): Promise<IssuedToken> {
   const trimmed = name.trim()
   if (!trimmed) throw new Error("Name is required")
+  if (!scope.includePersonal && scope.teamIds.length === 0) throw new Error("Scope is required")
   const supabase = createClient()
   const {
     data: { session }
@@ -39,7 +48,13 @@ export async function createApiToken(name: string): Promise<IssuedToken> {
   const { token, hash } = await generateToken()
   const { data, error } = await supabase
     .from("api_tokens")
-    .insert({ user_id: session.user.id, name: trimmed.slice(0, 80), token_hash: hash })
+    .insert({
+      user_id: session.user.id,
+      name: trimmed.slice(0, 80),
+      token_hash: hash,
+      include_personal: scope.includePersonal,
+      team_ids: scope.teamIds
+    })
     .select(COLUMNS)
     .single()
   if (error) throw error

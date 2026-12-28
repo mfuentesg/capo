@@ -84,6 +84,8 @@ export type Database = {
       }
       api_tokens: {
         Row: {
+          include_personal: boolean
+          team_ids: string[] | null
           created_at: string
           id: string
           last_used_at: string | null
@@ -93,6 +95,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          include_personal?: boolean
+          team_ids?: string[] | null
           created_at?: string
           id?: string
           last_used_at?: string | null
@@ -102,6 +106,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          include_personal?: boolean
+          team_ids?: string[] | null
           created_at?: string
           id?: string
           last_used_at?: string | null
@@ -767,9 +773,11 @@ export type Database = {
         Returns: {
           created_at: string
           id: string
+          include_personal: boolean
           last_used_at: string
           name: string
           revoked_at: string
+          team_ids: string[]
         }[]
       }
       set_song_tags: {

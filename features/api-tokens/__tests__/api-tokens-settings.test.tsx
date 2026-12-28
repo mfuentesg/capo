@@ -9,12 +9,28 @@ import {
   revokeApiToken
 } from "../api/tokens"
 
+// jsdom has no ResizeObserver; the Radix switch measures itself with it.
+global.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 jest.mock("../api/tokens", () => ({
   createApiToken: jest.fn(),
   deleteApiToken: jest.fn(),
   listApiTokens: jest.fn(),
   regenerateApiToken: jest.fn(),
   revokeApiToken: jest.fn()
+}))
+
+jest.mock("@/features/teams/lite", () => ({
+  useTeams: () => ({
+    data: [
+      { id: "t1", name: "Choir" },
+      { id: "t2", name: "Band" }
+    ]
+  })
 }))
 
 const list = listApiTokens as jest.Mock
@@ -28,14 +44,18 @@ const active = {
   name: "laptop",
   created_at: "2026-01-02T00:00:00Z",
   last_used_at: null,
-  revoked_at: null
+  revoked_at: null,
+  include_personal: true,
+  team_ids: null
 }
 const dead = {
   id: "2",
   name: "old phone",
   created_at: "2026-01-01T00:00:00Z",
   last_used_at: "2026-01-03T00:00:00Z",
-  revoked_at: "2026-01-04T00:00:00Z"
+  revoked_at: "2026-01-04T00:00:00Z",
+  include_personal: false,
+  team_ids: ["t1", "gone"]
 }
 const never = () => new Promise(() => {})
 
@@ -141,5 +161,34 @@ describe("ApiTokensSettings", () => {
     press("Revoke token ci")
     confirm("Revoke")
     await waitFor(() => expect(screen.queryByDisplayValue("capo_secret123")).toBeNull())
+  })
+
+  it("shares only my songs unless teams are chosen", async () => {
+    create.mockResolvedValue({ token: "capo_a", row: { ...active, id: "3", name: "ci" } })
+    await renderIt()
+    expect(screen.getByRole("switch", { name: "My songs" })).toBeChecked()
+    expect(screen.getByRole("switch", { name: "Choir" })).not.toBeChecked()
+    createNamed("ci")
+    await screen.findByDisplayValue("capo_a")
+    expect(create).toHaveBeenCalledWith("ci", { includePersonal: true, teamIds: [] })
+  })
+
+  it("creates a token for several teams, and needs at least one choice", async () => {
+    create.mockResolvedValue({ token: "capo_b", row: { ...active, id: "3", name: "ci" } })
+    await renderIt()
+    fireEvent.change(screen.getByLabelText("Token name"), { target: { value: "ci" } })
+    fireEvent.click(screen.getByRole("switch", { name: "My songs" }))
+    expect(screen.getByRole("button", { name: "Create token" })).toBeDisabled()
+    fireEvent.click(screen.getByRole("switch", { name: "Choir" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Band" }))
+    press("Create token")
+    await screen.findByDisplayValue("capo_b")
+    expect(create).toHaveBeenCalledWith("ci", { includePersonal: false, teamIds: ["t1", "t2"] })
+  })
+
+  it("shows what each token can read", async () => {
+    await renderIt()
+    expect(screen.getByText("Reads: all your songs and teams")).toBeInTheDocument()
+    expect(screen.getByText("Reads: Choir, a team you left")).toBeInTheDocument()
   })
 })

@@ -15,7 +15,9 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { useLocale } from "@/features/settings"
+import { useTeams } from "@/features/teams/lite"
 import {
   createApiToken,
   deleteApiToken,
@@ -40,6 +42,11 @@ export function ApiTokensSettings() {
   const [asking, setAsking] = useState<{ action: Action; token: ApiTokenRow } | null>(null)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
+  const { data: teams = [] } = useTeams()
+  // Scope of the next token. Nothing but the user's own songs unless they add teams.
+  const [includePersonal, setIncludePersonal] = useState(true)
+  const [teamIds, setTeamIds] = useState<string[]>([])
+  const nothingShared = !includePersonal && teamIds.length === 0
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Plaintext token: transient state, shown once, never persisted or logged.
@@ -74,11 +81,11 @@ export function ApiTokensSettings() {
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim() || creating) return
+    if (!name.trim() || creating || nothingShared) return
     setCreating(true)
     setError(null)
     try {
-      const { token, row } = await createApiToken(name)
+      const { token, row } = await createApiToken(name, { includePersonal, teamIds })
       setTokens((list) => [row, ...(list ?? [])])
       reveal(row.id, token)
       setName("")
@@ -121,6 +128,31 @@ export function ApiTokensSettings() {
       setError(s.deleteError)
     }
   }
+
+  const toggleTeam = (id: string, on: boolean) =>
+    setTeamIds((ids) => (on ? [...ids, id] : ids.filter((other) => other !== id)))
+
+  function scopeOf(token: ApiTokenRow) {
+    if (token.team_ids === null) return s.scopeAll
+    const names = token.team_ids.map(
+      (id) => teams.find((team) => team.id === id)?.name ?? s.scopeGone
+    )
+    return (token.include_personal ? [s.scopeMine, ...names] : names).join(", ")
+  }
+
+  const scopeSwitch = (
+    id: string,
+    label: string,
+    checked: boolean,
+    onChange: (on: boolean) => void
+  ) => (
+    <div key={id} className="flex items-center justify-between gap-3">
+      <Label htmlFor={id} className="font-normal">
+        {label}
+      </Label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
+  )
 
   async function handleConfirm() {
     if (!asking) return
@@ -177,20 +209,34 @@ export function ApiTokensSettings() {
         <p className="text-sm text-muted-foreground mt-0.5">{s.description}</p>
       </div>
 
-      <form onSubmit={handleCreate} className="flex items-end gap-2 max-w-md">
-        <div className="flex-1 space-y-1.5">
-          <Label htmlFor="api-token-name">{s.nameLabel}</Label>
-          <Input
-            id="api-token-name"
-            value={name}
-            maxLength={80}
-            placeholder={s.namePlaceholder}
-            onChange={(e) => setName(e.target.value)}
-          />
+      <form onSubmit={handleCreate} className="space-y-4 max-w-md">
+        <div className="flex items-end gap-2">
+          <div className="flex-1 space-y-1.5">
+            <Label htmlFor="api-token-name">{s.nameLabel}</Label>
+            <Input
+              id="api-token-name"
+              value={name}
+              maxLength={80}
+              placeholder={s.namePlaceholder}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <Button
+            type="submit"
+            disabled={creating || tokens === null || !name.trim() || nothingShared}
+          >
+            {creating ? s.creating : s.create}
+          </Button>
         </div>
-        <Button type="submit" disabled={creating || tokens === null || !name.trim()}>
-          {creating ? s.creating : s.create}
-        </Button>
+        <fieldset className="space-y-3">
+          <legend className="mb-3 text-sm font-medium">{s.scopeLabel}</legend>
+          {scopeSwitch("api-scope-mine", s.scopeMine, includePersonal, setIncludePersonal)}
+          {teams.map((team) =>
+            scopeSwitch(`api-scope-${team.id}`, team.name, teamIds.includes(team.id), (on) =>
+              toggleTeam(team.id, on)
+            )
+          )}
+        </fieldset>
       </form>
 
       {error && (
@@ -242,6 +288,9 @@ export function ApiTokensSettings() {
                   {tok.last_used_at
                     ? s.lastUsed.replace("{date}", formatDate(tok.last_used_at, locale))
                     : s.neverUsed}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {s.reads.replace("{scope}", scopeOf(tok))}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">

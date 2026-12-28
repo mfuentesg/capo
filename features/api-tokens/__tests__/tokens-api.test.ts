@@ -11,7 +11,7 @@ import { hashToken } from "../lib/token"
 
 jest.mock("@/lib/supabase/client", () => ({ createClient: jest.fn() }))
 
-const COLUMNS = "id,name,created_at,last_used_at,revoked_at"
+const COLUMNS = "id,name,created_at,last_used_at,revoked_at,include_personal,team_ids"
 const row = { id: "a", name: "n", created_at: "t", last_used_at: null, revoked_at: null }
 
 // Records every builder call; awaiting the chain yields `result`.
@@ -53,19 +53,32 @@ describe("api token data access", () => {
   it("inserts only the hash and returns the new row with the plaintext token", async () => {
     const q = chain({ data: row, error: null })
     from.mockReturnValue(q.builder)
-    const result = await createApiToken("  laptop  ")
+    const result = await createApiToken("  laptop  ", { includePersonal: false, teamIds: ["t1"] })
     const inserted = q.calls[0][1] as Record<string, string>
-    expect(Object.keys(inserted).sort()).toEqual(["name", "token_hash", "user_id"])
-    expect(inserted).toMatchObject({ name: "laptop", user_id: "user-1" })
+    expect(Object.keys(inserted).sort()).toEqual([
+      "include_personal",
+      "name",
+      "team_ids",
+      "token_hash",
+      "user_id"
+    ])
+    expect(inserted).toMatchObject({
+      name: "laptop",
+      user_id: "user-1",
+      include_personal: false,
+      team_ids: ["t1"]
+    })
     expect(inserted.token_hash).toBe(hashToken(result.token))
     expect(q.calls[1]).toEqual(["select", COLUMNS])
     expect(result.row).toEqual(row)
   })
 
   it("rejects an empty name or a missing session without inserting", async () => {
-    await expect(createApiToken("  ")).rejects.toThrow()
+    const scope = { includePersonal: true, teamIds: [] }
+    await expect(createApiToken("  ", scope)).rejects.toThrow()
+    await expect(createApiToken("x", { includePersonal: false, teamIds: [] })).rejects.toThrow()
     getSession.mockResolvedValue({ data: { session: null } })
-    await expect(createApiToken("x")).rejects.toThrow("Not authenticated")
+    await expect(createApiToken("x", scope)).rejects.toThrow("Not authenticated")
     expect(from).not.toHaveBeenCalled()
   })
 

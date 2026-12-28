@@ -1,0 +1,29 @@
+name: Warm up Production
+
+# A new deployment starts with cold functions: the first visit took about 3s instead of 1s.
+# Vercel reports each deployment to GitHub; once production is live, make that first visit here.
+on:
+  deployment_status:
+
+jobs:
+  warm:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+
+    steps:
+      - name: Visit the public routes
+        env:
+          SITE: https://capo.mfuentesg.dev
+        run: |
+          visit() {
+            curl --silent --show-error --output /dev/null --max-time 60 \
+              --write-out "$1 %{http_code} %{time_total}s\n" "${@:2}" "$SITE$1" || true
+          }
+          visit /login
+          visit /
+          # Rendered on the server in the same route group as the dashboard. The code does not exist.
+          visit /shared/WARMUP00
+          # The made-up token is rejected, after reaching the database.
+          visit /api/v1/songs --header "Authorization: Bearer capo_warmup"

@@ -127,7 +127,7 @@ Feature barrels (`features/[name]/index.ts`) re-export every component, so impor
 - `__tests__/bundle-boundaries.test.ts` fails if a layout (or the single-song page) statically reaches those libraries, and prints the import chain. Keep it green; when it fails, add a `lite`/`server` entry instead of weakening it.
 - Measure after a build with `pnpm build && pnpm bundle:sizes [budgetKB]` (gzip first-load JS per route). Current reference: `/login` ~215 KB, `/shared/[code]` ~235 KB, dashboard pages 225-300 KB, playlists ~340 KB.
 
-Server round trips are the other cost: Supabase and Vercel are both in us-east-1, so users far from it pay the network distance once per request. The primary nav uses full `prefetch` for that reason, and optimistic mutations confirm immediately (`toast.success` in `onMutate`, replaced in place by the error on failure).
+Server round trips are the other cost: Supabase (sa-east-1) and Vercel functions (gru1, `vercel.json`) sit in São Paulo, close to the users, and must move together. Users far from it pay the network distance once per request. The primary nav uses full `prefetch` for that reason, and optimistic mutations confirm immediately (`toast.success` in `onMutate`, replaced in place by the error on failure).
 
 ## Code Style
 

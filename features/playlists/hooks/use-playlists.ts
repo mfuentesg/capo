@@ -2,8 +2,6 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import {
-  getPlaylistsAction,
-  getPlaylistsAllBucketsAction,
   getPlaylistWithSongsAction,
   createPlaylistAction,
   updatePlaylistAction,
@@ -13,6 +11,8 @@ import {
   addSongsToPlaylistAction,
   reorderPlaylistSongsAction
 } from "../api/actions"
+import { getPlaylists, getPlaylistsAllBuckets } from "../api/playlistsApi"
+import { createClient } from "@/lib/supabase/client"
 import { playlistsKeys } from "./query-keys"
 import { createCoalescer } from "@/lib/coalesce"
 import type { Playlist } from "../types"
@@ -135,7 +135,8 @@ function useAllPlaylists(initialData?: Playlist[]) {
     queryFn: async () => {
       if (!user?.id) return []
       const teamIds = teams.map((t) => t.id)
-      return getPlaylistsAllBucketsAction(user.id, teamIds)
+      // Read straight from the browser: server actions run one at a time.
+      return getPlaylistsAllBuckets(createClient(), user.id, teamIds)
     },
     enabled: !!context && !!user?.id,
     staleTime: 30 * 1000,
@@ -169,7 +170,7 @@ export function usePlaylists(initialData?: Playlist[]) {
     queryKey: filteredContext ? playlistsKeys.list(filteredContext) : playlistsKeys.lists(),
     queryFn: async () => {
       if (!filteredContext) return []
-      return getPlaylistsAction(filteredContext)
+      return getPlaylists(createClient(), filteredContext)
     },
     enabled: viewFilter.type !== "all" && !!filteredContext,
     staleTime: 30 * 1000,

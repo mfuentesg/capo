@@ -2,13 +2,15 @@ import React from "react"
 import { renderHook, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useSongFrequencies } from "@/features/playlists/hooks/use-song-frequencies"
-import { getSongFrequenciesAllBucketsAction } from "@/features/playlists/api/actions"
+import { getSongFrequenciesAllBuckets } from "@/features/playlists/api/playlistsApi"
 import { useAppContext } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 
-jest.mock("@/features/playlists/api/actions", () => ({
-  getSongFrequenciesAllBucketsAction: jest.fn()
+jest.mock("@/features/playlists/api/playlistsApi", () => ({
+  getSongFrequenciesAllBuckets: jest.fn()
 }))
+
+jest.mock("@/lib/supabase/client", () => ({ createClient: () => "browser-client" }))
 
 jest.mock("@/features/app-context", () => ({
   useAppContext: jest.fn()
@@ -20,7 +22,7 @@ jest.mock("@/features/auth", () => ({
 
 const mockUseAppContext = useAppContext as jest.Mock
 const mockUseUser = useUser as jest.Mock
-const mockAction = getSongFrequenciesAllBucketsAction as jest.Mock
+const mockRead = getSongFrequenciesAllBuckets as jest.Mock
 
 describe("useSongFrequencies", () => {
   let queryClient: QueryClient
@@ -44,13 +46,13 @@ describe("useSongFrequencies", () => {
 
   it("fetches song frequencies across the user's personal and team buckets", async () => {
     const frequencies = new Map([["song-1", { count: 3, lastPlayedDate: "2026-01-15" }]])
-    mockAction.mockResolvedValue(frequencies)
+    mockRead.mockResolvedValue(frequencies)
 
     const { result } = renderHook(() => useSongFrequencies(), { wrapper })
 
     await waitFor(() => expect(result.current.data).toEqual(frequencies))
     // Team ids are sorted so the cache key does not depend on team order
-    expect(mockAction).toHaveBeenCalledWith("user-1", ["team-a", "team-b"])
+    expect(mockRead).toHaveBeenCalledWith("browser-client", "user-1", ["team-a", "team-b"])
   })
 
   it("does not fetch until the user is known", () => {
@@ -58,6 +60,6 @@ describe("useSongFrequencies", () => {
 
     renderHook(() => useSongFrequencies(), { wrapper })
 
-    expect(mockAction).not.toHaveBeenCalled()
+    expect(mockRead).not.toHaveBeenCalled()
   })
 })

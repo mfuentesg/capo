@@ -6,11 +6,12 @@ import { useAppContext } from "@/features/app-context"
 import { songsKeys } from "./query-keys"
 import type { SongTag } from "../types"
 import {
-  getTagsForUserAction,
   createTagAction,
   deleteTagAction,
   setSongTagsAction
 } from "../api/actions"
+import { getTagsForUser } from "../api/tags-api"
+import { createClient } from "@/lib/supabase/client"
 
 /**
  * Fetch all tags accessible to the current user (personal + all team tags).
@@ -24,7 +25,8 @@ export function useTags() {
     queryKey: user?.id ? songsKeys.tagsList(user.id, teamIds) : songsKeys.tags(),
     queryFn: async () => {
       if (!user?.id) return []
-      return getTagsForUserAction(user.id, teamIds)
+      // Read straight from the browser: server actions run one at a time.
+      return getTagsForUser(createClient(), user.id, teamIds)
     },
     enabled: !!user?.id,
     staleTime: 60 * 1000

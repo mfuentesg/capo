@@ -1,7 +1,8 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { getSongFrequenciesAllBucketsAction } from "../api/actions"
+import { getSongFrequenciesAllBuckets } from "../api/playlistsApi"
+import { createClient } from "@/lib/supabase/client"
 import { playlistsKeys } from "./query-keys"
 import { useAppContext } from "@/features/app-context"
 import { useUser } from "@/features/auth"
@@ -21,7 +22,8 @@ export function useSongFrequencies() {
 
   return useQuery({
     queryKey: user?.id ? playlistsKeys.frequencyAll(user.id, teamIds) : playlistsKeys.frequencies(),
-    queryFn: () => getSongFrequenciesAllBucketsAction(user!.id, teamIds),
+    // Read straight from the browser: server actions run one at a time.
+    queryFn: () => getSongFrequenciesAllBuckets(createClient(), user!.id, teamIds),
     enabled: !!user?.id
   })
 }

@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { env } from "@/lib/env"
 import type { Database } from "@/lib/supabase/database.types"
-import { decodeCursor, encodeCursor, parseBearer } from "@/features/api-tokens"
+import { decodeCursor, encodeCursor, parseBearer, stripChords } from "@/features/api-tokens"
 
 const DEFAULT_LIMIT = 200
 const MAX_LIMIT = 500
@@ -22,6 +22,9 @@ export async function GET(request: Request) {
     if (!Number.isInteger(limit) || limit < 1) return badRequest("invalid_limit")
     limit = Math.min(limit, MAX_LIMIT)
   }
+
+  const chords = url.searchParams.get("chords")
+  if (chords !== null && chords !== "true" && chords !== "false") return badRequest("invalid_chords")
 
   const since = url.searchParams.get("updated_since")
   if (since !== null && Number.isNaN(Date.parse(since))) return badRequest("invalid_updated_since")
@@ -64,7 +67,13 @@ export async function GET(request: Request) {
   const songs = rows
     .filter((r) => r.valid)
     // Listed one by one: a token exposes the song list and lyrics, nothing else.
-    .map(({ id, title, artist, lyrics, updated_at }) => ({ id, title, artist, lyrics, updated_at }))
+    .map(({ id, title, artist, lyrics, updated_at }) => ({
+      id,
+      title,
+      artist,
+      lyrics: chords === "false" && lyrics !== null ? stripChords(lyrics) : lyrics,
+      updated_at
+    }))
   const last = songs[songs.length - 1]
   const nextCursor =
     songs.length === limit && last

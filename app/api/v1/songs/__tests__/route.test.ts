@@ -74,6 +74,17 @@ describe("GET /api/v1/songs", () => {
     )
   })
 
+  it("strips chords from lyrics only when asked with chords=false", async () => {
+    rpc.mockResolvedValue({ data: [row(1), { ...row(2), lyrics: null }], error: null })
+    type Lyrics = { songs: { lyrics: string | null }[] }
+    const lyricsFor = async (qs: string) =>
+      ((await (await GET(req(qs))).json()) as Lyrics).songs.map((s) => s.lyrics)
+    expect(await lyricsFor("")).toEqual(["[G]la", null])
+    expect(await lyricsFor("?chords=true")).toEqual(["[G]la", null])
+    expect(await lyricsFor("?chords=false")).toEqual(["la", null])
+    expect((await GET(req("?chords=no"))).status).toBe(400)
+  })
+
   it("returns a cursor when the page is full and passes it back", async () => {
     rpc.mockResolvedValue({ data: [row(1), row(2)], error: null })
     const first = (await (await GET(req("?limit=2"))).json()) as Body

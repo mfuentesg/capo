@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database, Tables, TablesInsert, TablesUpdate } from "@/lib/supabase/database.types"
 import type { PendingInvitation } from "../types"
+import { getAuthUserId } from "@/features/auth/server"
 
 export type TeamWithMemberCount = Tables<"teams"> & {
   member_count: number
@@ -15,20 +16,13 @@ export type TeamWithMemberCount = Tables<"teams"> & {
 }
 
 export async function getTeams(supabase: SupabaseClient<Database>): Promise<TeamWithMemberCount[]> {
-  const {
-    data: { user },
-    error: userError
-  } = await supabase.auth.getUser()
+  // Verified from the token, without an Auth server round trip; RLS still checks the query.
+  const userId = await getAuthUserId(supabase)
 
-  if (userError) {
-    throw userError
-  }
+  // Throw rather than return [], which the UI would cache as a legitimate empty list
+  if (!userId) throw new Error("Not authenticated")
 
-  if (!user) {
-    return []
-  }
-
-  return getTeamsWithClient(supabase, user.id)
+  return getTeamsWithClient(supabase, userId)
 }
 
 export async function getTeamsWithClient(

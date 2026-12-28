@@ -1,4 +1,5 @@
 import {
+  getTeams,
   getTeamsWithClient,
   getTeamInvitations,
   getPendingInvitations,
@@ -33,6 +34,28 @@ function makeSupabase(result: { data: unknown; error: unknown }) {
   const from = jest.fn().mockReturnValue({ select })
   return { supabase: { from }, from, select, eq, order }
 }
+
+describe("getTeams", () => {
+  it("takes the user id from the verified token, without asking the Auth server", async () => {
+    const { supabase, eq } = makeSupabase({ data: [], error: null })
+    const getUser = jest.fn()
+    const getClaims = jest.fn().mockResolvedValue({ data: { claims: { sub: "user-1" } } })
+
+    await getTeams({ ...supabase, auth: { getUser, getClaims } } as never)
+
+    expect(getUser).not.toHaveBeenCalled()
+    expect(eq).toHaveBeenCalledWith("user_id", "user-1")
+  })
+
+  // An empty list would be cached by the UI as "you have no teams"
+  it("throws without a session instead of returning an empty list", async () => {
+    const { supabase, from } = makeSupabase({ data: [], error: null })
+    const getClaims = jest.fn().mockResolvedValue({ data: null, error: null })
+
+    await expect(getTeams({ ...supabase, auth: { getClaims } } as never)).rejects.toThrow()
+    expect(from).not.toHaveBeenCalled()
+  })
+})
 
 describe("getTeamsWithClient", () => {
   afterEach(() => jest.clearAllMocks())

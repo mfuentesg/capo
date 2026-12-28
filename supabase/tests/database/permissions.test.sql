@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(24);
+SELECT plan(31);
 
 -- Fixtures: ana owns a team with a viewer (vic) and a member (mel); oz is an outsider
 INSERT INTO auth.users (id, email) VALUES
@@ -77,6 +77,44 @@ SELECT throws_ok(
   '42501', NULL, 'viewers cannot create team tags');
 SELECT is(get_shared_playlist('CODE1') -> 'playlist_songs' -> 0 -> 'song' ->> 'notes', 'private note',
   'team members see notes');
+RESET ROLE;
+
+-- Only what a signed-out visitor needs can be called without a session
+SELECT is(
+  (SELECT string_agg(p.proname, ',' ORDER BY p.proname::text COLLATE "C") FROM pg_proc p
+    WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+      AND has_function_privilege('anon', p.oid, 'execute')),
+  'export_songs_for_token,get_shared_playlist,reorder_playlist_songs',
+  'anon can call only the public entry points');
+SELECT is(
+  (SELECT count(*) FROM pg_proc p
+    WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+      AND p.prorettype = 'trigger'::regtype
+      AND has_function_privilege('authenticated', p.oid, 'execute')),
+  0::bigint, 'trigger functions are not callable by users');
+
+UPDATE teams SET is_public = true WHERE id = '00000000-0000-0000-0000-000000000100';
+UPDATE playlists SET allow_guest_editing = true WHERE id = '00000000-0000-0000-0000-000000000301';
+INSERT INTO api_tokens (user_id, name, token_hash) VALUES
+  ('00000000-0000-0000-0000-00000000000a', 'test',
+   encode(sha256(convert_to('capo_test_token', 'UTF8')), 'hex'));
+
+SELECT pg_temp.act_as(NULL);
+SET LOCAL ROLE anon;
+SELECT throws_ok(
+  $$SELECT is_team_member('00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-00000000000c')$$,
+  '42501', NULL, 'anon cannot probe who is in a team');
+SELECT is((SELECT count(*) FROM teams), 1::bigint, 'public teams are still readable');
+SELECT lives_ok(
+  $$SELECT count(*) FROM team_members, team_invitations, song_tags, song_tag_assignments,
+    playlist_songs, activity_log$$,
+  'signed-out reads return nothing instead of failing');
+SELECT ok((SELECT count(*) > 0 FROM export_songs_for_token('capo_test_token', NULL, NULL, NULL, 10)
+  WHERE valid AND id IS NOT NULL), 'an API token still exports songs');
+SELECT lives_ok(
+  $$SELECT reorder_playlist_songs('00000000-0000-0000-0000-000000000301',
+    ARRAY['00000000-0000-0000-0000-000000000201']::uuid[])$$,
+  'guests can still reorder a list that allows it');
 RESET ROLE;
 
 -- Search

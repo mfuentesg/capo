@@ -48,6 +48,14 @@ jest.mock("@hello-pangea/dnd", () => ({
     <>{children({ innerRef: jest.fn(), draggableProps: {}, dragHandleProps: {} }, { isDragging: false })}</>
 }))
 
+jest.mock("@/lib/offline", () => ({
+  saveForOffline: jest.fn().mockResolvedValue(true)
+}))
+jest.mock("@/features/lyrics-editor", () => ({
+  LyricsView: () => null,
+  preloadLyricsView: jest.fn().mockResolvedValue(undefined)
+}))
+
 function renderWithProviders(ui: ReactNode) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const mockRouter: AppRouterInstance = {
@@ -100,6 +108,14 @@ describe("PlaylistShareView", () => {
       "Second Song Artist B",
       "First Song Artist A"
     ])
+  })
+
+  // A line of its own appeared late, pushed the actions down and became the largest paint
+  it("says it works offline with a badge next to the others, adding no line", async () => {
+    renderWithProviders(<PlaylistShareView playlist={viewOnlyPlaylist} />)
+
+    const notice = await screen.findByText("Available offline")
+    expect(notice.parentElement).toBe(screen.getByText("Shared playlist").parentElement)
   })
 
   it("renders share button when shareCode is present", () => {

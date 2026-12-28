@@ -311,11 +311,17 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                 {t.playlistShare.guestEditing}
               </Badge>
             )}
+            {/* In this row, so it arrives late without moving anything below */}
+            {isSavedOffline && (
+              <Badge
+                variant="outline"
+                className="px-2.5 py-1 text-xs font-normal text-muted-foreground"
+                title={t.playlistShare.savedOffline}
+              >
+                {t.playlistShare.availableOffline}
+              </Badge>
+            )}
           </div>
-
-          {isSavedOffline && (
-            <p className="text-xs text-muted-foreground mb-3">{t.playlistShare.savedOffline}</p>
-          )}
 
           {/* Bottom row: date on left, actions on right */}
           <div className="flex items-center justify-between gap-3">

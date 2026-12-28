@@ -1,17 +1,31 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
 import { useLocale } from "@/features/settings"
 import {
-  createApiTokenAction,
-  listApiTokensAction,
-  revokeApiTokenAction,
+  createApiToken,
+  deleteApiToken,
+  listApiTokens,
+  regenerateApiToken,
+  revokeApiToken,
   type ApiTokenRow
-} from "../api/actions"
+} from "../api/tokens"
+
+type Action = "revoke" | "regenerate" | "delete"
 
 function formatDate(iso: string, locale: string): string {
   return new Date(iso).toLocaleDateString(locale)
@@ -20,70 +34,141 @@ function formatDate(iso: string, locale: string): string {
 export function ApiTokensSettings() {
   const { t, locale } = useLocale()
   const s = t.settings.apiTokens
-  const [tokens, setTokens] = useState<ApiTokenRow[]>([])
+  // null while the first load is running.
+  const [tokens, setTokens] = useState<ApiTokenRow[] | null>(null)
+  const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
+  const [asking, setAsking] = useState<{ action: Action; token: ApiTokenRow } | null>(null)
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Plaintext token: transient state, shown once, never persisted or logged.
-  const [revealed, setRevealed] = useState<string | null>(null)
+  const [revealed, setRevealed] = useState<{ id: string; token: string } | null>(null)
   const [copied, setCopied] = useState(false)
 
-  const refresh = useCallback(async () => {
-    try {
-      setTokens(await listApiTokensAction())
-    } catch {
+  useEffect(() => {
+    listApiTokens().then(setTokens, () => {
+      setTokens([])
       setError(s.loadError)
-    }
+    })
   }, [s.loadError])
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load on mount
-    void refresh()
-  }, [refresh])
+  const replace = (row: ApiTokenRow) =>
+    setTokens((list) => (list ?? []).map((tok) => (tok.id === row.id ? row : tok)))
+
+  const setBusy = (id: string, busy: boolean) =>
+    setPending((ids) => {
+      const next = new Set(ids)
+      if (busy) next.add(id)
+      else next.delete(id)
+      return next
+    })
+
+  function reveal(id: string, token: string) {
+    setRevealed({ id, token })
+    setCopied(false)
+  }
+
+  const hideSecretOf = (id: string) =>
+    setRevealed((current) => (current?.id === id ? null : current))
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim() || busy) return
-    setBusy(true)
+    if (!name.trim() || creating) return
+    setCreating(true)
     setError(null)
     try {
-      const { token } = await createApiTokenAction(name)
-      setRevealed(token)
-      setCopied(false)
+      const { token, row } = await createApiToken(name)
+      setTokens((list) => [row, ...(list ?? [])])
+      reveal(row.id, token)
       setName("")
-      // Not awaited: the token is already saved, the list can catch up on its own.
-      void refresh()
     } catch {
       setError(s.createError)
     } finally {
-      setBusy(false)
+      setCreating(false)
     }
   }
 
-  async function handleRevoke(id: string) {
-    setError(null)
+  async function revoke(token: ApiTokenRow) {
+    replace({ ...token, revoked_at: new Date().toISOString() })
     try {
-      await revokeApiTokenAction(id)
-      await refresh()
+      await revokeApiToken(token.id)
+      hideSecretOf(token.id)
     } catch {
+      replace(token)
       setError(s.revokeError)
     }
+  }
+
+  async function regenerate(token: ApiTokenRow) {
+    try {
+      const issued = await regenerateApiToken(token.id)
+      replace(issued.row)
+      reveal(token.id, issued.token)
+    } catch {
+      setError(s.regenerateError)
+    }
+  }
+
+  async function remove(token: ApiTokenRow) {
+    const index = (tokens ?? []).findIndex((tok) => tok.id === token.id)
+    setTokens((list) => (list ?? []).filter((tok) => tok.id !== token.id))
+    try {
+      await deleteApiToken(token.id)
+      hideSecretOf(token.id)
+    } catch {
+      setTokens((list) => (list ?? []).toSpliced(index, 0, token))
+      setError(s.deleteError)
+    }
+  }
+
+  async function handleConfirm() {
+    if (!asking) return
+    const { action, token } = asking
+    setError(null)
+    setBusy(token.id, true)
+    await { revoke, regenerate, delete: remove }[action](token)
+    setBusy(token.id, false)
   }
 
   async function handleCopy() {
     if (!revealed) return
     try {
-      await navigator.clipboard.writeText(revealed)
+      await navigator.clipboard.writeText(revealed.token)
       setCopied(true)
     } catch {
       // Clipboard unavailable; the user can select the field manually.
     }
   }
 
-  function closeReveal() {
-    setRevealed(null)
-    setCopied(false)
+  function ask(action: Action, token: ApiTokenRow) {
+    setAsking({ action, token })
+    setOpen(true)
   }
+
+  const copy = {
+    revoke: { button: s.revoke, title: s.revokeTitle, body: s.revokeBody, aria: s.revokeAria },
+    regenerate: {
+      button: s.regenerate,
+      title: s.regenerateTitle,
+      body: s.regenerateBody,
+      aria: s.regenerateAria
+    },
+    delete: { button: s.delete, title: s.deleteTitle, body: s.deleteBody, aria: s.deleteAria }
+  }
+
+  const actionButton = (action: Action, token: ApiTokenRow) => (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={pending.has(token.id)}
+      aria-label={copy[action].aria.replace("{name}", token.name)}
+      onClick={() => ask(action, token)}
+    >
+      {copy[action].button}
+    </Button>
+  )
 
   return (
     <section className="space-y-5">
@@ -103,8 +188,8 @@ export function ApiTokensSettings() {
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        <Button type="submit" disabled={busy || !name.trim()}>
-          {busy ? s.creating : s.create}
+        <Button type="submit" disabled={creating || tokens === null || !name.trim()}>
+          {creating ? s.creating : s.create}
         </Button>
       </form>
 
@@ -117,25 +202,38 @@ export function ApiTokensSettings() {
       {revealed && (
         <div className="space-y-2 rounded-lg border bg-muted/40 p-4 max-w-xl">
           <p className="text-sm font-medium">{s.revealTitle}</p>
-          <div className="flex gap-2">
-            <Input readOnly value={revealed} aria-label={s.revealTitle} className="font-mono text-xs" />
-            <Button type="button" variant="outline" onClick={handleCopy}>
-              {copied ? s.copied : s.copy}
-            </Button>
-            <Button type="button" variant="ghost" onClick={closeReveal}>
-              {s.close}
-            </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              readOnly
+              value={revealed.token}
+              aria-label={s.revealTitle}
+              className="font-mono text-xs"
+              onFocus={(e) => e.target.select()}
+            />
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={handleCopy}>
+                {copied ? s.copied : s.copy}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setRevealed(null)}>
+                {s.close}
+              </Button>
+            </div>
           </div>
           <p className="text-xs text-muted-foreground">{s.revealWarning}</p>
         </div>
       )}
 
-      {tokens.length === 0 ? (
+      {tokens === null ? (
+        <p className="text-sm text-muted-foreground">{s.loading}</p>
+      ) : tokens.length === 0 ? (
         <p className="text-sm text-muted-foreground">{s.empty}</p>
       ) : (
         <ul className="divide-y rounded-lg border">
           {tokens.map((tok) => (
-            <li key={tok.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li
+              key={tok.id}
+              className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+            >
               <div className="min-w-0 space-y-0.5">
                 <p className="truncate text-sm font-medium">{tok.name}</p>
                 <p className="text-xs text-muted-foreground">
@@ -146,23 +244,42 @@ export function ApiTokensSettings() {
                     : s.neverUsed}
                 </p>
               </div>
-              {tok.revoked_at ? (
-                <Badge variant="secondary">{s.revoked}</Badge>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label={s.revokeAria.replace("{name}", tok.name)}
-                  onClick={() => handleRevoke(tok.id)}
-                >
-                  {s.revoke}
-                </Button>
-              )}
+              <div className="flex shrink-0 items-center gap-2">
+                {tok.revoked_at ? (
+                  <>
+                    <Badge variant="secondary">{s.revoked}</Badge>
+                    {actionButton("delete", tok)}
+                  </>
+                ) : (
+                  <>
+                    {actionButton("regenerate", tok)}
+                    {actionButton("revoke", tok)}
+                  </>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
+
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        {asking && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {copy[asking.action].title.replace("{name}", asking.token.name)}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{copy[asking.action].body}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{s.cancel}</AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirm}>
+                {copy[asking.action].button}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
     </section>
   )
 }

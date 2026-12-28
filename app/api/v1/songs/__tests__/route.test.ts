@@ -66,6 +66,14 @@ describe("GET /api/v1/songs", () => {
     expect(Date.parse(body.server_time)).not.toBeNaN()
   })
 
+  it("exposes only the song list and lyrics", async () => {
+    rpc.mockResolvedValue({ data: [row(1)], error: null })
+    const body = (await (await GET(req())).json()) as Body
+    expect(Object.keys(body.songs[0]).sort()).toEqual(
+      ["artist", "id", "lyrics", "title", "updated_at"]
+    )
+  })
+
   it("returns a cursor when the page is full and passes it back", async () => {
     rpc.mockResolvedValue({ data: [row(1), row(2)], error: null })
     const first = (await (await GET(req("?limit=2"))).json()) as Body

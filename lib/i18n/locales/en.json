@@ -99,7 +99,7 @@
     "deleteAccountPending": "Deleting…",
     "apiTokens": {
       "title": "API tokens",
-      "description": "Tokens let external tools such as HollyShow read your songs.",
+      "description": "Tokens let external tools such as HollyShow read your song list and lyrics, nothing else.",
       "nameLabel": "Token name",
       "namePlaceholder": "e.g. Church laptop",
       "create": "Create token",
@@ -118,7 +118,21 @@
       "revokeAria": "Revoke token {name}",
       "loadError": "Could not load tokens.",
       "createError": "Could not create the token.",
-      "revokeError": "Could not revoke the token."
+      "revokeError": "Could not revoke the token.",
+      "loading": "Loading...",
+      "cancel": "Cancel",
+      "revokeTitle": "Revoke \"{name}\"?",
+      "revokeBody": "It stops working immediately and cannot be restored.",
+      "regenerate": "Regenerate",
+      "regenerateAria": "Regenerate token {name}",
+      "regenerateTitle": "Regenerate \"{name}\"?",
+      "regenerateBody": "You get a new secret. The current one stops working immediately.",
+      "regenerateError": "Could not regenerate the token.",
+      "delete": "Delete",
+      "deleteAria": "Delete token {name}",
+      "deleteTitle": "Delete \"{name}\"?",
+      "deleteBody": "It is removed from this list permanently.",
+      "deleteError": "Could not delete the token."
     }
   },
   "songs": {

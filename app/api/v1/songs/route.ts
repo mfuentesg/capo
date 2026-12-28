@@ -54,11 +54,7 @@ export async function GET(request: Request) {
     id: string
     title: string
     artist: string | null
-    key: string | null
-    bpm: number | null
     lyrics: string | null
-    status: string
-    tags: string[] | null
     updated_at: string
     valid: boolean
   }>
@@ -67,17 +63,8 @@ export async function GET(request: Request) {
 
   const songs = rows
     .filter((r) => r.valid)
-    .map(({ id, title, artist, key, bpm, lyrics, status, tags, updated_at }) => ({
-      id,
-      title,
-      artist,
-      key,
-      bpm,
-      lyrics,
-      status,
-      tags: tags ?? [],
-      updated_at
-    }))
+    // Listed one by one: a token exposes the song list and lyrics, nothing else.
+    .map(({ id, title, artist, lyrics, updated_at }) => ({ id, title, artist, lyrics, updated_at }))
   const last = songs[songs.length - 1]
   const nextCursor =
     songs.length === limit && last

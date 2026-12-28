@@ -1,21 +1,27 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { LocaleProvider } from "@/features/settings"
 import { ApiTokensSettings } from "../components/api-tokens-settings"
 import {
-  createApiTokenAction,
-  revokeApiTokenAction,
-  listApiTokensAction
-} from "../api/actions"
+  createApiToken,
+  deleteApiToken,
+  listApiTokens,
+  regenerateApiToken,
+  revokeApiToken
+} from "../api/tokens"
 
-jest.mock("../api/actions", () => ({
-  createApiTokenAction: jest.fn(),
-  revokeApiTokenAction: jest.fn(),
-  listApiTokensAction: jest.fn()
+jest.mock("../api/tokens", () => ({
+  createApiToken: jest.fn(),
+  deleteApiToken: jest.fn(),
+  listApiTokens: jest.fn(),
+  regenerateApiToken: jest.fn(),
+  revokeApiToken: jest.fn()
 }))
 
-const list = listApiTokensAction as jest.Mock
-const create = createApiTokenAction as jest.Mock
-const revoke = revokeApiTokenAction as jest.Mock
+const list = listApiTokens as jest.Mock
+const create = createApiToken as jest.Mock
+const revoke = revokeApiToken as jest.Mock
+const regenerate = regenerateApiToken as jest.Mock
+const remove = deleteApiToken as jest.Mock
 
 const active = {
   id: "1",
@@ -31,13 +37,23 @@ const dead = {
   last_used_at: "2026-01-03T00:00:00Z",
   revoked_at: "2026-01-04T00:00:00Z"
 }
+const never = () => new Promise(() => {})
 
-const renderIt = () =>
+const renderIt = async () => {
   render(
     <LocaleProvider>
       <ApiTokensSettings />
     </LocaleProvider>
   )
+  await screen.findByText("laptop")
+}
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }))
+const confirm = (name: string) =>
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name }))
+const createNamed = (name: string) => {
+  fireEvent.change(screen.getByLabelText("Token name"), { target: { value: name } })
+  press("Create token")
+}
 
 describe("ApiTokensSettings", () => {
   beforeEach(() => {
@@ -45,55 +61,85 @@ describe("ApiTokensSettings", () => {
     list.mockResolvedValue([active, dead])
   })
 
-  it("lists tokens; revoked ones show a badge and no revoke button", async () => {
-    renderIt()
-    expect(await screen.findByText("laptop")).toBeInTheDocument()
-    expect(screen.getByText("old phone")).toBeInTheDocument()
-    expect(screen.getByText(/Never used/)).toBeInTheDocument()
-    expect(screen.getByText("Revoked")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /revoke token laptop/i })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /revoke token old phone/i })).toBeNull()
+  it("offers revoke and regenerate on live tokens, delete on revoked ones", async () => {
+    await renderIt()
+    expect(screen.getByRole("button", { name: "Revoke token laptop" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Regenerate token laptop" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Delete token old phone" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Delete token laptop" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Revoke token old phone" })).toBeNull()
   })
 
-  it("shows the plaintext token once in a read-only field, refreshes, and clears on close", async () => {
-    create.mockResolvedValue({ id: "3", token: "capo_secret123" })
-    renderIt()
-    await screen.findByText("laptop")
+  it("does not claim there are no tokens while still loading", () => {
+    list.mockReturnValue(never())
+    render(
+      <LocaleProvider>
+        <ApiTokensSettings />
+      </LocaleProvider>
+    )
+    expect(screen.queryByText("No tokens yet.")).toBeNull()
+  })
 
-    fireEvent.change(screen.getByLabelText("Token name"), { target: { value: "ci" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create token" }))
-
-    const field = await screen.findByDisplayValue("capo_secret123")
-    expect(field).toHaveAttribute("readonly")
-    expect(screen.getByText(/will not be shown again/i)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument()
-    expect(create).toHaveBeenCalledWith("ci")
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
-
-    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+  it("adds a new token to the list without reloading it, and clears the secret on close", async () => {
+    create.mockResolvedValue({ token: "capo_secret123", row: { ...active, id: "3", name: "ci" } })
+    await renderIt()
+    createNamed("ci")
+    expect(await screen.findByDisplayValue("capo_secret123")).toHaveAttribute("readonly")
+    expect(screen.getByText("ci")).toBeInTheDocument()
+    expect(list).toHaveBeenCalledTimes(1)
+    press("Close")
     expect(screen.queryByDisplayValue("capo_secret123")).toBeNull()
-    expect(document.body.textContent).not.toContain("capo_secret123")
   })
 
-  it("shows the token and frees the button without waiting for the list", async () => {
-    create.mockResolvedValue({ id: "3", token: "capo_secret123" })
-    renderIt()
-    await screen.findByText("laptop")
-    // The reload never answers: creating must not depend on it.
-    list.mockReturnValue(new Promise(() => {}))
-
-    fireEvent.change(screen.getByLabelText("Token name"), { target: { value: "ci" } })
-    fireEvent.click(screen.getByRole("button", { name: "Create token" }))
-
-    expect(await screen.findByDisplayValue("capo_secret123")).toBeInTheDocument()
-    expect(await screen.findByRole("button", { name: "Create token" })).toBeInTheDocument()
+  it("marks a token revoked at once, and asks first", async () => {
+    revoke.mockReturnValue(never())
+    await renderIt()
+    press("Revoke token laptop")
+    expect(revoke).not.toHaveBeenCalled()
+    confirm("Revoke")
+    expect(revoke).toHaveBeenCalledTimes(1)
+    expect(await screen.findByRole("button", { name: "Delete token laptop" })).toBeDisabled()
+    expect(screen.queryByRole("button", { name: "Revoke token laptop" })).toBeNull()
   })
 
-  it("revokes a token", async () => {
+  it("restores the token when revoking fails", async () => {
+    revoke.mockRejectedValue(new Error("x"))
+    await renderIt()
+    press("Revoke token laptop")
+    confirm("Revoke")
+    expect(await screen.findByText("Could not revoke the token.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Revoke token laptop" })).toBeEnabled()
+  })
+
+  it("removes a deleted token at once, and restores it on failure", async () => {
+    let fail: (e: Error) => void = () => {}
+    remove.mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    await renderIt()
+    press("Delete token old phone")
+    confirm("Delete")
+    await waitFor(() => expect(screen.queryByText("old phone")).toBeNull())
+    fail(new Error("x"))
+    expect(await screen.findByText("Could not delete the token.")).toBeInTheDocument()
+    expect(screen.getByText("old phone")).toBeInTheDocument()
+  })
+
+  it("shows the new secret after regenerating", async () => {
+    regenerate.mockResolvedValue({ token: "capo_fresh456", row: active })
+    await renderIt()
+    press("Regenerate token laptop")
+    confirm("Regenerate")
+    expect(await screen.findByDisplayValue("capo_fresh456")).toBeInTheDocument()
+    expect(regenerate).toHaveBeenCalledWith("1")
+  })
+
+  it("hides a shown secret when its token is revoked", async () => {
+    create.mockResolvedValue({ token: "capo_secret123", row: { ...active, id: "3", name: "ci" } })
     revoke.mockResolvedValue(undefined)
-    renderIt()
-    fireEvent.click(await screen.findByRole("button", { name: /revoke token laptop/i }))
-    expect(revoke).toHaveBeenCalledWith("1")
-    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+    await renderIt()
+    createNamed("ci")
+    await screen.findByDisplayValue("capo_secret123")
+    press("Revoke token ci")
+    confirm("Revoke")
+    await waitFor(() => expect(screen.queryByDisplayValue("capo_secret123")).toBeNull())
   })
 })

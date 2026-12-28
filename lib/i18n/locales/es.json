@@ -99,7 +99,7 @@
     "deleteAccountPending": "Eliminando…",
     "apiTokens": {
       "title": "Tokens de API",
-      "description": "Los tokens permiten que herramientas externas como HollyShow lean tus canciones.",
+      "description": "Los tokens permiten que herramientas externas como HollyShow lean tu lista de canciones y sus letras, nada más.",
       "nameLabel": "Nombre del token",
       "namePlaceholder": "p. ej. Laptop de la iglesia",
       "create": "Crear token",
@@ -118,7 +118,21 @@
       "revokeAria": "Revocar token {name}",
       "loadError": "No se pudieron cargar los tokens.",
       "createError": "No se pudo crear el token.",
-      "revokeError": "No se pudo revocar el token."
+      "revokeError": "No se pudo revocar el token.",
+      "loading": "Cargando...",
+      "cancel": "Cancelar",
+      "revokeTitle": "¿Revocar \"{name}\"?",
+      "revokeBody": "Deja de funcionar de inmediato y no se puede recuperar.",
+      "regenerate": "Regenerar",
+      "regenerateAria": "Regenerar el token {name}",
+      "regenerateTitle": "¿Regenerar \"{name}\"?",
+      "regenerateBody": "Obtienes un secreto nuevo. El actual deja de funcionar de inmediato.",
+      "regenerateError": "No se pudo regenerar el token.",
+      "delete": "Eliminar",
+      "deleteAria": "Eliminar el token {name}",
+      "deleteTitle": "¿Eliminar \"{name}\"?",
+      "deleteBody": "Se quita de esta lista de forma permanente.",
+      "deleteError": "No se pudo eliminar el token."
     }
   },
   "songs": {

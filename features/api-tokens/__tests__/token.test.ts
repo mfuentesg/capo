@@ -1,16 +1,18 @@
-import { generateToken, hashToken, parseBearer, TOKEN_PREFIX } from "../lib/token"
+/** @jest-environment node */
+import { generateToken, TOKEN_PREFIX } from "../lib/generate"
+import { hashToken, parseBearer } from "../lib/token"
 
 describe("token utilities", () => {
-  it("generates a prefixed token whose hash is the sha256 hex of the token", () => {
-    const { token, hash } = generateToken()
+  it("generates a prefixed token whose hash is the sha256 hex of the token", async () => {
+    const { token, hash } = await generateToken()
     expect(token.startsWith(TOKEN_PREFIX)).toBe(true)
     expect(token.length).toBeGreaterThan(TOKEN_PREFIX.length + 40)
     expect(hash).toMatch(/^[0-9a-f]{64}$/)
     expect(hashToken(token)).toBe(hash)
   })
 
-  it("never repeats", () => {
-    expect(generateToken().token).not.toBe(generateToken().token)
+  it("never repeats", async () => {
+    expect((await generateToken()).token).not.toBe((await generateToken()).token)
   })
 
   it("parses a bearer header", () => {

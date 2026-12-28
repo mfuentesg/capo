@@ -664,12 +664,8 @@ export type Database = {
         }
         Returns: {
           artist: string
-          bpm: number
           id: string
-          key: string
           lyrics: string
-          status: string
-          tags: string[]
           title: string
           updated_at: string
           valid: boolean
@@ -765,6 +761,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      rotate_api_token: {
+        Args: { p_id: string; p_token_hash: string }
+        Returns: {
+          created_at: string
+          id: string
+          last_used_at: string
+          name: string
+          revoked_at: string
+        }[]
       }
       set_song_tags: {
         Args: { p_song_id: string; p_tag_ids: string[] }

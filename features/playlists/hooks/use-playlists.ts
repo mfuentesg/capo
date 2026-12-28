@@ -126,7 +126,7 @@ function finishPlaylistWrite(
 /**
  * Internal hook for fetching playlists from all accessible buckets
  */
-function useAllPlaylists(initialData?: Playlist[]) {
+function useAllPlaylists(initialData: Playlist[] | undefined, enabled: boolean) {
   const { context, teams } = useAppContext()
   const { data: user } = useUser()
 
@@ -138,7 +138,7 @@ function useAllPlaylists(initialData?: Playlist[]) {
       // Read straight from the browser: server actions run one at a time.
       return getPlaylistsAllBuckets(createClient(), user.id, teamIds)
     },
-    enabled: !!context && !!user?.id,
+    enabled: enabled && !!context && !!user?.id,
     staleTime: 30 * 1000,
     placeholderData: (previousData) => previousData,
     initialData,
@@ -153,11 +153,11 @@ function useAllPlaylists(initialData?: Playlist[]) {
  * Hook to fetch playlists, routing between all-buckets and per-context queries
  * based on the current viewFilter.
  */
-export function usePlaylists(initialData?: Playlist[]) {
+export function usePlaylists(initialData?: Playlist[], { enabled = true } = {}) {
   const { viewFilter } = useViewFilter()
   const { data: user } = useUser()
 
-  const allPlaylists = useAllPlaylists(initialData)
+  const allPlaylists = useAllPlaylists(initialData, enabled)
 
   const filteredContext: AppContext | null =
     viewFilter.type === "personal" && user?.id
@@ -172,7 +172,7 @@ export function usePlaylists(initialData?: Playlist[]) {
       if (!filteredContext) return []
       return getPlaylists(createClient(), filteredContext)
     },
-    enabled: viewFilter.type !== "all" && !!filteredContext,
+    enabled: enabled && viewFilter.type !== "all" && !!filteredContext,
     staleTime: 30 * 1000,
     placeholderData: (previousData) =>
       previousData ??

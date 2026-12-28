@@ -15,7 +15,14 @@ export function Navbar() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   const navItems = [
-    { title: t.nav.dashboard, href: "/dashboard", icon: LayoutDashboard, hideTitle: true, exact: true },
+    {
+      title: t.nav.dashboard,
+      href: "/dashboard",
+      icon: LayoutDashboard,
+      hideTitle: true,
+      exact: true,
+      prefetch: false
+    },
     { title: t.nav.songs, href: "/dashboard/songs", icon: Music },
     { title: t.nav.playlists, href: "/dashboard/playlists", icon: ListMusic },
     { title: t.nav.chords, href: "/dashboard/chords", icon: Guitar },
@@ -27,7 +34,7 @@ export function Navbar() {
       <div className="flex h-16 items-center px-4 sm:px-6 lg:px-8">
         <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />
 
-        <Link href="/dashboard" className="mr-6 flex items-center lg:mr-8">
+        <Link href="/dashboard" prefetch={false} className="mr-6 flex items-center lg:mr-8">
           <OptimizedLogo
             name="capo-text"
             alt={t.common.capoLogo}

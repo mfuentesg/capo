@@ -11,6 +11,8 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>
   hideTitle?: boolean
   exact?: boolean
+  /** Overrides the list's `prefetch`, e.g. false for a route that only redirects */
+  prefetch?: boolean
 }
 
 interface NavLinksProps {
@@ -40,7 +42,12 @@ export function NavLinks({ items, variant = "horizontal", onItemClick, prefetch 
         const Icon = item.icon
 
         return (
-          <Link key={item.href} href={item.href} onClick={onItemClick} prefetch={prefetch}>
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onItemClick}
+            prefetch={item.prefetch ?? prefetch}
+          >
             <Button
               variant={isActive ? "secondary" : "ghost"}
               className={cn(baseClasses, isActive && "font-medium")}

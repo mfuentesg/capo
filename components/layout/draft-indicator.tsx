@@ -2,11 +2,7 @@
 
 import { toast } from "sonner"
 import { PlaylistDraft, usePlaylistDraft } from "@/features/playlist-draft"
-import {
-  usePlaylists,
-  useCreatePlaylist,
-  useAddSongsToPlaylist
-} from "@/features/playlists/lite"
+import { usePlaylists, useCreatePlaylist, useAddSongsToPlaylist } from "@/features/playlists/lite"
 import { useUser } from "@/features/auth"
 import { useTranslation } from "@/hooks/use-translation"
 import type { Playlist } from "@/features/playlists/lite"
@@ -19,7 +15,10 @@ import type { AppContext } from "@/features/app-context"
 export function DraftIndicator() {
   const { playlistDraft, isDraftOpen, setIsDraftOpen, clearDraft, removeFromDraft, reorderDraft } =
     usePlaylistDraft()
-  const { data: playlists = [] } = usePlaylists()
+  // Only the draft panel reads them, so an empty draft costs no request on any page
+  const { data: playlists = [] } = usePlaylists(undefined, {
+    enabled: isDraftOpen || playlistDraft.length > 0
+  })
   const { data: user } = useUser()
   const { t } = useTranslation()
   const createPlaylistMutation = useCreatePlaylist()
@@ -29,8 +28,7 @@ export function DraftIndicator() {
 
   const handleSubmit = async (
     selection:
-      | { type: "new"; name: string; bucket?: AppContext }
-      | { type: "existing"; playlistId: string }
+      { type: "new"; name: string; bucket?: AppContext } | { type: "existing"; playlistId: string }
   ) => {
     if (!user?.id) return
 
@@ -42,7 +40,11 @@ export function DraftIndicator() {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       }
-      await createPlaylistMutation.mutateAsync({ playlist, userId: user.id, context: selection.bucket })
+      await createPlaylistMutation.mutateAsync({
+        playlist,
+        userId: user.id,
+        context: selection.bucket
+      })
     } else {
       const targetPlaylist = playlists.find((p) => p.id === selection.playlistId)
       const existingIds = new Set(targetPlaylist?.songs ?? [])

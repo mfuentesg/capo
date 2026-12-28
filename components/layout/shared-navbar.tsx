@@ -28,11 +28,13 @@ export function SharedNavbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background lg:bg-background/80 lg:backdrop-blur-sm">
       <div className="flex h-16 items-center px-4 sm:px-6 lg:px-8">
-        {!!user && (
-          <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />
-        )}
+        {!!user && <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />}
 
-        <Link href={user ? "/dashboard" : "/"} className="mr-6 flex items-center lg:mr-8">
+        <Link
+          href={user ? "/dashboard" : "/"}
+          prefetch={user ? false : undefined}
+          className="mr-6 flex items-center lg:mr-8"
+        >
           <OptimizedLogo
             name="capo-text"
             alt={t.common.capoLogo}

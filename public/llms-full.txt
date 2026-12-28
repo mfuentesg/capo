@@ -163,15 +163,6 @@ Multi-user team support:
 
 ---
 
-### Dashboard (`features/dashboard`)
-
-The main landing page after sign-in:
-- Shows aggregate stats: total songs, total playlists, total teams
-- Shows recently added songs for quick access
-- Data is fetched server-side and passed as initial props to React Query
-
----
-
 ### Activity Tracking (`features/activity`)
 
 Records user actions across the app (song views, playlist changes, etc.) to power the "recently viewed" experience and future personalization.
@@ -269,7 +260,6 @@ export function PlaylistsClient({ initialPlaylists = [] }: { initialPlaylists?: 
 | `/` | Public | Sign-in page (Google OAuth) |
 | `/shared/[shareCode]` | Public | Shared playlist view (no auth required) |
 | `/teams/accept-invitation` | Public | Accept a team invitation |
-| `/dashboard` | Protected | Main dashboard with stats |
 | `/dashboard/songs` | Protected | Song library browser |
 | `/dashboard/songs/[id]` | Protected | Song lyrics and chord editor |
 | `/dashboard/playlists` | Protected | Playlist management |

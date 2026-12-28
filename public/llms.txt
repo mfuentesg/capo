@@ -26,7 +26,6 @@ Public routes (no authentication required):
 - `/teams/accept-invitation` — Accept a team invitation
 
 Protected routes (require authentication):
-- `/dashboard` — Main dashboard
 - `/dashboard/songs` — Song library browser
 - `/dashboard/songs/[id]` — Individual song lyrics and chord view
 - `/dashboard/playlists` — Playlist management

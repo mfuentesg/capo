@@ -155,10 +155,10 @@ export function AcceptInvitationClient() {
                 )}
                 <Button
                   variant="outline"
-                  onClick={() => router.push("/dashboard")}
+                  onClick={() => router.push("/dashboard/songs")}
                   className="w-full transition active:scale-[0.98]"
                 >
-                  {t.invitations.goToDashboard}
+                  {t.invitations.goToSongs}
                 </Button>
               </div>
             </div>
@@ -183,10 +183,10 @@ export function AcceptInvitationClient() {
                 </Button>
                 <Button
                   variant="outline"
-                  onClick={() => router.push("/dashboard")}
+                  onClick={() => router.push("/dashboard/songs")}
                   className="w-full transition active:scale-[0.98]"
                 >
-                  {t.invitations.goToDashboard}
+                  {t.invitations.goToSongs}
                 </Button>
               </div>
             </div>

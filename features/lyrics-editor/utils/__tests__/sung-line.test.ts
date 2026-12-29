@@ -11,10 +11,16 @@ describe("sungLine", () => {
     ["San_to", "San_to"]
   ])("%s", (input, sung) => expect(sungLine(input)).toBe(sung))
 
-  it.each(["C  G  Am  F", "| D/F# | A7M(9) |", "( C G F )", "[C] [G]", "e|---0---2---|", "x2"])(
-    "%s has nothing to sing",
-    (input) => expect(sungLine(input)).toBeNull()
-  )
+  it.each([
+    "C  G  Am  F",
+    "| | |",
+    "- - | - -",
+    "| D/F# | A7M(9) |",
+    "( C G F )",
+    "[C] [G]",
+    "e|---0---2---|",
+    "x2"
+  ])("%s has nothing to sing", (input) => expect(sungLine(input)).toBeNull())
 
   it("keeps a blank line as blank", () => expect(sungLine("   ")).toBe(""))
 })

@@ -51,6 +51,6 @@ export function sungLine(line: string): string | null {
     .replace(/\s+/g, " ")
     .trim()
 
-  if (!words || onlyChords(words) || REPEAT_COUNT.test(words)) return null
+  if (!/[\p{L}\p{N}]/u.test(words) || onlyChords(words) || REPEAT_COUNT.test(words)) return null
   return words
 }

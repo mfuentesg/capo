@@ -63,11 +63,34 @@ describe("splitSections", () => {
     expect(out.order).toEqual(["Coro", "Verso 1", "Coro", "Verso 2"])
   })
 
-  it("drops tab blocks and parts with nothing sung", () => {
-    expect(names("{sot}\ne|--0--|\n{eot}\n{soi}\n[C] [G]\n{eoi}\nuno")).toEqual(["Verso 1"])
+  it("drops tab blocks, keeping the chord-only intro as a part", () => {
+    expect(names("{sot}\ne|--0--|\n{eot}\n{soi}\n[C] [G]\n{eoi}\nuno")).toEqual([
+      "Intro",
+      "Verso 1"
+    ])
   })
 
   it("does not lose the song after a tab block that was never closed", () => {
     expect(names("{sot}\ne|--0--|\n{soc}\nuno\n{eoc}")).toEqual(["Coro"])
+  })
+
+  it("keeps a part with nothing to sing, so the order has no holes", () => {
+    const out = splitSections(
+      "{soi: Intro, inline}\n[G] | [D]\n{eoi}\n{soc}\nla\n{eoc}\n{c: Interludio}\n\n{sov}\nuno\n{eov}\nFINAL:"
+    )
+    expect(out.sections.map((s) => [s.name, s.kind, s.lyrics])).toEqual([
+      ["Intro", "intro", ""],
+      ["Coro", "chorus", "la"],
+      ["Interludio", "interlude", ""],
+      ["Verso 1", "verse", "uno"],
+      ["Final", "outro", ""]
+    ])
+    expect(out.order).toEqual(["Intro", "Coro", "Interludio", "Verso 1", "Final"])
+  })
+
+  it("plays an empty block again as the part it names, and reads dashed headings", () => {
+    const out = splitSections("{soc}\nla\n{eoc}\n-INTRO-\n\n{soc}\n{eoc}")
+    expect(out.sections.map((s) => s.name)).toEqual(["Coro", "Intro"])
+    expect(out.order).toEqual(["Coro", "Intro", "Coro"])
   })
 })

@@ -73,7 +73,7 @@ interface Heading {
 function parseHeading(line: string): Heading | null {
   let text = line.trim()
   const again = text.startsWith("//")
-  text = text.replace(/^\/+|\/+$/g, "").trim()
+  text = text.replace(/^[\/\-–— ]+|[\/\-–— ]+$/g, "")
   const wrapped = /^[[(]([^\])]*)[\])]\s*(.*)$/.exec(text)
   if (wrapped) text = `${wrapped[1]} ${wrapped[2]}`.trim()
   const match = HEADING.exec(fold(text))
@@ -256,8 +256,10 @@ class Splitter {
   /** Closes the open part; a heading that got no words sends back to a part. */
   private flush() {
     this.close()
-    if (this.pending) this.replay(this.pending)
+    const pending = this.pending
     this.pending = null
+    if (!pending || this.replay(pending)) return
+    this.play(this.add({ kind: pending.kind, number: pending.number }, ""))
   }
 
   private close() {
@@ -265,6 +267,7 @@ class Splitter {
     this.open = null
     this.pass = undefined
     if (!open) return
+    if (!open.lines.some((l) => l.text)) return this.silent(open)
     const passes = Math.max(open.count, ...open.lines.map((l) => l.pass ?? 1))
     const made: string[] = []
     for (let pass = 1; pass <= passes; pass++) {
@@ -281,8 +284,16 @@ class Splitter {
     if (open.key && made.length) this.names.set(open.key, made)
   }
 
+  /** A block with nothing to sing: the part it names again, else an instrumental one. */
+  private silent(open: Open) {
+    const known = open.name ? this.find(open.name) : this.sections.find((s) => s.kind === open.kind)
+    const name = known?.name ?? this.add(open, "")
+    for (let i = 0; i < open.count; i++) this.play(name)
+    if (open.key) this.names.set(open.key, [name])
+  }
+
   /** The name of the part with these words, new or already there. */
-  private add(open: Open, lyrics: string): string {
+  private add(open: Pick<Open, "kind" | "number" | "name">, lyrics: string): string {
     const same = this.sections.find((s) => s.kind === open.kind && s.lyrics === lyrics)
     if (same) return same.name
     const taken = new Set(this.sections.map((s) => fold(s.name)))

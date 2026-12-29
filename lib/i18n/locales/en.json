@@ -286,6 +286,12 @@
         "rateLimited": "Too many imports — please wait a minute and try again.",
         "unknown": "Something went wrong. Please try again."
       }
+    },
+    "sections": {
+      "action": "View parts",
+      "title": "Song parts",
+      "order": "Order",
+      "empty": "No parts found. Check the lyrics."
     }
   },
   "playlists": {

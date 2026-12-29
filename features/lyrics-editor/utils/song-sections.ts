@@ -1,5 +1,9 @@
 // Splits a song's ChordPro lyrics into named parts and the order they are sung in. Other apps
-// follow a song by these names, so this is the only place that decides them.
+// follow a song by these names and this order and read no ChordPro of their own, so this is the
+// only place that decides them.
+//
+// Three passes: read directives and lines; gather the parts and the references to them; then
+// name the parts and lay the song out. References are resolved last, so they may point ahead.
 
 import { stripChordShapes } from "./chord-definitions"
 import { normalizeLyricsText } from "./lyrics-text"
@@ -11,7 +15,10 @@ export type SectionKind =
 export interface SongSection {
   name: string
   kind: SectionKind
+  /** Empty for a part with nothing to sing. */
   lyrics: string
+  /** Performance marks written on the part, when there are any. */
+  flags?: string[]
 }
 
 export interface SongSections {
@@ -21,6 +28,8 @@ export interface SongSections {
 
 const MAX_ORDER = 500
 const MAX_REPEAT = 16
+const MAX_HEADING = 60
+const FLAGS = ["attention", "skip", "forte", "piano", "vamp", "tag", "break"]
 
 const WORDS: Record<SectionKind, string[]> = {
   verse: ["verso", "estrofa", "verse", "strofa", "estancia"],
@@ -55,291 +64,608 @@ const DISPLAY: Record<SectionKind, string> = {
   outro: "Final"
 }
 
-const HEADING = /^([a-z][a-z -]*?)\s*(\d+)?\s*(?:\([^)]*\))?\s*(?:x\s*\d+)?\s*(?::.*)?$/
-
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
+const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim()
 
 const kindOf = (word: string): SectionKind | undefined =>
   (Object.keys(WORDS) as SectionKind[]).find((kind) => WORDS[kind].includes(word))
 
+const clamp = (count: number) => Math.min(Math.max(count, 1), MAX_REPEAT)
+
+// ---- headings and directive values ------------------------------------------------------------
+
 interface Heading {
   kind: SectionKind
   number?: number
+  count: number
   /** Written between `//`: it sends the singers back to a part. */
   again: boolean
+  /** What followed the colon. */
+  rest: string
 }
 
-/** A whole line naming a part: `Coro`, `[Verso 2]`, `//(CORO)//`, `Coro(x2): Oh...`. */
+const COUNT_SUFFIX = /\s*\(?\s*\b(?:x\s*(\d+)|(\d+)\s*x)\s*\)?$/
+
+/** A line naming a part: `Coro`, `[Verso 2]`, `//(CORO)// x2`, `Intro: C G`. */
 function parseHeading(line: string): Heading | null {
-  let text = line.trim()
-  const again = text.startsWith("//")
-  text = text.replace(/^[\/\-–— ]+|[\/\-–— ]+$/g, "")
-  const wrapped = /^[[(]([^\])]*)[\])]\s*(.*)$/.exec(text)
-  if (wrapped) text = `${wrapped[1]} ${wrapped[2]}`.trim()
-  const match = HEADING.exec(fold(text))
+  const colon = line.indexOf(":")
+  const rest = colon < 0 ? "" : line.slice(colon + 1).trim()
+  let head = (colon < 0 ? line : line.slice(0, colon)).replace(/\s+/g, " ").trim()
+  if (!head || head.length > MAX_HEADING) return null
+
+  const again = head.startsWith("//")
+  head = fold(head)
+  let count = 1
+  const trim = (text: string) => text.replace(/^[/\-–— ]+|[/\-–— ]+$/g, "")
+  head = trim(head)
+  const suffix = COUNT_SUFFIX.exec(head)
+  if (suffix) {
+    count = clamp(Number(suffix[1] ?? suffix[2]))
+    head = trim(head.slice(0, suffix.index))
+  }
+  const wrapped = /^[[(]([^\])]*)[\])]\s*(.*)$/.exec(head)
+  if (wrapped) head = `${wrapped[1]} ${wrapped[2]}`.trim()
+
+  const match = /^([a-z][a-z -]*?) ?(\d+)?(?: ?\([^)]*\))?$/.exec(head)
   if (!match) return null
   const kind = kindOf(match[1].trim())
-  return kind ? { kind, number: match[2] ? Number(match[2]) : undefined, again } : null
+  if (!kind) return null
+  return { kind, number: match[2] ? Number(match[2]) : undefined, count, again, rest }
+}
+
+/** `Intro C G`: a part word and then only chords. */
+function headingWithChords(line: string): Heading | null {
+  const match = /^\s*(\[[^\]]*\]|\p{L}[\p{L}-]*)\s+(.+)$/u.exec(line)
+  if (!match || sungLine(match[2]) !== null) return null
+  const heading = parseHeading(match[1])
+  return heading && { ...heading, rest: match[2] }
 }
 
 interface Value {
   name: string
   count: number
   label?: string
+  flags: string[]
 }
 
 /** `Name[, count][, flags][, label: X]`, read like the lyrics view reads it. */
 function parseValue(raw: string): Value {
   const unquote = (s: string) => s.replace(/^["']|["']$/g, "").trim()
-  const [first = "", ...rest] = raw.split(",").map((part) => part.trim())
-  const value: Value = { name: unquote(first), count: 1 }
-  for (const part of rest) {
+  const [first = "", ...parts] = raw.split(",").map((part) => part.trim())
+  const value: Value = { name: unquote(first), count: 1, flags: [] }
+  for (const part of parts) {
     const label = /^label:\s*(.+)/i.exec(part)
     if (label) value.label = unquote(label[1])
-    else if (/^\d+$/.test(part)) value.count = Math.min(Math.max(Number(part), 1), MAX_REPEAT)
+    else if (/^\d+$/.test(part)) value.count = clamp(Number(part))
+    else if (FLAGS.includes(part) || part === "label") value.flags.push(part)
   }
   return value
 }
 
+const ORDINALS = [
+  ["primera", "primero", "first", "primeira", "1st"],
+  ["segunda", "segundo", "second", "2nd"],
+  ["tercera", "tercero", "third", "terceira", "3rd"],
+  ["cuarta", "cuarto", "fourth", "quarta", "4th"]
+]
+
+/** The passes an ending is sung on: `1`, `1, 2`, `1-3`, `Segunda vez`. */
+function parsePasses(label: string): number[] {
+  const passes = new Set<number>()
+  for (const [, from, to] of label.matchAll(/(\d+)(?:\s*-\s*(\d+))?/g)) {
+    for (let n = clamp(Number(from)); n <= clamp(Number(to ?? from)); n++) passes.add(n)
+  }
+  const words = fold(label).split(/[^a-z0-9]+/)
+  ORDINALS.forEach((names, i) => {
+    if (names.some((name) => words.includes(name))) passes.add(i + 1)
+  })
+  return [...passes]
+}
+
+// ---- reading ----------------------------------------------------------------------------------
+
+type Token =
+  | { type: "directive"; name: string; value: string }
+  | { type: "text"; line: string }
+  | { type: "blank" }
+
+/** Directives that sit among words and end nothing. */
+const INLINE = /\{\s*(?:note|define|chord)\b[^{}]*\}/gi
+const DIRECTIVE = /(\{[^{}]*\})/
+const NAMED = /^\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/i
+
+function tokens(source: string): Token[] {
+  const out: Token[] = []
+  // Pastes from chord sites carry zero-width spaces, even on their blank lines.
+  for (const raw of source.replace(/\u200b/g, "").split(/\r\n|\r|\n/)) {
+    if (!raw.trim()) {
+      out.push({ type: "blank" })
+      continue
+    }
+    if (raw.trim().startsWith("#")) continue
+    for (const piece of raw.replace(INLINE, "").split(DIRECTIVE)) {
+      const text = piece.trim()
+      if (!text) continue
+      const directive = NAMED.exec(text)
+      if (directive) {
+        out.push({ type: "directive", name: directive[1].toLowerCase(), value: directive[2] ?? "" })
+      } else out.push({ type: "text", line: text })
+    }
+  }
+  return out
+}
+
+// ---- gathering --------------------------------------------------------------------------------
+
 interface Line {
-  pass?: number
+  /** The endings this line belongs to; every pass when absent. */
+  passes?: number[]
   text: string
 }
 
-interface Open {
+interface Part {
+  type: "part"
   kind: SectionKind
   number?: number
   /** A name written by the author, kept as is. */
   name?: string
-  /** What `repeat` and `start_of_extend` call it. */
-  key?: string
-  /** Closed by `end_of_*`; otherwise by a blank line. */
-  explicit: boolean
+  /** What the author calls it, for `repeat` and `start_of_extend`. */
+  keys: string[]
+  flags: string[]
+  /** Where it ends: `end_of_*`, a blank line, or the next part. */
+  closes: "end" | "blank" | "boundary"
   count: number
   lines: Line[]
+  /** It holds chords, tabs or band text, so it is played even without words. */
+  played: boolean
+  /** A blank line went by before anything was written under it. */
+  apart?: boolean
+  /** The part it extends. */
+  base?: string
+  /** "Coro: Aleluya...": sends back to that part unless lines follow right under it. */
+  recall?: { target: string; words: string }
 }
 
-const ENVIRONMENTS: Record<string, string> = {
-  soc: "chorus",
-  sov: "verse",
-  sob: "bridge",
-  soi: "intro",
-  soo: "outro",
-  sopc: "pre chorus",
-  sot: "tab",
-  sog: "grid"
+interface Ref {
+  type: "ref"
+  target: string
+  count: number
 }
 
-class Splitter {
-  private sections: SongSection[] = []
-  private order: string[] = []
-  private names = new Map<string, string[]>()
-  private open: Open | null = null
-  private pending: Heading | null = null
-  private pass: number | undefined
+type Item = Part | Ref
+
+const ENVIRONMENTS = new Map<string, string>([
+  ["soc", "chorus"],
+  ["sov", "verse"],
+  ["sob", "bridge"],
+  ["soi", "intro"],
+  ["soo", "outro"],
+  ["sopc", "pre chorus"],
+  ["sot", "tab"],
+  ["sog", "grid"],
+  ["sbox", "box"],
+  ["sovt", "volta"],
+  ["soex", "extend"]
+])
+
+const END = /^(end_of_[a-z_]+|eo(v|c|b|i|o|pc|ex|t|g)|ebox|eovt)$/
+const COMMENT = /^(c|ci|cb|comment|comment_italic|comment_box)$/
+
+class Reader {
+  readonly items: Item[] = []
+  private open: Part | null = null
+  private passes: number[] | undefined
+  private endings = 0
+  /** Skipping a tab, a grid or a hidden box. */
   private skipping = false
+  /** Names that `repeat` and `start_of_extend` ask for. */
+  private wanted: Set<string>
 
-  run(source: string): SongSections {
-    const lines = source.split(/\r\n|\r|\n/)
-    lines.forEach((line, i) => this.line(line.trim(), lines[i + 1]?.trim() ?? ""))
-    this.flush()
-    return { sections: this.sections, order: this.order }
+  constructor(private source: Token[]) {
+    this.wanted = new Set(
+      source.flatMap((t) =>
+        t.type === "directive" && /^(repeat|soex|start_of_extend)$/.test(t.name)
+          ? [fold(parseValue(t.value).name)]
+          : []
+      )
+    )
   }
 
-  private line(line: string, next: string) {
-    const directive = /^\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/i.exec(line)
-    if (directive) return this.directive(directive[1].toLowerCase(), directive[2] ?? "")
-    if (this.skipping || line.startsWith("#")) return
-    if (!line) {
-      if (this.open && !this.open.explicit) this.close()
-      else this.open?.lines.push({ pass: this.pass, text: "" })
-      return
+  read(): Item[] {
+    for (const token of this.source) {
+      if (token.type === "blank") this.blank()
+      else if (token.type === "text") this.text(token.line)
+      else this.directive(token.name, token.value)
     }
-    const heading = this.open?.explicit ? null : parseHeading(line)
-    if (heading) return this.heading(heading, !next)
-
-    const sung = sungLine(line.replace(/\{[^}]*\}/g, ""))
-    if (!sung) return
-    if (!this.open) {
-      const pending = this.pending
-      this.pending = null
-      this.begin(pending?.kind ?? "verse", { number: pending?.number })
-    }
-    this.open!.lines.push({ pass: this.open!.explicit ? this.pass : undefined, text: sung })
-  }
-
-  private heading(heading: Heading, alone: boolean) {
-    this.flush()
-    if ((heading.again || alone) && this.replay(heading)) return
-    this.pending = heading
-  }
-
-  private directive(name: string, raw: string) {
-    const env = /^start_of_(.+)$/.exec(name)?.[1] ?? ENVIRONMENTS[name]
-    if (name === "start_of_extend" || name === "soex") return this.extend(parseValue(raw))
-    if (env === "tab" || env === "grid") {
-      this.flush()
-      this.skipping = true
-      return
-    }
-    // Any other block means a tab nobody closed is over.
-    if (env && env !== "volta") this.skipping = false
-    if (env === "box") return
-    if (env === "volta" || name === "sovt") {
-      const pass = /^(\d+)/.exec(raw)?.[1]
-      this.pass = pass ? Math.min(Number(pass), MAX_REPEAT) : undefined
-      return
-    }
-    if (name === "end_of_volta" || name === "eovt") {
-      this.pass = undefined
-      return
-    }
-    if (name === "end_of_box" || name === "ebox") return
-    if (env) return this.startEnvironment(env.replace(/_/g, " "), parseValue(raw))
-    if (name.startsWith("end_of_") || /^eo(v|c|b|i|o|pc|ex|t|g)$/.test(name)) {
-      this.skipping = false
-      this.close()
-      return
-    }
-    if (/^(c|ci|cb|comment|comment_italic|comment_box)$/.test(name)) {
-      const heading = this.open?.explicit ? null : parseHeading(raw.replace(/,\s*label$/, ""))
-      if (heading) this.heading(heading, false)
-      return
-    }
-    if (name === "chorus") {
-      this.flush()
-      this.replay({ kind: "chorus", again: true })
-      return
-    }
-    if (name === "repeat") {
-      this.flush()
-      const value = parseValue(raw)
-      const parts = this.names.get(fold(value.name))
-      const heading = parseHeading(value.name)
-      for (let i = 0; i < value.count; i++) {
-        if (parts) parts.forEach((part) => this.play(part))
-        else if (heading) this.replay(heading)
-      }
-    }
-  }
-
-  private startEnvironment(env: string, value: Value) {
-    this.flush()
-    const fromEnv = kindOf(env)
-    const fromName = parseHeading(value.name)
-    const kind = fromEnv ?? fromName?.kind ?? "verse"
-    this.begin(kind, {
-      number: fromName?.number,
-      name: value.label ?? (value.name || undefined),
-      key: value.name ? fold(value.name) : undefined,
-      explicit: true,
-      count: value.count
-    })
-  }
-
-  private extend(value: Value) {
-    this.flush()
-    const base = this.find(value.name)
-    this.begin(base?.kind ?? "verse", {
-      name: value.label,
-      explicit: true,
-      count: value.count
-    })
-    if (base) this.open!.lines.push(...base.lyrics.split("\n").map((text) => ({ text })))
-  }
-
-  private begin(kind: SectionKind, options: Partial<Open> = {}) {
     this.close()
-    this.open = { kind, explicit: false, count: 1, lines: [], ...options }
+    return this.items
   }
 
-  /** Closes the open part; a heading that got no words sends back to a part. */
-  private flush() {
+  private begin(kind: SectionKind, options: Partial<Part>) {
     this.close()
-    const pending = this.pending
-    this.pending = null
-    if (!pending || this.replay(pending)) return
-    this.play(this.add({ kind: pending.kind, number: pending.number }, ""))
+    this.open = {
+      type: "part",
+      kind,
+      keys: [],
+      flags: [],
+      closes: "blank",
+      count: 1,
+      lines: [],
+      played: false,
+      ...options
+    }
+    this.endings = 0
+    this.passes = undefined
   }
 
   private close() {
-    const open = this.open
+    const part = this.open
     this.open = null
-    this.pass = undefined
-    if (!open) return
-    if (!open.lines.some((l) => l.text)) return this.silent(open)
-    const passes = Math.max(open.count, ...open.lines.map((l) => l.pass ?? 1))
-    const made: string[] = []
-    for (let pass = 1; pass <= passes; pass++) {
-      const lyrics = open.lines
-        .filter((l) => l.pass === undefined || l.pass === pass)
+    this.passes = undefined
+    if (!part) return
+    if (part.recall && !part.lines.length) {
+      this.items.push({ type: "ref", target: part.recall.target, count: part.count })
+      return
+    }
+    // A heading nobody sang under sends back to that part, if the song has it.
+    const bare = part.closes !== "end" && !part.lines.length && !part.played
+    if (bare && this.has(part.kind, part.number)) {
+      this.items.push({ type: "ref", target: part.keys[0], count: part.count })
+      return
+    }
+    this.items.push(part)
+  }
+
+  private has(kind: SectionKind, number?: number) {
+    return this.items.some(
+      (i) => i.type === "part" && i.kind === kind && (!number || i.number === number)
+    )
+  }
+
+  private blank() {
+    if (this.open?.recall && !this.open.lines.length) return this.close()
+    const part = this.open
+    if (!part) return
+    const sung = part.lines.some((l) => l.text)
+    if (!part.lines.length && !part.played && part.closes !== "end") part.apart = true
+    if (this.passes || part.closes === "end") part.lines.push({ passes: this.passes, text: "" })
+    // Chords and no words: it was an instrumental, and what follows is something else.
+    else if (!sung && part.played) this.close()
+    else if (sung && part.closes === "blank") this.close()
+    else if (sung) part.lines.push({ text: "" })
+  }
+
+  private text(line: string) {
+    if (this.skipping) return
+    const inBlock = this.open?.closes === "end"
+    const heading = inBlock ? null : (parseHeading(line) ?? headingWithChords(line))
+    if (heading) return this.heading(heading, line)
+
+    // "[First Part]": a label we do not know, neither words nor chords.
+    const label = /^\[([^\]]*)\]$/.exec(line)?.[1]
+    if (label && sungLine(label) !== null) return
+    const sung = sungLine(line)
+    const recall = this.open?.recall
+    if (recall?.words && sung && !this.open!.lines.length) {
+      this.open!.lines.push({ text: recall.words })
+    }
+    if (!this.open) {
+      this.begin(this.items.length ? "verse" : "intro", { played: true })
+      // Words with no heading are a verse; chords alone are an intro or an interlude.
+      if (sung) Object.assign(this.open!, { kind: "verse", played: false })
+      else if (this.items.length) this.open!.kind = "interlude"
+    } else if (sung && this.open.closes === "blank" && !this.open.keys.length) {
+      // The chords above these words were theirs.
+      if (!this.open.lines.length) Object.assign(this.open, { kind: "verse", played: false })
+    }
+    if (sung) this.open!.lines.push({ passes: this.passes, text: sung })
+    else this.open!.played = true
+  }
+
+  private heading(heading: Heading, line: string) {
+    this.close()
+    const key = fold(line.split(":")[0].replace(/\//g, ""))
+    const known = this.has(heading.kind, heading.number)
+    const words = heading.rest ? sungLine(heading.rest) : null
+    // After a counted heading the colon introduces a cue: "Verso 3 (x2): suave".
+    if (known && heading.again) {
+      this.items.push({ type: "ref", target: key, count: heading.count })
+      return
+    }
+    this.begin(heading.kind, { number: heading.number, keys: [key], count: heading.count })
+    if (known && words) {
+      this.open!.recall = { target: key, words: heading.count === 1 ? words : "" }
+      return
+    }
+    if (words && heading.count === 1) this.open!.lines.push({ text: words })
+    else if (heading.rest && !words) this.open!.played = true
+  }
+
+  private comment(raw: string) {
+    if (this.open?.closes === "end") return
+    const value = parseValue(raw)
+    const heading = parseHeading(value.name)
+    const named = this.wanted.has(fold(value.name))
+    if (!heading && !named) return
+
+    this.close()
+    const count = Math.max(value.count, heading?.count ?? 1)
+    const keys = [fold(value.name)]
+    if (heading?.again && this.has(heading.kind, heading.number)) {
+      this.items.push({ type: "ref", target: keys[0], count })
+      return
+    }
+    this.begin(heading?.kind ?? "verse", {
+      number: heading?.number,
+      name: heading ? undefined : value.name,
+      keys,
+      flags: value.flags.filter((f) => f !== "label"),
+      closes: "boundary",
+      count
+    })
+  }
+
+  private directive(name: string, raw: string) {
+    const env = /^start_of_(.+)$/.exec(name)?.[1] ?? ENVIRONMENTS.get(name)
+    if (END.test(name)) {
+      if (name === "end_of_volta" || name === "eovt") this.passes = undefined
+      else if (this.skipping) this.skipping = false
+      else if (name === "end_of_box" || name === "ebox") {
+        if (this.open?.closes === "end") this.close()
+      } else this.close()
+      return
+    }
+    // A directive inside a tab nobody closed means the tab is over.
+    if (env) this.skipping = false
+    if (env === "volta") return this.volta(raw)
+    if (env === "extend") return this.extend(parseValue(raw))
+    if (env === "box") return this.box(parseValue(raw))
+    if (env) return this.environment(env.replace(/_/g, " "), parseValue(raw))
+    if (this.skipping) return
+    if (COMMENT.test(name)) return this.comment(raw)
+    if (name === "chorus") {
+      this.close()
+      this.items.push({ type: "ref", target: "{chorus}", count: 1 })
+    }
+    if (name === "repeat") {
+      this.close()
+      const value = parseValue(raw)
+      const count = Math.max(value.count, parseHeading(value.name)?.count ?? 1)
+      if (value.name) this.items.push({ type: "ref", target: fold(value.name), count })
+    }
+  }
+
+  private volta(label: string) {
+    if (!this.open) this.begin("verse", {})
+    const passes = parsePasses(label)
+    this.endings += 1
+    this.passes = passes.length ? passes : [this.endings]
+  }
+
+  /** A heading with nothing under it names the block it sits on, or one of its own kind. */
+  private adopt(kind: SectionKind | undefined): Part | null {
+    const above = this.open
+    if (!above || above.closes === "end" || above.lines.length || above.played) return null
+    if (above.apart && above.kind !== kind) return null
+    this.open = null
+    return above
+  }
+
+  private environment(env: string, value: Value) {
+    const hidden = env === "tab" || env === "grid"
+    const fromName = parseHeading(value.name)
+    const above = this.adopt(fromName?.kind ?? kindOf(env))
+    if (hidden && !value.name) {
+      this.close()
+      this.skipping = true
+      return
+    }
+    const kind =
+      fromName?.kind ??
+      // "Intro Piano" on a box: the first word says what it is.
+      (env === "box" ? kindOf(fold(value.name).split(" ")[0]) : undefined) ??
+      (value.flags.includes("tag") ? "tag" : undefined) ??
+      kindOf(env) ??
+      above?.kind ??
+      (hidden ? "interlude" : "verse")
+    const own = value.label ?? (value.name || undefined)
+    this.begin(kind, {
+      number: fromName?.number ?? above?.number,
+      // A part word is named like any other; anything else is the author's own name.
+      name: own ?? above?.name,
+      keys: [...(value.name ? [fold(value.name)] : []), ...(above?.keys ?? [])],
+      flags: value.flags.filter((f) => f !== "label"),
+      closes: "end",
+      count: Math.max(value.count, above?.count ?? 1),
+      played: hidden
+    })
+    if (hidden) {
+      this.close()
+      this.skipping = true
+    }
+  }
+
+  private box(value: Value) {
+    if (value.flags.includes("label") || /^(note|nota)s?\b/i.test(value.name)) {
+      this.close()
+      this.skipping = true
+      return
+    }
+    if (parseHeading(value.name) || this.wanted.has(fold(value.name))) {
+      this.environment("box", value)
+    }
+  }
+
+  private extend(value: Value) {
+    this.close()
+    this.begin("verse", {
+      name: value.label,
+      base: fold(value.name),
+      flags: value.flags.filter((f) => f !== "label"),
+      closes: "end",
+      count: value.count
+    })
+  }
+}
+
+// ---- laying out -------------------------------------------------------------------------------
+
+class Song {
+  private sections: SongSection[] = []
+  private order: string[] = []
+  private names = new Set<string>()
+  /** The names each part was given, one per time it is played. */
+  private played = new Map<Part, string[]>()
+  /** Once through the part with each of its endings: what a reference sings. */
+  private cycles = new Map<Part, string[]>()
+  private parts: Part[]
+  private reserved: Set<string>
+
+  constructor(private items: Item[]) {
+    this.parts = items.filter((i): i is Part => i.type === "part")
+    this.reserved = new Set(
+      this.parts.flatMap((p) => (p.number ? [fold(`${DISPLAY[p.kind]} ${p.number}`)] : []))
+    )
+  }
+
+  lay(): SongSections {
+    let chorus: Part | undefined
+    const before: Part[] = []
+    for (const item of this.items) {
+      if (item.type === "part") {
+        this.playAll(this.namesOf(item))
+        before.push(item)
+        if (item.kind === "chorus") chorus = item
+      } else {
+        const part =
+          item.target === "{chorus}"
+            ? (chorus ?? this.parts.find((p) => p.kind === "chorus"))
+            : this.find(item.target, before)
+        if (!part) continue
+        this.namesOf(part)
+        const names = this.cycles.get(part)!
+        for (let i = 0; i < item.count; i++) this.playAll(names)
+      }
+    }
+    return { sections: this.sections, order: this.order }
+  }
+
+  private playAll(names: string[]) {
+    for (const name of names) if (this.order.length < MAX_ORDER) this.order.push(name)
+  }
+
+  /** The latest part before the reference that answers to `target`, else the first after it. */
+  private find(target: string, before: Part[], not?: Part): Part | undefined {
+    const others = [
+      ...[...before].reverse(),
+      ...this.parts.filter((p) => !before.includes(p))
+    ].filter((p) => p !== not)
+    const written = others.find((p) => p.keys.includes(target) || fold(p.name ?? "") === target)
+    if (written) return written
+    const given = others.find((p) => this.played.get(p)?.some((n) => fold(n) === target))
+    if (given) return given
+    const heading = parseHeading(target)
+    if (!heading) return undefined
+    return others.find(
+      (p) => p.kind === heading.kind && (!heading.number || p.number === heading.number)
+    )
+  }
+
+  /** Names the part's passes, once, and returns them in the order they are sung. */
+  private namesOf(part: Part): string[] {
+    const known = this.played.get(part)
+    if (known) return known
+    this.played.set(part, [])
+
+    const endings = Math.max(1, ...part.lines.flatMap((l) => l.passes ?? []))
+    const total = Math.max(part.count, endings)
+    const words = (pass: number) =>
+      part.lines
+        .filter((l) => !l.passes || l.passes.includes(pass))
         .map((l) => l.text)
         .join("\n")
         .trim()
-      if (!lyrics) continue
-      const name = this.add(open, lyrics)
-      this.play(name)
-      if (!made.includes(name)) made.push(name)
+
+    const earlier = this.parts.slice(0, this.parts.indexOf(part))
+    const base = part.base === undefined ? undefined : this.find(part.base, earlier, part)
+    const before = base
+      ? this.namesOf(base).map((n) => this.sections.find((s) => s.name === n)!)
+      : []
+    const shaped = base ? { ...part, kind: base.kind } : part
+
+    const names: string[] = []
+    for (let i = 0; i < total; i++) {
+      const own = words((i % endings) + 1)
+      const prior = before.length ? before[i % before.length].lyrics : ""
+      names.push(this.add(shaped, [prior, own].filter(Boolean).join("\n")))
     }
-    if (open.key && made.length) this.names.set(open.key, made)
+    // A block written with no content at all replays the part it names.
+    if (!part.lines.length && !part.played && !base) {
+      const same = this.parts.find(
+        (p) =>
+          p !== part &&
+          p.kind === part.kind &&
+          (!part.name || fold(p.name ?? "") === fold(part.name))
+      )
+      if (same) {
+        this.drop(names)
+        const again = this.namesOf(same)
+        names.splice(0, names.length, ...Array.from({ length: part.count }, () => again).flat())
+        this.cycles.set(part, this.cycles.get(same)!)
+      }
+    }
+    if (!this.cycles.has(part)) this.cycles.set(part, names.slice(0, endings))
+    this.played.set(part, names)
+    return names
   }
 
-  /** A block with nothing to sing: the part it names again, else an instrumental one. */
-  private silent(open: Open) {
-    const known = open.name ? this.find(open.name) : this.sections.find((s) => s.kind === open.kind)
-    const name = known?.name ?? this.add(open, "")
-    for (let i = 0; i < open.count; i++) this.play(name)
-    if (open.key) this.names.set(open.key, [name])
+  /** Takes back parts that were only just made for an empty block. */
+  private drop(names: string[]) {
+    for (const name of new Set(names)) {
+      this.sections = this.sections.filter((s) => s.name !== name)
+      this.names.delete(fold(name))
+    }
   }
 
   /** The name of the part with these words, new or already there. */
-  private add(open: Pick<Open, "kind" | "number" | "name">, lyrics: string): string {
-    const same = this.sections.find((s) => s.kind === open.kind && s.lyrics === lyrics)
+  private add(part: Part, lyrics: string): string {
+    const wanted = part.name ?? DISPLAY[part.kind]
+    const same = this.sections.find(
+      (s) =>
+        s.kind === part.kind &&
+        s.lyrics === lyrics &&
+        // Instrumentals have no words to tell them apart, so the name does.
+        (lyrics !== "" || fold(s.name) === fold(part.number ? `${wanted} ${part.number}` : wanted))
+    )
     if (same) return same.name
-    const taken = new Set(this.sections.map((s) => fold(s.name)))
-    const free = (base: string, from: number) => {
+
+    const free = (from: number) => {
       let n = from
-      while (taken.has(fold(`${base} ${n}`))) n++
-      return `${base} ${n}`
+      while (this.names.has(fold(`${wanted} ${n}`)) || this.reserved.has(fold(`${wanted} ${n}`)))
+        n++
+      return `${wanted} ${n}`
     }
-    const base = open.name ?? DISPLAY[open.kind]
     let name: string
-    if (open.name) name = taken.has(fold(base)) ? free(base, 2) : base
-    else if (open.number) {
-      name = `${base} ${open.number}`
-      if (taken.has(fold(name))) name = free(base, open.number + 1)
-    } else if (open.kind === "verse") name = free(base, 1)
-    else name = taken.has(fold(base)) ? free(base, 2) : base
-    this.sections.push({ name, kind: open.kind, lyrics })
+    if (part.name) name = this.names.has(fold(wanted)) ? free(2) : wanted
+    else if (part.number) {
+      name = `${wanted} ${part.number}`
+      if (this.names.has(fold(name))) name = free(part.number + 1)
+    } else if (part.kind === "verse") name = free(1)
+    else name = this.names.has(fold(wanted)) ? free(2) : wanted
+
+    this.names.add(fold(name))
+    this.sections.push({
+      name,
+      kind: part.kind,
+      lyrics,
+      ...(part.flags.length ? { flags: part.flags } : {})
+    })
     return name
-  }
-
-  private find(name: string): SongSection | undefined {
-    const named = this.names.get(fold(name))?.[0]
-    const wanted = fold(named ?? name)
-    const exact = this.sections.find((s) => fold(s.name) === wanted)
-    if (exact) return exact
-    const heading = parseHeading(name)
-    return heading && !heading.number
-      ? this.sections.find((s) => s.kind === heading.kind)
-      : undefined
-  }
-
-  private replay(heading: Heading): boolean {
-    const ofKind = this.sections.filter((s) => s.kind === heading.kind)
-    const part = heading.number
-      ? ofKind.find((s) => s.name.endsWith(` ${heading.number}`))
-      : ofKind[0]
-    if (part) this.play(part.name)
-    return !!part
-  }
-
-  private play(name: string) {
-    if (this.order.length < MAX_ORDER) this.order.push(name)
   }
 }
 
 export function splitSections(lyrics: string | null | undefined): SongSections {
   if (!lyrics) return { sections: [], order: [] }
-  return new Splitter().run(normalizeLyricsText(stripChordShapes(lyrics)))
+  const source = normalizeLyricsText(stripChordShapes(lyrics))
+  return new Song(new Reader(tokens(source)).read()).lay()
 }

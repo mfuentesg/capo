@@ -60,7 +60,7 @@ describe("splitSections", () => {
   it("takes a part word followed by nothing as that part again", () => {
     const out = splitSections("CORO:\nAleluya\n\nuno\n\nCoro(x2): Aleluya...\n\ndos")
     expect(out.sections.map((s) => s.name)).toEqual(["Coro", "Verso 1", "Verso 2"])
-    expect(out.order).toEqual(["Coro", "Verso 1", "Coro", "Verso 2"])
+    expect(out.order).toEqual(["Coro", "Verso 1", "Coro", "Coro", "Verso 2"])
   })
 
   it("drops tab blocks, keeping the chord-only intro as a part", () => {

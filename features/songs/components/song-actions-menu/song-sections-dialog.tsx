@@ -35,7 +35,9 @@ export function SongSectionsDialog({ lyrics, open, onOpenChange }: SongSectionsD
           {sections.map((section) => (
             <li key={section.name} className="space-y-1">
               <h3 className="text-sm font-semibold">{section.name}</h3>
-              <p className="whitespace-pre-line text-sm text-muted-foreground">{section.lyrics}</p>
+              <p className="whitespace-pre-line text-sm text-muted-foreground">
+                {section.lyrics || s.instrumental}
+              </p>
             </li>
           ))}
         </ul>

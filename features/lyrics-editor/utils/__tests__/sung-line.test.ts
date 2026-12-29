@@ -8,7 +8,12 @@ describe("sungLine", () => {
     ["Declaro hoy, que sano soy (Redoble x 5)", "Declaro hoy, que sano soy"],
     ["Jesús borró nuestra maldad (X2)", "Jesús borró nuestra maldad"],
     ["//Cantad, cantad// (sube a A mayor en el coro)", "Cantad, cantad"],
-    ["San_to", "San_to"]
+    ["San_to", "San_to"],
+    ["Santo (solo Tú)", "Santo (solo Tú)"],
+    ["(Solo a Ti)", "(Solo a Ti)"],
+    ["(baja tu gloria)", "(baja tu gloria)"],
+    ["Gloria (mi alabanza sube a Ti)", "Gloria (mi alabanza sube a Ti)"],
+    ["Santo (solo de piano)", "Santo"]
   ])("%s", (input, sung) => expect(sungLine(input)).toBe(sung))
 
   it.each([

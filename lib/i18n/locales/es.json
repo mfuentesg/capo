@@ -288,6 +288,7 @@
       }
     },
     "sections": {
+      "instrumental": "Instrumental",
       "action": "Ver partes",
       "title": "Partes de la canción",
       "order": "Orden",

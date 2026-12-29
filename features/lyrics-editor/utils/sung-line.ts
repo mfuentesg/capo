@@ -4,8 +4,21 @@ const NOTE = /^[A-G][#b]?/
 const QUALITY = /^(maj|min|sus|dim|aug|add|m|M|°|º)/
 const SYMBOL = /^[0-9+\-#b()]/
 const TAB_LINE = /^\s*[eBGDAE]\|[-0-9hpx|/\\\s]*$/
-const CUE = /\b(x\s*\d+|\d+\s*x|solo|piano|redoble|sube|baja)\b/i
-const REPEAT_COUNT = /^(x\s*\d+|\d+\s*x)$/i
+const COUNT = /^\(?(x\d+|\d+x)\)?$/i
+const NO_CHORD = /^n\.?c\.?$/i
+const NAVIGATION = /^(d\.?c\.?|d\.?s\.?)(\s+al\s+(coda|fine))?\.?$/i
+const INSTRUMENT =
+  /^((other|electric|acoustic)\s+)?(bass|bajo|guitar|guitarra(\s+(el[eé]ctrica|ac[uú]stica))?|piano|keys|teclado|drums|bater[ií]a|sax|viol[ií]n)\s*:?/i
+
+const TARGET = "(a\\s+[A-G][#b]?(\\s.*)?|(un\\s+|medio\\s+)?tono(\\s.*)?)"
+/** A parenthesis that is only an instruction for the band: the whole of it, never a part. */
+const CUES = [
+  /^(x\s*\d+|\d+\s*x)$/i,
+  /^redoble(\s*x\s*\d+)?$/i,
+  /^s[oó]lo\s+(de\s+)?(piano|guitarra|bater[ií]a|bajo|teclado|voces|voz)$/i,
+  /^(piano|guitarra)\s+solo$/i,
+  new RegExp(`^(sube|baja)\\s+${TARGET}$`, "i")
+]
 
 /** `C`, `F#m7`, `E11+`, `A7M(9)`, `Eb7(4/9)`, `D/F#`. */
 function isChord(word: string): boolean {
@@ -28,13 +41,14 @@ function isChord(word: string): boolean {
   return true
 }
 
-/** At least one chord and nothing else but bar lines and dashes. */
-function onlyChords(text: string): boolean {
+/** Chords, bar lines, dashes and counts, with nothing to sing among them. */
+export function onlyChords(text: string): boolean {
   const words = text
     .split(/\s+/)
+    .filter((w) => !COUNT.test(w) && !NO_CHORD.test(w))
     .map((w) => w.replace(/^[.,:|-]+|[.,:|-]+$/g, ""))
     .filter(Boolean)
-  return words.length > 0 && words.every(isChord)
+  return words.every(isChord)
 }
 
 /** `null` when nothing is sung on the line; a blank line stays blank. */
@@ -42,15 +56,27 @@ export function sungLine(line: string): string | null {
   if (!line.trim()) return ""
   if (TAB_LINE.test(line)) return null
 
+  const hadChords = line.includes("[")
   const clean = line.replace(/\u200b/g, " ").replace(/\[[^\]]*\]/g, "")
-  const words = clean
+  let words = clean
     .replace(/\(([^()]*(?:\([^()]*\))?[^()]*)\)/g, (group, inner: string) =>
-      onlyChords(inner) || CUE.test(inner) ? "" : group
+      onlyChords(inner) || CUES.some((cue) => cue.test(inner.trim())) ? "" : group
     )
     .replace(/\/\//g, "")
     .replace(/\s+/g, " ")
     .trim()
+  // "Santo x2": the count is for the band.
+  words = words.replace(/\s+(x\s?\d+|\d+x)$/i, "").trim()
 
-  if (!/[\p{L}\p{N}]/u.test(words) || onlyChords(words) || REPEAT_COUNT.test(words)) return null
+  // "Bass: [Gm] x2", "Bajo x2": an instrument and what it plays.
+  const label = INSTRUMENT.exec(words)
+  if (label) {
+    const rest = words.slice(label[0].length).trim()
+    const marked =
+      label[0].endsWith(":") || hadChords || words !== clean.replace(/\s+/g, " ").trim()
+    if (marked && onlyChords(rest)) return null
+  }
+
+  if (!/[\p{L}\p{N}]/u.test(words) || NAVIGATION.test(words) || onlyChords(words)) return null
   return words
 }

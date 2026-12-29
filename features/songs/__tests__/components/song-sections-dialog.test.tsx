@@ -19,3 +19,8 @@ it("says so when no part is found", () => {
   open("")
   expect(screen.getByText("No se detectaron partes. Revisa la letra.")).toBeInTheDocument()
 })
+
+it("says which parts have nothing to sing", () => {
+  open("{soi}\n[C]\n{eoi}")
+  expect(screen.getByText("Instrumental")).toBeInTheDocument()
+})

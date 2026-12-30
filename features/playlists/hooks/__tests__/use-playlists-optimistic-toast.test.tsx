@@ -1,8 +1,12 @@
 import { renderHook, act, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { useArchivePlaylist, useDeletePlaylist } from "../use-playlists"
-import { archivePlaylistAction, deletePlaylistAction } from "../../api/actions"
+import { useArchivePlaylist, useCreatePlaylist, useDeletePlaylist } from "../use-playlists"
+import {
+  archivePlaylistAction,
+  createPlaylistWithResultAction,
+  deletePlaylistAction
+} from "../../api/actions"
 import { playlistsKeys } from "../query-keys"
 import type { Playlist } from "../../types"
 
@@ -22,7 +26,7 @@ jest.mock("../../api/actions", () => ({
   unarchivePlaylistAction: jest.fn(),
   deletePlaylistAction: jest.fn(),
   updatePlaylistAction: jest.fn(),
-  createPlaylistAction: jest.fn(),
+  createPlaylistWithResultAction: jest.fn(),
   addSongToPlaylistAction: jest.fn(),
   addSongsToPlaylistAction: jest.fn(),
   reorderPlaylistSongsAction: jest.fn()
@@ -67,5 +71,23 @@ describe("optimistic playlist toasts", () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
     expect(toast.error).toHaveBeenCalledWith(expect.any(String), { id: "toast-1" })
     expect(queryClient.getQueryData<Playlist[]>(playlistsKeys.lists())).toHaveLength(1)
+  })
+
+  it("says why a creation was rejected", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {})
+    ;(createPlaylistWithResultAction as jest.Mock).mockResolvedValue({
+      ok: false,
+      message: "new row violates row-level security policy",
+      code: "42501"
+    })
+    const { result } = renderHook(() => useCreatePlaylist(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ playlist, userId: "u1" }).catch(() => {})
+    })
+
+    expect(toast.error).toHaveBeenCalledWith("Something went wrong", {
+      description: "You don't have permission to create playlists in this workspace"
+    })
   })
 })

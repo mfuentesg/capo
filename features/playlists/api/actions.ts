@@ -108,8 +108,7 @@ export async function createPlaylistAction(
 }
 
 export type CreatePlaylistResult =
-  | { ok: true; playlist: Playlist }
-  | { ok: false; message: string; code?: string }
+  { ok: true; playlist: Playlist } | { ok: false; message: string; code?: string }
 
 /**
  * Same as createPlaylistAction, but returns the failure instead of throwing.

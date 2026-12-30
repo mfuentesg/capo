@@ -12,7 +12,29 @@ describe("splitSections", () => {
   })
 
   it("keeps the name a directive gives", () => {
-    expect(names("{sov: Primera Parte}\nuno\n{eov}")).toEqual(["Primera Parte"])
+    expect(names("{sov: Vamp final}\nuno\n{eov}")).toEqual(["Vamp final"])
+  })
+
+  it.each([
+    ["{sov: Primera Parte}", "Verso 1"],
+    ["{sov: Segunda Parte}", "Verso 2"],
+    ["{sov: 1ª Parte}", "Verso 1"],
+    ["{sov: Verse 3}", "Verso 3"],
+    ["{sov: Estrofa}", "Verso 1"],
+    ["{soc: Estribillo}", "Coro"],
+    ["{soc: Estribillo 2}", "Coro 2"],
+    ["{soc: Refrão}", "Coro"],
+    ["{sov: Pre-Estribillo}", "Pre-coro"],
+    ["{soc: Coro 2 + corte}", "Coro 2 + corte"],
+    ["{soc: Refrão (Tag)}", "Refrão (Tag)"]
+  ])("names %s as %s", (open, name) => {
+    const end = open.startsWith("{soc") ? "{eoc}" : "{eov}"
+    expect(names(`${open}\nuno\n${end}`)).toEqual([name])
+  })
+
+  it("plays a renamed part again by the name it was written with", () => {
+    const out = splitSections("{soc: Estribillo}\na\n{eoc}\n{repeat: Estribillo}")
+    expect(out.order).toEqual(["Coro", "Coro"])
   })
 
   it.each([

@@ -713,10 +713,6 @@
     "pre_chorus": "Pre-Chorus",
     "comment": "Comment"
   },
-  "activity": {
-    "noActivity": "No activity yet",
-    "noActivityDescription": "Your recent actions will appear here"
-  },
   "validation": {
     "required": "{field} is required",
     "tooLong": "{field} is too long",

@@ -103,7 +103,6 @@ This project uses **Feature-Based Architecture (FBA)** for better code organizat
 
 | Feature | Purpose |
 |---|---|
-| `activity` | Real-time activity tracking across the app |
 | `app-context` | Global context for team/bucket switching and view filters |
 | `auth` | Google OAuth authentication via Supabase Auth |
 | `chord-audio` | Chord audio playback via Tone.js MIDI sampler |

@@ -27,7 +27,6 @@ The teams feature manages teams, allowing users to create, manage, and collabora
 ### Hooks
 
 - `useTeams` - Hook for managing teams data
-- `useTeamRealtime` - Hook for real-time team membership updates
 
 ### API
 
@@ -81,7 +80,7 @@ const newTeam = await createTeam({ name: "My Band" })
 ```
 features/teams/
 ├── components/       # UI components
-├── hooks/            # Custom hooks (useTeams, useTeamRealtime)
+├── hooks/            # Custom hooks (useTeams)
 ├── types/            # TypeScript types
 ├── api/              # Server actions
 ├── lib/              # Internal utilities

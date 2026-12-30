@@ -1,2 +1,0 @@
-// Song draft hooks
-export {}

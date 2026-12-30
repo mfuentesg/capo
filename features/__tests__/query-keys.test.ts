@@ -1,4 +1,3 @@
-import { activityKeys } from "@/features/activity/hooks/query-keys"
 import { playlistsKeys } from "@/features/playlists/hooks/query-keys"
 import { songsKeys } from "@/features/songs/hooks/query-keys"
 import { teamsKeys } from "@/features/teams/hooks/query-keys"
@@ -6,12 +5,6 @@ import { teamsKeys } from "@/features/teams/hooks/query-keys"
 describe("query key factories", () => {
   const personalContext = { type: "personal" as const, userId: "user-1" }
   const teamContext = { type: "team" as const, teamId: "team-1", userId: "user-1" }
-
-  it("builds activity query keys", () => {
-    expect(activityKeys.all).toEqual(["activity"])
-    expect(activityKeys.lists()).toEqual(["activity", "list"])
-    expect(activityKeys.list(personalContext)).toEqual(["activity", "list", personalContext])
-  })
 
   it("builds playlist query keys", () => {
     expect(playlistsKeys.all).toEqual(["playlists"])

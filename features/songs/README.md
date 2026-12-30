@@ -9,7 +9,6 @@ The songs feature manages the song library, providing components, hooks, and uti
 ### Components
 
 - `SongsClient` - Main container component for song library management
-- `SongDetail` - Displays detailed information about a single song
 - `SongList` - Renders a list of songs with filtering and search
 - `SongItem` - Individual song item component
 - `KeySelect` - Dropdown for selecting musical keys
@@ -33,7 +32,6 @@ The songs feature manages the song library, providing components, hooks, and uti
 
 - `Song` - Song type definition (includes `capo`, `transpose`, `status`, `team_id`)
 - `GroupBy` - Grouping options type
-- `SongDetailProps` - Props for SongDetail component
 - `SongListProps` - Props for SongList component
 - `SongsClientProps` - Props for SongsClient component
 - `BPMRange` - BPM range type

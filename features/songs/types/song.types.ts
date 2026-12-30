@@ -44,13 +44,6 @@ export interface UserPreferences {
 
 export type GroupBy = "none" | "key" | "artist" | "bucket"
 
-export interface SongDetailProps {
-  song: Song
-  onClose: () => void
-  onUpdate: (songId: string, updates: Partial<Song>) => void
-  onDelete: (songId: string) => void
-}
-
 export type BPMRange = "all" | "slow" | "medium" | "fast"
 
 export interface SongListProps {

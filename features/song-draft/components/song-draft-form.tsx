@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { KeySelect, CifraClubImportDialog } from "@/features/songs"
+import { KeySelect, CifraClubImportDialog, CIFRACLUB_IMPORT_ENABLED } from "@/features/songs"
 import type { CifraClubParsedSong } from "@/features/songs"
 import { convertChordAboveLyricsBlocks } from "@/features/lyrics-editor/convert"
 import { Textarea } from "@/components/ui/textarea"
@@ -196,16 +196,18 @@ export function SongDraftForm({
                   <FormItem>
                     <div className="flex items-center justify-between gap-2">
                       <FormLabel>{t.songs.lyricsTitle}</FormLabel>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => setIsImportOpen(true)}
-                      >
-                        <Music4 className="h-4 w-4" />
-                        {t.songs.cifraImport.button}
-                      </Button>
+                      {CIFRACLUB_IMPORT_ENABLED && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5"
+                          onClick={() => setIsImportOpen(true)}
+                        >
+                          <Music4 className="h-4 w-4" />
+                          {t.songs.cifraImport.button}
+                        </Button>
+                      )}
                     </div>
                     <FormControl>
                       <Textarea

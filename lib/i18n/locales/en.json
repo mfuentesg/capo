@@ -336,7 +336,7 @@
     "lyricsInputPlaceholder": "Paste or type the lyrics. Chords can go on the line above.",
     "details": "Details (optional)",
     "emptyLibraryTitle": "Your library is empty",
-    "emptyLibraryDescription": "Add your first song by pasting its lyrics or importing it from CifraClub.",
+    "emptyLibraryDescription": "Add your first song by pasting its lyrics and chords.",
     "nothingMatches": "Nothing matches “{query}”",
     "nothingMatchesFilters": "Nothing matches these filters",
     "clearSearch": "Clear search",

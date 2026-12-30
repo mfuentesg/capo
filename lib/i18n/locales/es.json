@@ -336,7 +336,7 @@
     "lyricsInputPlaceholder": "Pega o escribe la letra. Los acordes pueden ir en la línea de arriba.",
     "details": "Detalles (opcional)",
     "emptyLibraryTitle": "Tu biblioteca está vacía",
-    "emptyLibraryDescription": "Agrega tu primera canción pegando la letra o importándola de CifraClub.",
+    "emptyLibraryDescription": "Agrega tu primera canción pegando su letra con acordes.",
     "nothingMatches": "Nada coincide con «{query}»",
     "nothingMatchesFilters": "Nada coincide con estos filtros",
     "clearSearch": "Limpiar búsqueda",

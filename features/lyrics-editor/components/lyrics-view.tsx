@@ -35,7 +35,8 @@ import {
   useSetSongTags,
   useTags,
   useCreateTag,
-  CifraClubImportDialog
+  CifraClubImportDialog,
+  CIFRACLUB_IMPORT_ENABLED
 } from "@/features/songs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
@@ -716,10 +717,12 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                         <Wand2 className="h-4 w-4" />
                         {t.songs.lyrics.parseChords}
                       </DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => setIsCifraImportOpen(true)}>
-                        <Music4 className="h-4 w-4" />
-                        {t.songs.lyrics.importFromCifraClub}
-                      </DropdownMenuItem>
+                      {CIFRACLUB_IMPORT_ENABLED && (
+                        <DropdownMenuItem onSelect={() => setIsCifraImportOpen(true)}>
+                          <Music4 className="h-4 w-4" />
+                          {t.songs.lyrics.importFromCifraClub}
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onSelect={openReference}>
                         <BookOpen className="h-4 w-4" />
                         {t.songs.lyrics.chordproReference}
@@ -1025,13 +1028,15 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       {hasOpenedReference && (
         <LazyChordProReference open={isReferenceOpen} onOpenChange={setIsReferenceOpen} />
       )}
-      <CifraClubImportDialog
-        mode="replace-lyrics"
-        hasExistingLyrics={editedLyrics.trim().length > 0}
-        open={isCifraImportOpen}
-        onOpenChange={setIsCifraImportOpen}
-        onImported={handleCifraClubImport}
-      />
+      {CIFRACLUB_IMPORT_ENABLED && (
+        <CifraClubImportDialog
+          mode="replace-lyrics"
+          hasExistingLyrics={editedLyrics.trim().length > 0}
+          open={isCifraImportOpen}
+          onOpenChange={setIsCifraImportOpen}
+          onImported={handleCifraClubImport}
+        />
+      )}
     </div>
   )
 })

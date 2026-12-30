@@ -206,7 +206,7 @@
     "songTitle": "Song Title",
     "songTitlePlaceholder": "Song title",
     "addLyricsDescription": "Add lyrics to your song using ChordPro format",
-    "enterSongDetails": "Enter the basic song information. You can add lyrics in the next step.",
+    "enterSongDetails": "A title is enough. Paste the lyrics if you have them.",
     "songSettingsInfo": "Settings like capo and transpose will be available after the song is created.",
     "artistPlaceholder": "Artist name",
     "selectKey": "Select key",

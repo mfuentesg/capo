@@ -72,9 +72,14 @@ export function PlaylistDraftItem({ song, index, frequency, onRemove }: Playlist
             <Music2 className="h-3 w-3" />
             {song.key}
           </Badge>
-          <Badge variant="secondary" className={cn("gap-1 text-xs", getBpmColorClasses(song.bpm))}>
-            {song.bpm} BPM
-          </Badge>
+          {song.bpm > 0 && (
+            <Badge
+              variant="secondary"
+              className={cn("gap-1 text-xs", getBpmColorClasses(song.bpm))}
+            >
+              {song.bpm} BPM
+            </Badge>
+          )}
           {frequency && <FrequencyBadge frequency={frequency} />}
           {song.tags?.map((tag) => (
             <TagBadge key={tag.id} tag={tag} />

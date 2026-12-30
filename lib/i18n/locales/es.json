@@ -206,7 +206,7 @@
     "songTitle": "Título de la canción",
     "songTitlePlaceholder": "Título de la canción",
     "addLyricsDescription": "Agrega letra a tu canción usando formato ChordPro",
-    "enterSongDetails": "Ingresa la información básica de la canción. Puedes agregar letra en el siguiente paso.",
+    "enterSongDetails": "Basta con el título. Pega la letra si la tienes.",
     "songSettingsInfo": "Configuraciones como capo y transposición estarán disponibles después de crear la canción.",
     "artistPlaceholder": "Nombre del artista",
     "selectKey": "Selecciona una tonalidad",

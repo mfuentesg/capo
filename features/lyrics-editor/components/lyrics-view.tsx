@@ -792,7 +792,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     {!transpose.isAtDefault() && (
                       <button
                         onClick={transpose.reset}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors"
                         aria-label={t.songs.reset}
                       >
                         <Music2 className="h-3 w-3" />
@@ -803,7 +803,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     {!capo.isAtDefault() && (
                       <button
                         onClick={capo.reset}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-violet-500/10 text-violet-600 dark:text-violet-400 hover:bg-violet-500/20 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-violet-500/10 text-violet-600 dark:text-violet-400 hover:bg-violet-500/20 transition-colors"
                         aria-label={t.songs.reset}
                       >
                         <Guitar className="h-3 w-3" />
@@ -814,7 +814,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     {!font.isAtDefault() && (
                       <button
                         onClick={font.reset}
-                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-500 hover:bg-amber-500/20 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-500 hover:bg-amber-500/20 transition-colors"
                         aria-label={t.songs.reset}
                       >
                         <Type className="h-3 w-3" />

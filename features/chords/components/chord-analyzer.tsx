@@ -127,7 +127,7 @@ export function ChordAnalyzer() {
                         {result.name}
                       </span>
                       {result.confidence === "exact" && (
-                        <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary uppercase">
+                        <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-semibold text-primary uppercase">
                           {t.chords.analyzer.exact}
                         </span>
                       )}
@@ -143,7 +143,7 @@ export function ChordAnalyzer() {
                     )}
 
                     {result.missingNotes > 0 && (
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {t.chords.analyzer.missingNotes.replace("{count}", String(result.missingNotes))}
                       </p>
                     )}

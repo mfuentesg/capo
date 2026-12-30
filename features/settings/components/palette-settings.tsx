@@ -187,7 +187,7 @@ function PaletteCard({
       {/* Label */}
       <div className="px-2.5 py-2 bg-card">
         <p className="text-xs font-semibold leading-none text-foreground">{name}</p>
-        <p className="text-[10px] text-muted-foreground mt-0.5">{desc}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
       </div>
       {isActive && (
         <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
@@ -224,7 +224,7 @@ function FontCard({
         Aa
       </span>
       <span className="text-xs font-medium text-foreground leading-none">{font.name}</span>
-      <span className="text-[10px] text-muted-foreground">{font.desc}</span>
+      <span className="text-xs text-muted-foreground">{font.desc}</span>
       {isActive && (
         <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
       )}

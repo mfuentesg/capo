@@ -87,7 +87,7 @@ function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHead
             return (
               <span
                 key={flag}
-                className={`text-[9px] font-bold uppercase tracking-wide px-1 py-0.5 rounded leading-none ${cfg.className}`}
+                className={`text-xs font-bold uppercase tracking-wide px-1 py-0.5 rounded leading-none ${cfg.className}`}
               >
                 {cfg.label}
               </span>

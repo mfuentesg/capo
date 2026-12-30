@@ -36,7 +36,7 @@ function PillTrigger({
       <>
         <Avatar className="size-5 shrink-0">
           {team?.avatar_url && <AvatarImage src={team.avatar_url} alt={team.name} />}
-          <AvatarFallback className="rounded text-[9px] bg-primary/20">
+          <AvatarFallback className="rounded text-xs bg-primary/20">
             <TeamIcon icon={team?.icon ?? null} className="h-3 w-3" />
           </AvatarFallback>
         </Avatar>
@@ -74,7 +74,7 @@ function PillTrigger({
           </Avatar>
           <Avatar className="size-5 bg-background">
             {teams[0].avatar_url && <AvatarImage src={teams[0].avatar_url} alt={teams[0].name} />}
-            <AvatarFallback className="bg-muted text-[9px]">
+            <AvatarFallback className="bg-muted text-xs">
               <TeamIcon icon={teams[0].icon} className="h-3 w-3" />
             </AvatarFallback>
           </Avatar>

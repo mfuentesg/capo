@@ -136,7 +136,7 @@ export function TagSelector({
             variant="outline"
             size="sm"
             disabled={disabled}
-            className="h-6 gap-1 rounded-full px-2 text-[11px] border-dashed text-muted-foreground hover:text-foreground"
+            className="h-6 gap-1 rounded-full px-2 text-xs border-dashed text-muted-foreground hover:text-foreground"
           >
             <Plus className="h-3 w-3" />
             {t.songs.tags.addTag}
@@ -198,7 +198,7 @@ export function TagSelector({
               <>
                 {filtered.length > 0 && <div className="my-1 border-t" />}
                 <div className="px-2 py-1.5 space-y-2">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {t.songs.tags.createTag}:{" "}
                     <span className="font-medium text-foreground">&quot;{search.trim()}&quot;</span>
                   </p>

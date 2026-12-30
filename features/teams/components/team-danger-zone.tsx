@@ -155,7 +155,7 @@ function OwnerDangerActions({
                       <SelectItem key={member.user_id} value={member.user_id}>
                         <div className="flex items-center gap-2">
                           <span>{getMemberLabel(member)}</span>
-                          {member.role && <RoleBadge role={member.role} className="text-[10px]" />}
+                          {member.role && <RoleBadge role={member.role} className="text-xs" />}
                         </div>
                       </SelectItem>
                     ))}

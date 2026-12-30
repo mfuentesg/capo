@@ -474,7 +474,7 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 <div className="mt-5 rounded-xl bg-background/60 p-4 font-mono text-xs leading-7">
                   <span className="text-primary/70">{"{key: A}"}</span>
                   <br />
-                  <span className="text-violet-400 uppercase tracking-widest text-[10px]">
+                  <span className="text-violet-400 uppercase tracking-widest text-xs">
                     {"{start_of_verse: Verse 1}"}
                   </span>
                   <br />

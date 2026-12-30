@@ -129,7 +129,7 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
 
           {/* Row 2: role badge + public badge */}
           <div className="flex items-center gap-2 mt-1">
-            {team.role && <RoleBadge role={team.role} className="text-[10px]" />}
+            {team.role && <RoleBadge role={team.role} className="text-xs" />}
             {team.is_public && (
               <Badge variant="secondary" className="text-xs">
                 {t.teams.publicTeam}

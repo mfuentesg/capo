@@ -113,7 +113,7 @@ function CodeBlock({ code }: { code: string }) {
 function CategoryHeading({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 mt-7 mb-0.5 first:mt-4">
-      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/70 shrink-0">
+      <span className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground/70 shrink-0">
         {label}
       </span>
       <div className="flex-1 h-px bg-border" />
@@ -140,7 +140,7 @@ function DirectiveEntry({
         </code>
         {directive.shorthand && (
           <>
-            <span className="text-[11px] text-muted-foreground/60">{shorthandLabel}</span>
+            <span className="text-xs text-muted-foreground/60">{shorthandLabel}</span>
             <code className="text-[12px] font-mono font-semibold bg-muted/80 border border-border/50 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-300">
               {"{"}
               {directive.shorthand}

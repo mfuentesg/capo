@@ -477,7 +477,7 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
               </DialogTitle>
               <ChordPlayButton midiNotes={currentChord.midi} />
             </div>
-            <div className="mt-1 font-medium text-muted-foreground uppercase tracking-widest text-[12px] sm:text-[10px]">
+            <div className="mt-1 font-medium text-muted-foreground uppercase tracking-widest text-[12px] sm:text-xs">
               {isSavedShown
                 ? t.chords.songShape
                 : isAlgorithmic

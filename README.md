@@ -180,6 +180,18 @@ For local testing with Google Auth, create OAuth credentials with:
 
 - **Authorized redirect URIs**: `http://localhost:3000/auth/callback`
 
+#### Invitation emails in local development
+
+Copy `supabase/functions/.env.example` to `supabase/functions/.env` and add your Resend API key.
+With `RESEND_SIMULATE=true`, invitations go to [Resend's test addresses](https://resend.com/docs/dashboard/emails/send-test-emails)
+(`delivered+<name>@resend.dev`), never to the invited person. Invite `bounced@resend.dev` or
+`complained@resend.dev` to simulate those events. These sends count against your Resend quota.
+
+`supabase/seed.sql` points the database at the local Edge Function. It runs when the database is
+created or on `pnpm supabase db reset` (which wipes local data). On an existing database, apply the
+migration with `pnpm supabase migration up --local`, then run the statement in `seed.sql` in Studio.
+**Without it, the database calls the production function.**
+
 #### 3. Start Development Server
 
 ```bash

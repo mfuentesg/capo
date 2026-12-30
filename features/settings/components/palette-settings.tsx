@@ -118,9 +118,19 @@ const FONTS: FontEntry[] = [
     cssVar: "var(--font-plus-jakarta-sans)",
     desc: "Fresh & modern"
   },
-  { id: "montserrat", name: "Montserrat", cssVar: "var(--font-montserrat)", desc: "Bold & geometric" },
+  {
+    id: "montserrat",
+    name: "Montserrat",
+    cssVar: "var(--font-montserrat)",
+    desc: "Bold & geometric"
+  },
   { id: "lato", name: "Lato", cssVar: "var(--font-lato)", desc: "Clean & classic" },
-  { id: "space-grotesk", name: "Space Grotesk", cssVar: "var(--font-space-grotesk)", desc: "Technical & distinct" },
+  {
+    id: "space-grotesk",
+    name: "Space Grotesk",
+    cssVar: "var(--font-space-grotesk)",
+    desc: "Technical & distinct"
+  },
   { id: "manrope", name: "Manrope", cssVar: "var(--font-manrope)", desc: "Precise & modern" }
 ]
 
@@ -222,6 +232,10 @@ function FontCard({
   )
 }
 
+/** The choices offered; whatever someone already uses stays listed too. */
+const FEATURED_PALETTES: Palette[] = ["catppuccin", "nord", "rose-pine", "dracula"]
+const FEATURED_FONTS: UIFont[] = ["geist", "inter", "nunito"]
+
 export function PaletteSettings() {
   const { t } = useLocale()
   const { palette, setPalette } = usePalette()
@@ -251,12 +265,8 @@ export function PaletteSettings() {
             {t.settings.surpriseMe}
           </button>
         </div>
-        <div
-          className="grid grid-cols-2 gap-2"
-          role="radiogroup"
-          aria-label={t.settings.palette}
-        >
-          {PALETTES.map((p) => (
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.settings.palette}>
+          {PALETTES.filter((p) => FEATURED_PALETTES.includes(p.id) || p.id === palette).map((p) => (
             <PaletteCard
               key={p.id}
               palette={p}
@@ -277,13 +287,8 @@ export function PaletteSettings() {
           role="radiogroup"
           aria-label={t.settings.font}
         >
-          {FONTS.map((f) => (
-            <FontCard
-              key={f.id}
-              font={f}
-              isActive={font === f.id}
-              onSelect={() => setFont(f.id)}
-            />
+          {FONTS.filter((f) => FEATURED_FONTS.includes(f.id) || f.id === font).map((f) => (
+            <FontCard key={f.id} font={f} isActive={font === f.id} onSelect={() => setFont(f.id)} />
           ))}
         </div>
       </section>

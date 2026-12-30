@@ -1,31 +1,29 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { usePathname } from "next/navigation"
 import { OptimizedLogo } from "@/components/optimized-logo"
-import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer"
 import { NavLinks } from "@/components/layout/nav-links"
 import { ContextPill } from "@/components/layout/context-pill"
 import { UserProfileMenu } from "@/components/layout/user-profile-menu"
 import { useLocale } from "@/features/settings"
-import { Music, ListMusic, Users, Guitar } from "lucide-react"
+import { Music, ListMusic, Users } from "lucide-react"
 
 export function Navbar() {
   const { t } = useLocale()
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const pathname = usePathname()
+  // Only the lists can be narrowed to a team.
+  const filtered = ["/dashboard/songs", "/dashboard/playlists"].includes(pathname)
 
   const navItems = [
     { title: t.nav.songs, href: "/dashboard/songs", icon: Music },
     { title: t.nav.playlists, href: "/dashboard/playlists", icon: ListMusic },
-    { title: t.nav.chords, href: "/dashboard/chords", icon: Guitar },
     { title: t.nav.teams, href: "/dashboard/teams", icon: Users }
   ]
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background lg:bg-background/80 lg:backdrop-blur-sm">
       <div className="flex h-16 items-center px-4 sm:px-6 lg:px-8">
-        <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />
-
         <Link href="/dashboard/songs" className="mr-6 flex items-center lg:mr-8">
           <OptimizedLogo
             name="capo-text"
@@ -42,7 +40,7 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <ContextPill />
+          {filtered && <ContextPill />}
           <UserProfileMenu />
         </div>
       </div>

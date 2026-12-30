@@ -5,16 +5,7 @@ import { LanguageSwitcher } from "@/components/layout"
 import { cn } from "@/lib/utils"
 import type { getTranslations } from "@/lib/i18n/translations"
 import { LandingFeedbackSection } from "@/components/landing-feedback-section"
-import {
-  Music,
-  FileText,
-  ListMusic,
-  Users,
-  Share2,
-  ArrowRight,
-  Check,
-  Guitar
-} from "lucide-react"
+import { Music, FileText, ListMusic, Users, Share2, ArrowRight, Check, Guitar } from "lucide-react"
 import { GithubIcon } from "@/components/icons/github-icon"
 import { Button } from "@/components/ui/button"
 
@@ -62,7 +53,12 @@ const LIBRARY_SONGS = [
 const TEAM_MEMBERS = [
   { name: "Marco Rodriguez", role: "admin", initial: "MR", color: "bg-primary/20 text-primary" },
   { name: "Sarah Chen", role: "member", initial: "SC", color: "bg-green-500/20 text-green-500" },
-  { name: "Daniel Okafor", role: "member", initial: "DO", color: "bg-violet-500/20 text-violet-500" },
+  {
+    name: "Daniel Okafor",
+    role: "member",
+    initial: "DO",
+    color: "bg-violet-500/20 text-violet-500"
+  },
   { name: "Lucia Santos", role: "invited", initial: "LS", color: "bg-muted text-muted-foreground" }
 ]
 
@@ -89,12 +85,48 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
   const l = t.landing
 
   const features = [
-    { icon: Music, title: l.features.songLibrary.title, description: l.features.songLibrary.description, color: "text-blue-500", bg: "bg-blue-500/10" },
-    { icon: FileText, title: l.features.chordproEditor.title, description: l.features.chordproEditor.description, color: "text-violet-500", bg: "bg-violet-500/10" },
-    { icon: ListMusic, title: l.features.smartSetlists.title, description: l.features.smartSetlists.description, color: "text-primary", bg: "bg-primary/10" },
-    { icon: Users, title: l.features.teamCollab.title, description: l.features.teamCollab.description, color: "text-green-500", bg: "bg-green-500/10" },
-    { icon: Share2, title: l.features.instantSharing.title, description: l.features.instantSharing.description, color: "text-pink-500", bg: "bg-pink-500/10" },
-    { icon: Guitar, title: l.features.chordDiagrams.title, description: l.features.chordDiagrams.description, color: "text-amber-500", bg: "bg-amber-500/10" }
+    {
+      icon: Music,
+      title: l.features.songLibrary.title,
+      description: l.features.songLibrary.description,
+      color: "text-blue-500",
+      bg: "bg-blue-500/10"
+    },
+    {
+      icon: FileText,
+      title: l.features.chordproEditor.title,
+      description: l.features.chordproEditor.description,
+      color: "text-violet-500",
+      bg: "bg-violet-500/10"
+    },
+    {
+      icon: ListMusic,
+      title: l.features.smartSetlists.title,
+      description: l.features.smartSetlists.description,
+      color: "text-primary",
+      bg: "bg-primary/10"
+    },
+    {
+      icon: Users,
+      title: l.features.teamCollab.title,
+      description: l.features.teamCollab.description,
+      color: "text-green-500",
+      bg: "bg-green-500/10"
+    },
+    {
+      icon: Share2,
+      title: l.features.instantSharing.title,
+      description: l.features.instantSharing.description,
+      color: "text-pink-500",
+      bg: "bg-pink-500/10"
+    },
+    {
+      icon: Guitar,
+      title: l.features.chordDiagrams.title,
+      description: l.features.chordDiagrams.description,
+      color: "text-amber-500",
+      bg: "bg-amber-500/10"
+    }
   ]
 
   const highlights = [
@@ -106,12 +138,31 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
     l.highlights.publicLinks
   ]
 
-  const songLibraryFeatures = [l.songLibrarySection.feature1, l.songLibrarySection.feature2, l.songLibrarySection.feature3, l.songLibrarySection.feature4]
-  const teamsFeatures = [l.teamsSection.feature1, l.teamsSection.feature2, l.teamsSection.feature3, l.teamsSection.feature4]
-  const sharingFeatures = [l.sharingSection.feature1, l.sharingSection.feature2, l.sharingSection.feature3, l.sharingSection.feature4]
+  const songLibraryFeatures = [
+    l.songLibrarySection.feature1,
+    l.songLibrarySection.feature2,
+    l.songLibrarySection.feature3,
+    l.songLibrarySection.feature4
+  ]
+  const teamsFeatures = [
+    l.teamsSection.feature1,
+    l.teamsSection.feature2,
+    l.teamsSection.feature3,
+    l.teamsSection.feature4
+  ]
+  const sharingFeatures = [
+    l.sharingSection.feature1,
+    l.sharingSection.feature2,
+    l.sharingSection.feature3,
+    l.sharingSection.feature4
+  ]
 
   const roleLabel = (role: string) =>
-    role === "admin" ? l.teamsSection.roleAdmin : role === "member" ? l.teamsSection.roleMember : l.teamsSection.roleInvited
+    role === "admin"
+      ? l.teamsSection.roleAdmin
+      : role === "member"
+        ? l.teamsSection.roleMember
+        : l.teamsSection.roleInvited
 
   const roleBadgeClass = (role: string) =>
     role === "admin"
@@ -140,7 +191,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
             <ThemeToggle />
             <LanguageSwitcher />
             <Link href="/login">
-              <Button variant="outline" size="sm">{l.nav.signIn}</Button>
+              <Button variant="outline" size="sm">
+                {l.nav.signIn}
+              </Button>
             </Link>
           </div>
         </nav>
@@ -150,9 +203,25 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
       <section className="relative min-h-[100dvh] flex items-center px-6 pt-28 pb-20 overflow-hidden">
         {/* Gradient orbs */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full" style={{ background: "radial-gradient(circle, oklch(0.793 0.132 56 / 15%) 0%, transparent 70%)" }} />
-          <div className="absolute -top-20 right-0 h-[500px] w-[500px] rounded-full" style={{ background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)" }} />
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[400px] w-[800px] rounded-full" style={{ background: "radial-gradient(ellipse, oklch(0.793 0.132 56 / 8%) 0%, transparent 70%)" }} />
+          <div
+            className="absolute -top-40 -left-40 h-[600px] w-[600px] rounded-full"
+            style={{
+              background: "radial-gradient(circle, oklch(0.793 0.132 56 / 15%) 0%, transparent 70%)"
+            }}
+          />
+          <div
+            className="absolute -top-20 right-0 h-[500px] w-[500px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)"
+            }}
+          />
+          <div
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[400px] w-[800px] rounded-full"
+            style={{
+              background: "radial-gradient(ellipse, oklch(0.793 0.132 56 / 8%) 0%, transparent 70%)"
+            }}
+          />
         </div>
         {/* Dot grid */}
         <div
@@ -172,7 +241,7 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 {l.badge}
               </p>
 
-              <h1 className="text-6xl font-bold tracking-tighter leading-[0.92] sm:text-7xl lg:text-7xl xl:text-8xl">
+              <h1 className="text-[clamp(2.25rem,11vw,3.75rem)] font-bold tracking-tighter leading-[0.95] break-words sm:text-7xl lg:text-7xl xl:text-8xl">
                 {l.hero.headline1}
                 <br />
                 <span className="text-primary">{l.hero.headline2}</span>
@@ -185,13 +254,22 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Button asChild size="lg" className="h-12 px-8 text-base font-semibold active:scale-[0.98]">
+                <Button
+                  asChild
+                  size="lg"
+                  className="h-12 px-8 text-base font-semibold active:scale-[0.98]"
+                >
                   <Link href="/login">
                     {l.hero.startFree}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="h-12 px-8 text-base active:scale-[0.98]">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="h-12 px-8 text-base active:scale-[0.98]"
+                >
                   <Link href="#features">{l.hero.exploreFeatures}</Link>
                 </Button>
               </div>
@@ -211,7 +289,10 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
             {/* Right column — tilted editor mock */}
             <div className="relative w-full -rotate-1 transition-transform duration-500 ease-out hover:rotate-0">
-              <div aria-hidden className="absolute inset-0 -z-10 rounded-2xl bg-linear-to-br from-primary/20 via-violet-500/10 to-transparent scale-110" />
+              <div
+                aria-hidden
+                className="absolute inset-0 -z-10 rounded-2xl bg-linear-to-br from-primary/20 via-violet-500/10 to-transparent scale-110"
+              />
               <div className="rounded-2xl border border-border/60 bg-card/90 shadow-2xl backdrop-blur overflow-hidden">
                 {/* Window chrome */}
                 <div className="flex items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-3">
@@ -237,15 +318,11 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                       {RECKLESS_LOVE.verseDirective}
                     </div>
                     <div className="mt-1">
-                      <span className="text-amber-400">[D]</span>
-                      {" "}Before I{" "}
-                      <span className="text-amber-400">[A]</span>
-                      {" "}spoke a word
+                      <span className="text-amber-400">[D]</span> Before I{" "}
+                      <span className="text-amber-400">[A]</span> spoke a word
                     </div>
                     <div>
-                      You were{" "}
-                      <span className="text-amber-400">[E]</span>
-                      {" "}singing over me
+                      You were <span className="text-amber-400">[E]</span> singing over me
                     </div>
                     <div className="text-violet-400 font-semibold uppercase tracking-widest text-xs mt-1">
                       {RECKLESS_LOVE.endVerseDirective}
@@ -254,17 +331,12 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                       {RECKLESS_LOVE.chorusDirective}
                     </div>
                     <div className="mt-1">
-                      Oh, the{" "}
-                      <span className="text-amber-400">[A]</span>
-                      {" "}overwhelming,{" "}
-                      <span className="text-amber-400">[E]</span>
-                      {" "}never-ending
+                      Oh, the <span className="text-amber-400">[A]</span> overwhelming,{" "}
+                      <span className="text-amber-400">[E]</span> never-ending
                     </div>
                     <div>
-                      <span className="text-amber-400">[F#m]</span>
-                      {" "}reckless{" "}
-                      <span className="text-amber-400">[D]</span>
-                      {" "}love of God
+                      <span className="text-amber-400">[F#m]</span> reckless{" "}
+                      <span className="text-amber-400">[D]</span> love of God
                     </div>
                     <div className="text-violet-400 font-semibold uppercase tracking-widest text-xs mt-1">
                       {RECKLESS_LOVE.endChorusDirective}
@@ -285,7 +357,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                       <div className="font-mono">
                         {RECKLESS_LOVE.previewVerse.map((line, i) => (
                           <div key={i}>
-                            <div className="text-xs text-amber-500 font-semibold leading-5">{line.chords}</div>
+                            <div className="text-xs text-amber-500 font-semibold leading-5">
+                              {line.chords}
+                            </div>
                             <div>{line.lyric}</div>
                           </div>
                         ))}
@@ -300,7 +374,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                       <div className="font-mono">
                         {RECKLESS_LOVE.previewChorus.map((line, i) => (
                           <div key={i}>
-                            <div className="text-xs text-amber-500 font-semibold leading-5">{line.chords}</div>
+                            <div className="text-xs text-amber-500 font-semibold leading-5">
+                              {line.chords}
+                            </div>
                             <div>{line.lyric}</div>
                           </div>
                         ))}
@@ -315,12 +391,18 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
       </section>
 
       {/* ── Marquee ────────────────────────────────────────────────────── */}
-      <div className="overflow-hidden border-y border-border/50 bg-muted/30 py-3.5 select-none" aria-hidden>
+      <div
+        className="overflow-hidden border-y border-border/50 bg-muted/30 py-3.5 select-none"
+        aria-hidden
+      >
         <div className="flex will-change-transform [animation:marquee_35s_linear_infinite]">
           {[...features, ...features].map((feature, i) => {
             const Icon = feature.icon
             return (
-              <span key={i} className="mx-8 inline-flex shrink-0 items-center gap-2.5 text-sm font-medium text-muted-foreground">
+              <span
+                key={i}
+                className="mx-8 inline-flex shrink-0 items-center gap-2.5 text-sm font-medium text-muted-foreground"
+              >
                 <Icon className={cn("h-4 w-4 shrink-0", feature.color)} />
                 {feature.title}
               </span>
@@ -348,16 +430,24 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-3">
             {/* Song Library — tall, rows 1–2, cols 1–5 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-8 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-5 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-blue-500/10 p-3">
                   <Music className="h-6 w-6 text-blue-500" />
                 </div>
                 <h3 className="mb-2 text-xl font-bold tracking-tighter">{features[0].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[0].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[0].description}
+                </p>
                 <div className="mt-6 space-y-2">
                   {LIBRARY_SONGS.slice(0, 3).map((song) => (
-                    <div key={song.title} className="flex items-center gap-3 rounded-lg bg-background/60 px-3 py-2">
+                    <div
+                      key={song.title}
+                      className="flex items-center gap-3 rounded-lg bg-background/60 px-3 py-2"
+                    >
                       <span className="font-mono text-xs font-bold text-primary">{song.key}</span>
                       <span className="min-w-0 flex-1 truncate text-sm">{song.title}</span>
                       <span className="shrink-0 text-xs text-muted-foreground">{song.bpm}</span>
@@ -369,13 +459,18 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
             {/* ChordPro Editor — row 1, cols 6–12 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-8 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-7 lg:col-start-6 lg:row-start-1">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-violet-500/10 p-3">
                   <FileText className="h-6 w-6 text-violet-500" />
                 </div>
                 <h3 className="mb-2 text-xl font-bold tracking-tighter">{features[1].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[1].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[1].description}
+                </p>
                 <div className="mt-5 rounded-xl bg-background/60 p-4 font-mono text-xs leading-7">
                   <span className="text-primary/70">{"{key: A}"}</span>
                   <br />
@@ -383,29 +478,34 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                     {"{start_of_verse: Verse 1}"}
                   </span>
                   <br />
-                  <span className="text-amber-400">[D]</span>
-                  {" "}Before I{" "}
-                  <span className="text-amber-400">[A]</span>
-                  {" "}spoke a word
+                  <span className="text-amber-400">[D]</span> Before I{" "}
+                  <span className="text-amber-400">[A]</span> spoke a word
                   <br />
-                  <span className="text-amber-400">[E]</span>
-                  {" "}singing over me
+                  <span className="text-amber-400">[E]</span> singing over me
                 </div>
               </div>
             </div>
 
             {/* Smart Setlists — row 2, cols 6–9 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-8 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-4 lg:col-start-6 lg:row-start-2">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-primary/10 p-3">
                   <ListMusic className="h-6 w-6 text-primary" />
                 </div>
                 <h3 className="mb-2 text-xl font-bold tracking-tighter">{features[2].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[2].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[2].description}
+                </p>
                 <div className="mt-5 space-y-1.5">
                   {SETLISTS.map((name, i) => (
-                    <div key={name} className="flex items-center gap-2 rounded-lg bg-background/60 px-3 py-2">
+                    <div
+                      key={name}
+                      className="flex items-center gap-2 rounded-lg bg-background/60 px-3 py-2"
+                    >
                       <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
                       <span className="text-xs font-medium">{name}</span>
                       <span className="ml-auto text-xs text-muted-foreground">{4 - i} songs</span>
@@ -417,13 +517,18 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
             {/* Team Collaboration — row 2, cols 10–12 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-7 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-3 lg:col-start-10 lg:row-start-2">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-green-500/10 p-3">
                   <Users className="h-6 w-6 text-green-500" />
                 </div>
                 <h3 className="mb-2 text-lg font-bold tracking-tighter">{features[3].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[3].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[3].description}
+                </p>
                 <div className="mt-5 flex -space-x-2">
                   {TEAM_MEMBERS.slice(0, 3).map((m) => (
                     <div
@@ -445,13 +550,18 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
             {/* Instant Sharing — row 3, cols 1–8 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-8 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-8 lg:col-start-1 lg:row-start-3">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-pink-500/10 p-3">
                   <Share2 className="h-6 w-6 text-pink-500" />
                 </div>
                 <h3 className="mb-2 text-xl font-bold tracking-tighter">{features[4].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[4].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[4].description}
+                </p>
                 <div className="mt-5 flex items-center gap-3 rounded-xl border border-border/60 bg-background/60 px-4 py-3">
                   <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
                     {"capo.app/shared/"}
@@ -466,13 +576,18 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
             {/* Chord Diagrams — row 3, cols 9–12 */}
             <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card p-7 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/5 lg:col-span-4 lg:col-start-9 lg:row-start-3">
-              <div aria-hidden className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+              <div
+                aria-hidden
+                className="absolute inset-0 rounded-2xl bg-linear-to-br from-primary/5 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
               <div className="relative">
                 <div className="mb-5 inline-flex items-center justify-center rounded-xl bg-amber-500/10 p-3">
                   <Guitar className="h-6 w-6 text-amber-500" />
                 </div>
                 <h3 className="mb-2 text-lg font-bold tracking-tighter">{features[5].title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{features[5].description}</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {features[5].description}
+                </p>
               </div>
             </div>
           </div>
@@ -481,8 +596,19 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
       {/* ── Spotlight: Song Library ─────────────────────────────────────── */}
       <section className="relative px-6 py-24 sm:py-32 overflow-hidden">
-        <span aria-hidden className="pointer-events-none select-none absolute right-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block">01</span>
-        <div aria-hidden className="pointer-events-none absolute top-1/2 -translate-y-1/2 -left-20 h-[500px] w-[500px] rounded-full" style={{ background: "radial-gradient(circle, oklch(0.742 0.139 257 / 8%) 0%, transparent 70%)" }} />
+        <span
+          aria-hidden
+          className="pointer-events-none select-none absolute right-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block"
+        >
+          01
+        </span>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -left-20 h-[500px] w-[500px] rounded-full"
+          style={{
+            background: "radial-gradient(circle, oklch(0.742 0.139 257 / 8%) 0%, transparent 70%)"
+          }}
+        />
         <div className="mx-auto max-w-7xl">
           <div className="grid items-center gap-12 lg:grid-cols-2">
             <div>
@@ -495,7 +621,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 <br />
                 {l.songLibrarySection.headline2}
               </h2>
-              <p className="mt-4 text-muted-foreground leading-relaxed">{l.songLibrarySection.description}</p>
+              <p className="mt-4 text-muted-foreground leading-relaxed">
+                {l.songLibrarySection.description}
+              </p>
               <ul className="mt-6 space-y-3">
                 {songLibraryFeatures.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm">
@@ -524,14 +652,20 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                   l.songLibrarySection.filterGMajor,
                   l.songLibrarySection.filterActive
                 ].map((f, i) => (
-                  <span key={f} className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                  <span
+                    key={f}
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${i === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                  >
                     {f}
                   </span>
                 ))}
               </div>
               <div className="divide-y divide-border/40">
                 {LIBRARY_SONGS.map((song) => (
-                  <div key={song.title} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
+                  <div
+                    key={song.title}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors"
+                  >
                     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/15">
                       <Music className="h-4 w-4 text-primary" />
                     </div>
@@ -540,7 +674,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                       <div className="text-xs text-muted-foreground truncate">{song.artist}</div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-mono font-semibold">{song.key}</span>
+                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-mono font-semibold">
+                        {song.key}
+                      </span>
                       <span className="text-xs text-muted-foreground">{song.bpm} bpm</span>
                     </div>
                   </div>
@@ -553,8 +689,19 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
       {/* ── Spotlight: Teams ───────────────────────────────────────────── */}
       <section className="relative px-6 py-24 sm:py-32 overflow-hidden">
-        <span aria-hidden className="pointer-events-none select-none absolute left-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block">02</span>
-        <div aria-hidden className="pointer-events-none absolute top-1/2 -translate-y-1/2 -right-20 h-[500px] w-[500px] rounded-full" style={{ background: "radial-gradient(circle, oklch(0.862 0.121 152 / 8%) 0%, transparent 70%)" }} />
+        <span
+          aria-hidden
+          className="pointer-events-none select-none absolute left-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block"
+        >
+          02
+        </span>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -right-20 h-[500px] w-[500px] rounded-full"
+          style={{
+            background: "radial-gradient(circle, oklch(0.862 0.121 152 / 8%) 0%, transparent 70%)"
+          }}
+        />
         <div className="mx-auto max-w-7xl">
           <div className="grid items-center gap-12 lg:grid-cols-2">
             {/* Teams mock */}
@@ -568,23 +715,34 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
               <div className="divide-y divide-border/40">
                 {TEAM_MEMBERS.map((member) => (
                   <div key={member.name} className="flex items-center gap-3 px-4 py-3">
-                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${member.color}`}>
+                    <div
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${member.color}`}
+                    >
                       {member.initial}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium">{member.name}</div>
                     </div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${roleBadgeClass(member.role)}`}>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${roleBadgeClass(member.role)}`}
+                    >
                       {roleLabel(member.role)}
                     </span>
                   </div>
                 ))}
               </div>
               <div className="border-t border-border/40 p-4">
-                <div className="text-xs text-muted-foreground mb-2 font-medium">{l.teamsSection.sharedSetlists}</div>
+                <div className="text-xs text-muted-foreground mb-2 font-medium">
+                  {l.teamsSection.sharedSetlists}
+                </div>
                 <div className="flex gap-2">
                   {SETLISTS.map((pl) => (
-                    <span key={pl} className="rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-xs">{pl}</span>
+                    <span
+                      key={pl}
+                      className="rounded-md border border-border/60 bg-muted/40 px-2.5 py-1 text-xs"
+                    >
+                      {pl}
+                    </span>
                   ))}
                 </div>
               </div>
@@ -600,7 +758,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 <br />
                 {l.teamsSection.headline2}
               </h2>
-              <p className="mt-4 text-muted-foreground leading-relaxed">{l.teamsSection.description}</p>
+              <p className="mt-4 text-muted-foreground leading-relaxed">
+                {l.teamsSection.description}
+              </p>
               <ul className="mt-6 space-y-3">
                 {teamsFeatures.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm">
@@ -618,8 +778,19 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
       {/* ── Spotlight: Sharing ─────────────────────────────────────────── */}
       <section className="relative px-6 py-24 sm:py-32 overflow-hidden">
-        <span aria-hidden className="pointer-events-none select-none absolute right-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block">03</span>
-        <div aria-hidden className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-1/4 h-[400px] w-[600px] rounded-full" style={{ background: "radial-gradient(ellipse, oklch(0.648 0.195 340 / 8%) 0%, transparent 70%)" }} />
+        <span
+          aria-hidden
+          className="pointer-events-none select-none absolute right-8 top-10 hidden text-[12rem] font-bold leading-none text-foreground/[0.04] lg:block"
+        >
+          03
+        </span>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 left-1/4 h-[400px] w-[600px] rounded-full"
+          style={{
+            background: "radial-gradient(ellipse, oklch(0.648 0.195 340 / 8%) 0%, transparent 70%)"
+          }}
+        />
         <div className="mx-auto max-w-7xl">
           <div className="grid items-center gap-12 lg:grid-cols-2">
             <div>
@@ -632,7 +803,9 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 <br />
                 {l.sharingSection.headline2}
               </h2>
-              <p className="mt-4 text-muted-foreground leading-relaxed">{l.sharingSection.description}</p>
+              <p className="mt-4 text-muted-foreground leading-relaxed">
+                {l.sharingSection.description}
+              </p>
               <ul className="mt-6 space-y-3">
                 {sharingFeatures.map((item) => (
                   <li key={item} className="flex items-start gap-2.5 text-sm">
@@ -661,7 +834,8 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 </div>
                 <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2.5">
                   <div className="min-w-0 flex-1 font-mono text-xs text-muted-foreground truncate">
-                    {"capo.app/shared/"}<span className="text-primary">{"xK9mR4pQ"}</span>
+                    {"capo.app/shared/"}
+                    <span className="text-primary">{"xK9mR4pQ"}</span>
                   </div>
                   <button className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">
                     {l.sharingSection.copy}
@@ -670,7 +844,10 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
               </div>
               <div className="divide-y divide-border/40">
                 {SHARE_SONGS.map((song) => (
-                  <div key={song} className="px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors">
+                  <div
+                    key={song}
+                    className="px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/20 transition-colors"
+                  >
                     {song}
                   </div>
                 ))}
@@ -692,17 +869,35 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
 
       {/* ── CTA ────────────────────────────────────────────────────────── */}
       <section className="relative px-4 py-24 sm:py-32">
-        <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
-          <div className="h-[600px] w-[600px] rounded-full" style={{ background: "radial-gradient(circle, oklch(0.793 0.132 56 / 12%) 0%, transparent 70%)" }} />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        >
+          <div
+            className="h-[600px] w-[600px] rounded-full"
+            style={{
+              background: "radial-gradient(circle, oklch(0.793 0.132 56 / 12%) 0%, transparent 70%)"
+            }}
+          />
         </div>
         <div className="relative mx-auto max-w-2xl text-center">
           <div className="mb-6 flex justify-center">
-            <OptimizedLogo name="capo" alt={t.common.capoLogo} width={72} height={72} className="opacity-90 dark:invert" />
+            <OptimizedLogo
+              name="capo"
+              alt={t.common.capoLogo}
+              width={72}
+              height={72}
+              className="opacity-90 dark:invert"
+            />
           </div>
           <h2 className="text-4xl font-bold tracking-tighter sm:text-5xl">{l.cta.headline}</h2>
           <p className="mt-4 text-lg text-muted-foreground">{l.cta.description}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg" className="h-12 px-10 text-base font-semibold active:scale-[0.98]">
+            <Button
+              asChild
+              size="lg"
+              className="h-12 px-10 text-base font-semibold active:scale-[0.98]"
+            >
               <Link href="/login">
                 {l.cta.button}
                 <ArrowRight className="ml-2 h-4 w-4" />
@@ -718,7 +913,13 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="flex items-center gap-2.5">
-              <OptimizedLogo name="capo" alt={t.common.capoLogo} width={24} height={24} className="dark:invert" />
+              <OptimizedLogo
+                name="capo"
+                alt={t.common.capoLogo}
+                width={24}
+                height={24}
+                className="dark:invert"
+              />
               <span className="text-sm font-semibold">Capo</span>
               <span className="text-xs text-muted-foreground">— {l.footer.tagline}</span>
             </div>
@@ -753,7 +954,10 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
           {/* Feature dots — decorative, mirrors feature section palette */}
           <div aria-hidden className="mt-6 flex items-center justify-center gap-2">
             {FEATURE_DOTS.map(({ Icon, color, bg }, i) => (
-              <div key={i} className={cn("flex items-center justify-center rounded-full p-1.5", bg)}>
+              <div
+                key={i}
+                className={cn("flex items-center justify-center rounded-full p-1.5", bg)}
+              >
                 <Icon className={cn("h-3 w-3", color)} />
               </div>
             ))}

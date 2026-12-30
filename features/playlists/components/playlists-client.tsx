@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, startTransition } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import dynamic from "next/dynamic"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -22,6 +22,7 @@ import {
   useUnarchivePlaylist
 } from "../hooks"
 import { useUser } from "@/features/auth"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { useAppContext, type AppContext } from "@/features/app-context"
 import type { Translations } from "@/lib/i18n/translations"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
@@ -105,9 +106,10 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
   const [isMobile, setIsMobile] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [filterVisibility, setFilterVisibility] = useState<"all" | "public" | "private">("all")
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null)
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
-  const [isCreating, setIsCreating] = useState(false)
+  // What is open lives in the address (?playlist=), so Back closes it
+  const { value: openId, open: openUrl, close: closeUrl } = useUrlParam("playlist")
+  const isCreating = openId === "new"
+  const selectedPlaylistId = isCreating ? null : openId
   const filterPopoverIds = createOverlayIds("playlists-filter-popover")
   const resizeHandleIds = createOverlayIds("playlists-layout-resize")
   const mobileDrawerIds = createOverlayIds("playlists-mobile-drawer")
@@ -118,7 +120,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
 
   // Track viewport to render Sheet only after mount and on mobile
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)")
+    const mq = window.matchMedia("(max-width: 1023px)")
     const update = () => setIsMobile(mq.matches)
     update()
     mq.addEventListener("change", update)
@@ -156,27 +158,13 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
     [archivePlaylistMutation, unarchivePlaylistMutation]
   )
 
-  const handleSelectPlaylist = useCallback((playlist: Playlist) => {
-    startTransition(() => {
-      setIsCreating(false)
-      setSelectedPlaylistId(playlist.id)
-      setIsMobileDrawerOpen(true)
-    })
-  }, [])
+  const handleSelectPlaylist = useCallback((playlist: Playlist) => openUrl(playlist.id), [openUrl])
 
-  const handleClosePlaylistDetail = () => {
-    setSelectedPlaylistId(null)
-    setIsCreating(false)
-    setIsMobileDrawerOpen(false)
-  }
+  const handleClosePlaylistDetail = closeUrl
 
   const handleCreateClick = () => {
-    startTransition(() => {
-      setSelectedPlaylistId(null)
-      setIsCreating(true)
-      setIsMobileDrawerOpen(true)
-      setCreationBucket(context)
-    })
+    openUrl("new")
+    setCreationBucket(context)
   }
 
   const handleCreateSubmit = async (playlist: Playlist, bucket?: AppContext) => {
@@ -186,19 +174,13 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
       userId: user.id,
       context: bucket ?? creationBucket ?? undefined
     })
-    setIsCreating(false)
-    setSelectedPlaylistId(created.id)
-  }
-
-  const handleCreateCancel = () => {
-    setIsCreating(false)
-    setIsMobileDrawerOpen(false)
+    openUrl(created.id)
   }
 
   const listContent = (
     <>
       <div className="border-b border-r p-4 lg:p-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{t.playlists.title}</h1>
             <span className="text-sm text-muted-foreground tabular-nums" suppressHydrationWarning>
@@ -326,41 +308,41 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
   )
 
   return (
-    <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
+    <div className="relative h-[calc(100dvh-4rem-var(--bottom-nav,0px))] bg-background overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
         <div className="absolute -top-32 -left-32 h-[400px] w-[400px] rounded-full bg-violet-500/5 blur-[100px]" />
         <div className="absolute bottom-0 -right-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
       </div>
-      {/* Below md the detail lives in a sheet: hide the detail panel's outer wrapper and stretch the list's
+      {/* Below lg the detail lives in a sheet: hide the detail panel's outer wrapper and stretch the list's
           (the library sizes both inline via flex-basis, so className on the panels cannot).
           Pure CSS, so there is no squeezed two-column flash before hydration. */}
       <ResizablePanelGroup
         id="playlists-layout-group"
         orientation="horizontal"
-        className="h-full max-md:[&>#playlists-detail-panel]:hidden! max-md:[&>#playlists-list-panel]:basis-full!"
+        className="h-full max-lg:[&>#playlists-detail-panel]:hidden! max-lg:[&>#playlists-list-panel]:basis-full!"
       >
         <ResizablePanel
           id="playlists-list-panel"
           defaultSize="35%"
-          minSize="25%"
+          minSize="360px"
           maxSize="50%"
           className="flex flex-col border-r bg-background"
         >
           {listContent}
         </ResizablePanel>
 
-        <ResizableHandle withHandle className="hidden md:flex" id={resizeHandleIds.handleId} />
+        <ResizableHandle withHandle className="hidden lg:flex" id={resizeHandleIds.handleId} />
 
         <ResizablePanel
           id="playlists-detail-panel"
           defaultSize="65%"
           minSize="40%"
-          className="hidden md:flex"
+          className="hidden lg:flex"
         >
           {isMobile ? null : isCreating ? (
             <PlaylistCreateFormLazy
               onSubmit={handleCreateSubmit}
-              onCancel={handleCreateCancel}
+              onCancel={closeUrl}
               selectedBucket={creationBucket}
               onBucketChange={setCreationBucket}
               autoFocus
@@ -408,7 +390,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
 
       {isMobile && (
         <Sheet
-          open={isMobileDrawerOpen}
+          open={isCreating || Boolean(selectedPlaylist)}
           onOpenChange={(open) => {
             if (!open) handleClosePlaylistDetail()
           }}
@@ -427,7 +409,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
               {isCreating ? (
                 <PlaylistCreateFormLazy
                   onSubmit={handleCreateSubmit}
-                  onCancel={handleCreateCancel}
+                  onCancel={closeUrl}
                   selectedBucket={creationBucket}
                   onBucketChange={setCreationBucket}
                 />

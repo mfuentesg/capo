@@ -78,13 +78,25 @@ describe("getFrequencyBadgeInfo", () => {
     expect(getFrequencyBadgeInfo("song-1", frequencies, reference)).toEqual({
       count: 3,
       isRecentlyPlayed: true,
-      lastPlayedLabel: "5d ago"
+      lastPlayedDate: "2026-02-10"
     })
   })
 
-  it("flags isRecentlyPlayed as false outside the repetition window", () => {
+  it("says nothing about a song played long ago and not scheduled", () => {
     const frequencies = new Map([["song-1", { count: 1, lastPlayedDate: "2026-01-01" }]])
 
-    expect(getFrequencyBadgeInfo("song-1", frequencies, reference)?.isRecentlyPlayed).toBe(false)
+    expect(getFrequencyBadgeInfo("song-1", frequencies, reference)).toBeUndefined()
+  })
+
+  it("does not count a playlist that has not happened yet", () => {
+    const rows = [{ songId: "song-1", date: "2026-03-01", createdAt: "2026-02-01T00:00:00Z" }]
+    const frequencies = computeSongFrequencies(rows, reference)
+
+    expect(getFrequencyBadgeInfo("song-1", frequencies, reference)).toEqual({
+      count: 0,
+      isRecentlyPlayed: false,
+      lastPlayedDate: null,
+      upcomingDate: "2026-03-01"
+    })
   })
 })

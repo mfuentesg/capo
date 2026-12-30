@@ -34,15 +34,28 @@ export function parseDateValue(date: string | number | Date): Date {
   return new Date(date)
 }
 
-export function formatDate(date: string | number | Date): string {
-  if (typeof date === "string" && DATE_ONLY_REGEX.test(date)) {
-    return parseDateValue(date).toLocaleDateString()
-  }
+/** The calendar day of a date or timestamp, the same on the server and in the browser. */
+function calendarDate(date: string | number | Date): Date {
+  if (typeof date === "string" && DATE_ONLY_REGEX.test(date)) return parseDateValue(date)
   // For full timestamps, pin to the UTC calendar date so server and client render
   // the same value regardless of the local timezone (avoids hydration mismatches).
   const parsed = new Date(date)
-  const utcDate = new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate())
-  return utcDate.toLocaleDateString()
+  return new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate())
+}
+
+export function formatDate(date: string | number | Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(calendarDate(date))
+}
+
+/** "Sun, Jan 4" or "dom, 4 ene", with the year only when it is not this one. */
+export function formatShortDate(date: string | number | Date, locale: string): string {
+  const day = calendarDate(date)
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    ...(day.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" })
+  }).format(day)
 }
 
 /**

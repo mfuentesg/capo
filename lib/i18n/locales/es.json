@@ -38,7 +38,8 @@
     "saving": "Guardando…",
     "saved": "Guardado",
     "saveFailed": "Error al guardar",
-    "more": "Más"
+    "more": "Más",
+    "me": "Yo"
   },
   "metadata": {
     "title": "Capo",
@@ -55,16 +56,19 @@
     "personalAccount": "Tu cuenta personal",
     "switchTeam": "Cambiar equipo",
     "switchContext": "Cambiar contexto",
-    "filterContext": "Filtrar vista",
-    "viewAll": "Todo",
-    "viewAllDescription": "Canciones y listas de todos los buckets",
+    "filterContext": "Mostrar",
+    "viewAll": "Todas",
+    "viewAllDescription": "Las tuyas y las de tus equipos",
     "myTeams": "Mis Equipos",
     "manageTeams": "Administrar equipos",
     "createTeam": "Crear equipo",
     "profile": "Perfil",
     "account": "Cuenta",
     "invitations": "Invitaciones",
-    "chords": "Acordes"
+    "chords": "Acordes",
+    "mine": "Mías",
+    "feedback": "Enviar comentarios",
+    "main": "Navegación principal"
   },
   "settings": {
     "title": "Configuración",
@@ -86,8 +90,8 @@
     "fontDescription": "Elige la tipografía de la interfaz",
     "chordHand": "Diagramas de acordes",
     "chordHandDescription": "Elige cómo se orientan los diagramas según tu estilo de toque.",
-    "rightHand": "Mano derecha",
-    "leftHand": "Mano izquierda",
+    "rightHand": "Zurdo (en espejo)",
+    "leftHand": "Diestro (estándar)",
     "dangerZone": "Zona de peligro",
     "dangerZoneDescription": "Elimina permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer.",
     "deleteAccount": "Eliminar cuenta",
@@ -136,7 +140,8 @@
       "scopeAll": "todas tus canciones y equipos",
       "scopeGone": "un equipo que dejaste",
       "reads": "Lee: {scope}"
-    }
+    },
+    "customize": "Personalizar"
   },
   "songs": {
     "title": "Canciones",
@@ -163,7 +168,7 @@
     "addToPlaylist": "Agregar al playlist",
     "viewLyrics": "Ver letra",
     "editDetails": "Editar Detalles",
-    "bpm": "PPM",
+    "bpm": "BPM",
     "searchPlaceholder": "Buscar canciones, artistas, letras…",
     "all": "Todas",
     "drafts": "Borradores",
@@ -176,7 +181,7 @@
     "filtersDescription": "Filtrar y organizar tus canciones",
     "status": "Estado",
     "groupBy": "Agrupar por",
-    "bpmRange": "Rango de PPM",
+    "bpmRange": "Rango de BPM",
     "slow": "Lento",
     "medium": "Medio",
     "fast": "Rápido",
@@ -293,7 +298,10 @@
       "title": "Partes de la canción",
       "order": "Orden",
       "empty": "No se detectaron partes. Revisa la letra."
-    }
+    },
+    "scheduled": "Programada {date}",
+    "removeFromSelection": "Quitar de la selección",
+    "addToSelection": "Seleccionar para una playlist"
   },
   "playlists": {
     "title": "Playlists",
@@ -361,7 +369,11 @@
     "clearButton": "Limpiar",
     "addButton": "Agregar {count} canciones",
     "selectNewPlaylist": "+ Crear nuevo playlist",
-    "openDraft": "Abrir borrador de playlist"
+    "openDraft": "Agregar las canciones seleccionadas a una playlist",
+    "selected": "{count} seleccionadas · Agregar a…",
+    "selectedOne": "1 seleccionada · Agregar a…",
+    "cleared": "Selección borrada",
+    "undo": "Deshacer"
   },
   "filters": {
     "clearAll": "Limpiar todo",
@@ -532,7 +544,12 @@
     "removeMember": "Eliminar Miembro",
     "removeMemberConfirm": "¿Estás seguro de que deseas eliminar a {name} del equipo?",
     "removeMemberWarning": "Esta acción no se puede deshacer. Necesitarán ser invitados de nuevo para volver a unirse.",
-    "manageTeam": "Gestionar Equipo"
+    "manageTeam": "Gestionar Equipo",
+    "you": "tú",
+    "joinedOn": "Se unió el {date}",
+    "downgrade": "Bajar de rol",
+    "roleOwner": "Propietario",
+    "search": "Buscar equipos…"
   },
   "invitations": {
     "title": "Invitación de equipo",
@@ -624,7 +641,9 @@
       "glossaryTab": "Biblioteca de acordes",
       "analyzerTab": "Buscador de acordes",
       "betaBadge": "Beta"
-    }
+    },
+    "generatedShape": "Diagrama generado",
+    "verifiedShape": "Posición verificada"
   },
   "songSections": {
     "chorus": "Coro",
@@ -644,8 +663,8 @@
   "validation": {
     "required": "{field} es requerido",
     "tooLong": "{field} es demasiado largo",
-    "minBpm": "El PPM debe ser al menos {min}",
-    "maxBpm": "El PPM debe ser como máximo {max}",
+    "minBpm": "El BPM debe ser al menos {min}",
+    "maxBpm": "El BPM debe ser como máximo {max}",
     "teamName": "El nombre del equipo",
     "description": "La descripción",
     "songTitle": "El título de la canción",

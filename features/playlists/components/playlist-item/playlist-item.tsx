@@ -5,7 +5,7 @@ import { Calendar, Music3, Lock, Globe, Users, Archive } from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import type { Playlist } from "@/features/playlists/types"
 import { useTranslation } from "@/hooks/use-translation"
-import { formatDate } from "@/lib/utils"
+import { formatShortDate } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 import { TeamIcon } from "@/components/ui/icon-picker"
@@ -29,7 +29,7 @@ export const PlaylistItem = memo(function PlaylistItem({
   bucketColor,
   teamIcon
 }: PlaylistItemProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const privateTooltipIds = createOverlayIds(`playlist-private-tooltip-${playlist.id}`)
   const publicTooltipIds = createOverlayIds(`playlist-public-tooltip-${playlist.id}`)
 
@@ -55,11 +55,7 @@ export const PlaylistItem = memo(function PlaylistItem({
       >
         <Music3
           className="h-5 w-5"
-          style={
-            bucketColor
-              ? { color: bucketColor }
-              : { color: "var(--color-accent-playlists)" }
-          }
+          style={bucketColor ? { color: bucketColor } : { color: "var(--color-accent-playlists)" }}
         />
       </div>
 
@@ -114,7 +110,9 @@ export const PlaylistItem = memo(function PlaylistItem({
           {playlist.date && (
             <div className="flex items-center gap-1">
               <Calendar className="h-3 w-3 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">{formatDate(playlist.date)}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatShortDate(playlist.date, locale)}
+              </p>
             </div>
           )}
           {playlist.songs.length >= 0 && (

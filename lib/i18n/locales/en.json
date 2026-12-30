@@ -38,7 +38,8 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveFailed": "Save failed",
-    "more": "More"
+    "more": "More",
+    "me": "Me"
   },
   "metadata": {
     "title": "Capo",
@@ -55,16 +56,19 @@
     "personalAccount": "Your personal account",
     "switchTeam": "Switch team",
     "switchContext": "Switch context",
-    "filterContext": "Filter view",
+    "filterContext": "Show",
     "viewAll": "All",
-    "viewAllDescription": "Songs and playlists from all buckets",
+    "viewAllDescription": "Yours and your teams'",
     "myTeams": "My Teams",
     "manageTeams": "Manage teams",
     "createTeam": "Create team",
     "profile": "Profile",
     "account": "Account",
     "invitations": "Invitations",
-    "chords": "Chords"
+    "chords": "Chords",
+    "mine": "Mine",
+    "feedback": "Send feedback",
+    "main": "Main navigation"
   },
   "settings": {
     "title": "Settings",
@@ -81,8 +85,8 @@
     "themeSystem": "System",
     "chordHand": "Chord diagrams",
     "chordHandDescription": "Choose how chord diagrams are oriented for your playing style.",
-    "rightHand": "Right hand",
-    "leftHand": "Left hand",
+    "rightHand": "Left-handed (mirrored)",
+    "leftHand": "Right-handed (standard)",
     "palette": "Color Palette",
     "paletteDescription": "Choose your preferred color palette",
     "surpriseMe": "Surprise me",
@@ -136,7 +140,8 @@
       "scopeAll": "all your songs and teams",
       "scopeGone": "a team you left",
       "reads": "Reads: {scope}"
-    }
+    },
+    "customize": "Customize"
   },
   "songs": {
     "title": "Songs",
@@ -176,7 +181,7 @@
     "filtersDescription": "Filter and organize your songs",
     "status": "Status",
     "groupBy": "Group by",
-    "bpmRange": "BPM Range",
+    "bpmRange": "BPM range",
     "slow": "Slow",
     "medium": "Med",
     "fast": "Fast",
@@ -293,7 +298,10 @@
       "title": "Song parts",
       "order": "Order",
       "empty": "No parts found. Check the lyrics."
-    }
+    },
+    "scheduled": "Scheduled {date}",
+    "removeFromSelection": "Remove from selection",
+    "addToSelection": "Select for a playlist"
   },
   "playlists": {
     "title": "Playlists",
@@ -361,7 +369,11 @@
     "clearButton": "Clear",
     "addButton": "Add {count} songs",
     "selectNewPlaylist": "+ Create new playlist",
-    "openDraft": "Open playlist draft"
+    "openDraft": "Add the selected songs to a playlist",
+    "selected": "{count} selected · Add to…",
+    "selectedOne": "1 selected · Add to…",
+    "cleared": "Selection cleared",
+    "undo": "Undo"
   },
   "filters": {
     "clearAll": "Clear all",
@@ -532,7 +544,12 @@
     "removeMember": "Remove Member",
     "removeMemberConfirm": "Are you sure you want to remove {name} from the team?",
     "removeMemberWarning": "This action cannot be undone. They will need to be invited again to rejoin.",
-    "manageTeam": "Manage Team"
+    "manageTeam": "Manage Team",
+    "you": "you",
+    "joinedOn": "Joined {date}",
+    "downgrade": "Downgrade",
+    "roleOwner": "Owner",
+    "search": "Search teams..."
   },
   "invitations": {
     "title": "Team Invitation",
@@ -624,7 +641,9 @@
       "glossaryTab": "Chord Library",
       "analyzerTab": "Chord Finder",
       "betaBadge": "Beta"
-    }
+    },
+    "generatedShape": "Generated Diagram",
+    "verifiedShape": "Verified Shape"
   },
   "songSections": {
     "chorus": "Chorus",

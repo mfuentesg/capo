@@ -1383,3 +1383,14 @@ html[data-font="manrope"] {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+
+/* Room taken by the phone's bottom navigation; full-height screens subtract it. */
+body:has([data-bottom-nav]) {
+  --bottom-nav: calc(3.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  body:has([data-bottom-nav]) {
+    --bottom-nav: 0px;
+  }
+}

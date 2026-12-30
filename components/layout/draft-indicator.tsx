@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { toast } from "sonner"
 import { PlaylistDraft, usePlaylistDraft } from "@/features/playlist-draft"
 import { usePlaylists, useCreatePlaylist, useAddSongsToPlaylist } from "@/features/playlists/lite"
@@ -13,8 +14,16 @@ import type { AppContext } from "@/features/app-context"
  * Extracted from dashboard layout to keep layout as a Server Component.
  */
 export function DraftIndicator() {
-  const { playlistDraft, isDraftOpen, setIsDraftOpen, clearDraft, removeFromDraft, reorderDraft } =
-    usePlaylistDraft()
+  const {
+    playlistDraft,
+    isDraftOpen,
+    setIsDraftOpen,
+    clearDraft,
+    restoreDraft,
+    removeFromDraft,
+    reorderDraft
+  } = usePlaylistDraft()
+  const pathname = usePathname()
   // Only the draft panel reads them, so an empty draft costs no request on any page
   const { data: playlists = [] } = usePlaylists(undefined, {
     enabled: isDraftOpen || playlistDraft.length > 0
@@ -65,13 +74,24 @@ export function DraftIndicator() {
     setIsDraftOpen(false)
   }
 
+  const handleClear = () => {
+    const songs = playlistDraft
+    clearDraft()
+    toast(t.playlistDraft.cleared, {
+      action: { label: t.playlistDraft.undo, onClick: () => restoreDraft(songs) }
+    })
+  }
+
+  // The bar sits at the foot of a list; over a song it would cover its controls.
+  if (!["/dashboard/songs", "/dashboard/playlists"].includes(pathname)) return null
+
   return (
     <PlaylistDraft
       songs={playlistDraft}
       playlists={playlists}
       isOpen={isDraftOpen}
       onOpenChange={setIsDraftOpen}
-      onClear={clearDraft}
+      onClear={handleClear}
       onRemove={removeFromDraft}
       onReorder={reorderDraft}
       onSubmit={handleSubmit}

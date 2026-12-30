@@ -1,25 +1,20 @@
 "use client"
 
-import { X, GripVertical, Music2, Repeat } from "lucide-react"
+import { X, GripVertical, Music2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { FrequencyBadge, type FrequencyBadgeInfo } from "@/components/frequency-badge"
 import { cn } from "@/lib/utils"
-import { getKeyColorClasses, getBpmColorClasses, getFrequencyColorClasses } from "@/lib/badge-colors"
+import { getKeyColorClasses, getBpmColorClasses } from "@/lib/badge-colors"
 import { TeamIcon } from "@/components/ui/icon-picker"
 import { useTranslation } from "@/hooks/use-translation"
 import { TagBadge } from "@/features/songs/lite"
 import type { Song } from "@/features/songs/lite"
 
-interface SongFrequencyBadgeInfo {
-  count: number
-  isRecentlyPlayed: boolean
-  lastPlayedLabel: string
-}
-
 interface PlaylistDraftItemProps {
   song: Song
   index: number
-  frequency?: SongFrequencyBadgeInfo
+  frequency?: FrequencyBadgeInfo
   onRemove: (songId: string) => void
 }
 
@@ -28,13 +23,12 @@ export function PlaylistDraftItem({ song, index, frequency, onRemove }: Playlist
 
   const ownershipLabel =
     song.ownership?.type === "personal"
-      ? "Me"
+      ? t.common.me
       : song.ownership?.type === "team"
         ? song.ownership.teamName
         : null
 
-  const teamIcon =
-    song.ownership?.type === "team" ? (song.ownership.teamIcon ?? null) : null
+  const teamIcon = song.ownership?.type === "team" ? (song.ownership.teamIcon ?? null) : null
 
   return (
     <div className="flex items-center gap-2.5 rounded-xl bg-card shadow-sm p-3 touch-manipulation">
@@ -71,22 +65,17 @@ export function PlaylistDraftItem({ song, index, frequency, onRemove }: Playlist
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}>
+          <Badge
+            variant="outline"
+            className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}
+          >
             <Music2 className="h-3 w-3" />
             {song.key}
           </Badge>
           <Badge variant="secondary" className={cn("gap-1 text-xs", getBpmColorClasses(song.bpm))}>
             {song.bpm} BPM
           </Badge>
-          {frequency && (
-            <Badge
-              variant="outline"
-              className={cn("gap-1 text-xs", getFrequencyColorClasses(frequency.isRecentlyPlayed))}
-            >
-              <Repeat className="h-3 w-3" />
-              {`${frequency.count}× · ${frequency.lastPlayedLabel}`}
-            </Badge>
-          )}
+          {frequency && <FrequencyBadge frequency={frequency} />}
           {song.tags?.map((tag) => (
             <TagBadge key={tag.id} tag={tag} />
           ))}

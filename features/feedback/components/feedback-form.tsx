@@ -23,9 +23,10 @@ type FormValues = z.infer<typeof schema>
 
 interface FeedbackFormProps {
   className?: string
+  defaultEmail?: string
 }
 
-export function FeedbackForm({ className }: FeedbackFormProps) {
+export function FeedbackForm({ className, defaultEmail }: FeedbackFormProps) {
   const { t } = useLocale()
   const f = t.landing.feedback
   const [isPending, startTransition] = useTransition()
@@ -38,7 +39,7 @@ export function FeedbackForm({ className }: FeedbackFormProps) {
     formState: { errors }
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { newsletterOptIn: false }
+    defaultValues: { newsletterOptIn: false, email: defaultEmail }
   })
 
   const onSubmit = (values: FormValues) => {

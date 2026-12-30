@@ -17,7 +17,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
+  DialogDescription
 } from "@/components/ui/dialog"
 import { ChevronLeft, ChevronRight, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -142,7 +142,7 @@ function transformGeneratedChord(generated: GeneratedChord): ChordPosition[] {
       baseFret: baseFret,
       barres: barres,
       capo: false,
-      midi,
+      midi
     }
   })
 }
@@ -150,17 +150,17 @@ function transformGeneratedChord(generated: GeneratedChord): ChordPosition[] {
 // Map any musical note name to the standard keys used in chords-db
 function getStandardNote(rootName: string): string {
   const normalizedRoot = rootName.charAt(0).toUpperCase() + rootName.slice(1)
-  
+
   const keyMap: Record<string, string> = {
     "A#": "Bb",
-    "Db": "C#",
+    Db: "C#",
     "D#": "Eb",
-    "Gb": "F#",
-    "G#": "Ab",
+    Gb: "F#",
+    "G#": "Ab"
   }
-  
+
   const standardRoot = keyMap[normalizedRoot] || normalizedRoot
-  
+
   return toDbKey(standardRoot)
 }
 
@@ -217,7 +217,13 @@ function parseChord(
     if (suffix === "7sus4" || suffix === "7sus") return "7sus4"
     if (suffix === "6/9" || suffix === "69") return "69"
     if (suffix === "7" || suffix === "dom7") return "7"
-    if (suffix === "M7" || suffix === "maj7" || suffix === "ma7" || suffix === "Δ" || suffix === "Δ7")
+    if (
+      suffix === "M7" ||
+      suffix === "maj7" ||
+      suffix === "ma7" ||
+      suffix === "Δ" ||
+      suffix === "Δ7"
+    )
       return "maj7"
     if (suffix === "m7" || suffix === "min7" || suffix === "mi7" || suffix === "-7") return "m7"
     if (suffix === "mM7" || suffix === "m(maj7)" || suffix === "mmaj7" || suffix === "-Δ7")
@@ -237,19 +243,21 @@ function parseChord(
       maj13: "maj13",
       "6": "6",
       m6: "m6",
-      "-6": "m6",
+      "-6": "m6"
     }
     return exactMap[suffix] || suffix
   }
 
-  const lookupKey = getStandardNote((parsed.root.originalKeyString || "") + (parsed.root.accidental || ""))
+  const lookupKey = getStandardNote(
+    (parsed.root.originalKeyString || "") + (parsed.root.accidental || "")
+  )
 
   // 1. Try slash chord lookup if applicable
   if (parsed.bass && parsed.bass.type === "symbol") {
     // Note: Bass note also needs to be normalized to database standard (e.g. /Gb -> /F#)
     const rawBassNote = parsed.bass.originalKeyString + (parsed.bass.accidental || "")
     const standardBass = keyLabel(getStandardNote(rawBassNote))
-    
+
     let baseSuffix = (parsed.suffix || "").trim()
 
     if (baseSuffix === "m" || baseSuffix === "min" || baseSuffix === "minor") baseSuffix = "m"
@@ -304,7 +312,11 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
       try {
         const generated = findGuitarChord(chordName)
         if (generated && generated.fingerings && generated.fingerings.length > 0) {
-          return { positions: transformGeneratedChord(generated), totalPositions: generated.fingerings.length, isAlgorithmic: true }
+          return {
+            positions: transformGeneratedChord(generated),
+            totalPositions: generated.fingerings.length,
+            isAlgorithmic: true
+          }
         }
       } catch {
         // Fallback silently if generation fails
@@ -324,7 +336,11 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
     }
 
     foundPositions = foundPositions.filter(isValidChordPosition)
-    return { positions: foundPositions, totalPositions: foundPositions.length, isAlgorithmic: false }
+    return {
+      positions: foundPositions,
+      totalPositions: foundPositions.length,
+      isAlgorithmic: false
+    }
   }, [chordName])
 
   const saved = React.useMemo(
@@ -465,8 +481,8 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
               {isSavedShown
                 ? t.chords.songShape
                 : isAlgorithmic
-                  ? "Generated Diagram"
-                  : "Verified Shape"}
+                  ? t.chords.generatedShape
+                  : t.chords.verifiedShape}
             </div>
           </DialogHeader>
 
@@ -479,26 +495,26 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
               key={animKey}
               className="relative w-full bg-white dark:bg-zinc-950 rounded-2xl sm:rounded-3xl px-4 py-5 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] border border-border/50 overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
               style={{
-                animation: animKey > 0
-                  ? `${slideDir === "left" ? "slideFromRight" : "slideFromLeft"} 0.25s ease-out`
-                  : undefined,
+                animation:
+                  animKey > 0
+                    ? `${slideDir === "left" ? "slideFromRight" : "slideFromLeft"} 0.25s ease-out`
+                    : undefined
               }}
             >
-              <ChordPositionDiagram
-                position={currentChord}
-                mirror={mirror}
-              />
+              <ChordPositionDiagram position={currentChord} mirror={mirror} />
             </div>
 
             {totalPositions > 1 && (
               <div className="flex gap-1.5 mt-10 sm:mt-8 mb-2">
                 {Array.from({ length: totalPositions }).map((_, i) => (
-                  <button 
-                    key={i} 
+                  <button
+                    key={i}
                     type="button"
                     className={cn(
                       "h-1.5 rounded-full transition-transform duration-300",
-                      i === positionIndex ? "w-6 bg-primary" : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50 cursor-pointer"
+                      i === positionIndex
+                        ? "w-6 bg-primary"
+                        : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50 cursor-pointer"
                     )}
                     onClick={() => navigate(i > positionIndex ? "left" : "right", i)}
                     aria-label={`Go to variation ${i + 1}`}
@@ -540,17 +556,17 @@ export function ChordDiagram({ chordName, onClose, lyrics, onLyricsChange }: Cho
 
         {totalPositions > 1 && (
           <div className="grid grid-cols-2 border-t border-border bg-muted/30">
-            <Button 
-              variant="ghost" 
-              className="h-12 rounded-none border-r border-border hover:bg-background transition-colors font-semibold gap-2 group text-xs sm:text-sm" 
+            <Button
+              variant="ghost"
+              className="h-12 rounded-none border-r border-border hover:bg-background transition-colors font-semibold gap-2 group text-xs sm:text-sm"
               onClick={handlePrev}
             >
               <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
               {t.common?.previous || "Previous"}
             </Button>
-            <Button 
-              variant="ghost" 
-              className="h-12 rounded-none hover:bg-background transition-colors font-semibold gap-2 group text-primary text-xs sm:text-sm" 
+            <Button
+              variant="ghost"
+              className="h-12 rounded-none hover:bg-background transition-colors font-semibold gap-2 group text-primary text-xs sm:text-sm"
               onClick={handleNext}
             >
               {t.common?.next || "Next"}

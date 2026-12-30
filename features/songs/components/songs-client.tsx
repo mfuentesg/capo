@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback, startTransition } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import dynamic from "next/dynamic"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -29,6 +29,7 @@ import type { SongFrequency } from "@/features/playlists/lite"
 import { useSongs, useCreateSong } from "../hooks/use-songs"
 import { useTags } from "../hooks/use-tags"
 import { useUser } from "@/features/auth"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { useAppContext, type AppContext } from "@/features/app-context"
 import type { Song, GroupBy, BPMRange } from "../types"
 import type { CifraClubParsedSong } from "../types/cifraclub-import.types"
@@ -135,12 +136,13 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   const [isMobile, setIsMobile] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const [debouncedQuery, setDebouncedQuery] = useState("")
-  const [selectedSong, setSelectedSong] = useState<Song | null>(null)
+  // What is open lives in the address (?song=), so Back closes it
+  const { value: openId, open: openUrl, close: closeUrl } = useUrlParam("song")
+  const [pickedSong, setSelectedSong] = useState<Song | null>(null)
+  const isCreatingNewSong = openId === "new"
   const [groupBy, setGroupBy] = useState<GroupBy>("none")
   const [bpmRange, setBpmRange] = useState<BPMRange>("all")
   const [filterTags, setFilterTags] = useState<string[]>([])
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false)
-  const [isCreatingNewSong, setIsCreatingNewSong] = useState(false)
   const [isCifraImportOpen, setIsCifraImportOpen] = useState(false)
   const [previewSong, setPreviewSong] = useState<Song | null>(null)
   const [creationBucket, setCreationBucket] = useState<AppContext | null>(null)
@@ -155,9 +157,16 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   const { data: availableTags = [] } = useTags()
   const createSongMutation = useCreateSong()
 
+  const selectedSong = isCreatingNewSong
+    ? previewSong
+    : openId
+      ? (songs.find((s) => s.id === openId) ?? (pickedSong?.id === openId ? pickedSong : null))
+      : null
+  const isDetailOpen = isCreatingNewSong || Boolean(selectedSong)
+
   // Track viewport to render Sheet only after mount and on mobile
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)")
+    const mq = window.matchMedia("(max-width: 1023px)")
     const update = () => setIsMobile(mq.matches)
     update()
     mq.addEventListener("change", update)
@@ -173,18 +182,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
     }
   }, [isMobile])
 
-  // Keep selectedSong in sync with the React Query cache so mutations
-  // (e.g. tag updates) are reflected in the detail panel without a reload.
-  useEffect(() => {
-    if (isCreatingNewSong) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync the detail panel with the query cache
-    setSelectedSong((prev) => {
-      if (!prev) return prev
-      const updated = songs.find((s) => s.id === prev.id)
-      return updated ?? prev
-    })
-  }, [songs, isCreatingNewSong])
-
   // Debounce search query before sending to server
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -193,33 +190,19 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
     return () => clearTimeout(timer)
   }, [searchQuery])
 
-  const handleDeleteSong = useCallback(() => {
-    setSelectedSong(null)
-    setIsMobileDrawerOpen(false)
-  }, [])
-
-  const handleTransferSuccess = useCallback(() => {
-    setSelectedSong(null)
-    setIsMobileDrawerOpen(false)
-  }, [])
-
   const handleSelectSong = useCallback(
     (song: Song) => {
       if (isCreatingNewSong) return
-      startTransition(() => {
-        setSelectedSong(song)
-        setIsMobileDrawerOpen(true)
-      })
+      setSelectedSong(song)
+      openUrl(song.id)
     },
-    [isCreatingNewSong]
+    [isCreatingNewSong, openUrl]
   )
 
   const handleCloseSongDetail = useCallback(() => {
-    setSelectedSong(null)
-    setIsMobileDrawerOpen(false)
-    setIsCreatingNewSong(false)
+    closeUrl()
     setPreviewSong(null)
-  }, [])
+  }, [closeUrl])
 
   const handleCreateNewSong = () => {
     const previewId = crypto.randomUUID()
@@ -231,16 +214,13 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
       bpm: 0
     }
     setPreviewSong(newPreview)
-    setSelectedSong(newPreview)
-    setIsCreatingNewSong(true)
-    setIsMobileDrawerOpen(true)
+    openUrl("new")
     setCreationBucket(context)
   }
 
   const handleUpdatePreview = (updates: Partial<Song>) => {
     if (previewSong) {
       setPreviewSong((prev) => (prev ? { ...prev, ...updates } : null))
-      setSelectedSong((prev) => (prev ? { ...prev, ...updates } : null))
     }
   }
 
@@ -255,9 +235,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
       lyrics: imported.lyrics
     }
     setPreviewSong(newPreview)
-    setSelectedSong(newPreview)
-    setIsCreatingNewSong(true)
-    setIsMobileDrawerOpen(true)
+    openUrl("new")
     setCreationBucket(context)
     toast.success(t.toasts.cifraImportSuccess)
   }
@@ -275,11 +253,9 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
         userId: user.id,
         context: creationBucket ?? undefined
       })
-      setIsCreatingNewSong(false)
-      setPreviewSong(null)
       setSelectedSong(savedSong)
-      // Keep drawer open on mobile to show the new song detail
-      setIsMobileDrawerOpen(true)
+      openUrl(savedSong.id)
+      setPreviewSong(null)
     } catch {
       // Error is handled by the mutation's onError callback (toast)
       // Keep the form open so user can retry
@@ -304,8 +280,8 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
 
   const listContent = (
     <>
-      <div className="border-b border-r p-4 lg:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="@container border-b border-r p-4 lg:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{t.songs.title}</h1>
             <span className="text-sm text-muted-foreground tabular-nums">· {songs.length}</span>
@@ -534,46 +510,42 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   )
 
   return (
-    <div className="relative h-[calc(100dvh-4rem)] bg-background overflow-hidden">
+    <div className="relative h-[calc(100dvh-4rem-var(--bottom-nav,0px))] bg-background overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
         <div className="absolute -top-32 -right-32 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px]" />
         <div className="absolute bottom-0 -left-32 h-[500px] w-[500px] rounded-full bg-blue-500/5 blur-[100px]" />
       </div>
-      {/* Below md the detail lives in a sheet: hide the detail panel's outer wrapper and stretch the list's
+      {/* Below lg the detail lives in a sheet: hide the detail panel's outer wrapper and stretch the list's
           (the library sizes both inline via flex-basis, so className on the panels cannot).
           Pure CSS, so there is no squeezed two-column flash before hydration. */}
       <ResizablePanelGroup
         id="songs-layout-group"
         orientation="horizontal"
-        className="h-full max-md:[&>#songs-detail-panel]:hidden! max-md:[&>#songs-list-panel]:basis-full!"
+        className="h-full max-lg:[&>#songs-detail-panel]:hidden! max-lg:[&>#songs-list-panel]:basis-full!"
       >
         <ResizablePanel
           id="songs-list-panel"
           defaultSize="35%"
-          minSize="25%"
+          minSize="360px"
           maxSize="50%"
           className="flex flex-col border-r bg-background"
         >
           {listContent}
         </ResizablePanel>
 
-        <ResizableHandle withHandle className="hidden md:flex" id={resizeHandleIds.handleId} />
+        <ResizableHandle withHandle className="hidden lg:flex" id={resizeHandleIds.handleId} />
 
         <ResizablePanel
           id="songs-detail-panel"
           defaultSize="65%"
           minSize="40%"
-          className="hidden md:flex"
+          className="hidden lg:flex"
         >
           {isMobile ? null : isCreatingNewSong ? (
             <div className="flex-1 overflow-y-auto min-h-0">
               <SongDraftFormLazy
                 song={previewSong || undefined}
-                onClose={() => {
-                  setIsCreatingNewSong(false)
-                  setPreviewSong(null)
-                  setSelectedSong(null)
-                }}
+                onClose={handleCloseSongDetail}
                 onSave={handleSaveSong}
                 onChange={handleUpdatePreview}
                 selectedBucket={creationBucket}
@@ -587,8 +559,8 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
                 key={selectedSong.id}
                 song={selectedSong}
                 onClose={handleCloseSongDetail}
-                onDelete={handleDeleteSong}
-                onTransferSuccess={handleTransferSuccess}
+                onDelete={handleCloseSongDetail}
+                onTransferSuccess={handleCloseSongDetail}
               />
             </div>
           ) : (
@@ -618,7 +590,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
 
       {isMobile && (
         <Sheet
-          open={isMobileDrawerOpen}
+          open={isDetailOpen}
           onOpenChange={(open) => {
             if (!open) handleCloseSongDetail()
           }}
@@ -650,8 +622,8 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
                   key={selectedSong.id}
                   song={selectedSong}
                   onClose={handleCloseSongDetail}
-                  onDelete={handleDeleteSong}
-                  onTransferSuccess={handleTransferSuccess}
+                  onDelete={handleCloseSongDetail}
+                  onTransferSuccess={handleCloseSongDetail}
                 />
               ) : null}
             </div>

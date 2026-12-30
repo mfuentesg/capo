@@ -284,7 +284,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
   const canReorder = canEditSongs || localGuestEditing
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-background">
+    <div className="min-h-[calc(100dvh-4rem)] bg-background pb-[var(--bottom-nav,0px)]">
       <main className="mx-auto max-w-2xl px-4 pb-20 pt-8">
         {/* Playlist header */}
         <div className="rounded-2xl border border-border/50 bg-linear-to-br from-accent-playlists/10 via-accent-playlists/5 to-transparent p-7 mb-8">

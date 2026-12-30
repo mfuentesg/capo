@@ -42,20 +42,22 @@ export function NavLinks({ items, variant = "horizontal", onItemClick, prefetch 
         const Icon = item.icon
 
         return (
-          <Link
+          <Button
             key={item.href}
-            href={item.href}
-            onClick={onItemClick}
-            prefetch={item.prefetch ?? prefetch}
+            asChild
+            variant={isActive ? "secondary" : "ghost"}
+            className={cn(baseClasses, isActive && "font-medium")}
           >
-            <Button
-              variant={isActive ? "secondary" : "ghost"}
-              className={cn(baseClasses, isActive && "font-medium")}
+            <Link
+              href={item.href}
+              onClick={onItemClick}
+              prefetch={item.prefetch ?? prefetch}
+              aria-current={isActive ? "page" : undefined}
             >
               <Icon className={variant === "horizontal" ? "h-4 w-4" : "h-5 w-5"} />
               {!item.hideTitle && item.title}
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         )
       })}
     </>

@@ -1,6 +1,14 @@
 "use client"
 
-import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react"
+import {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  type ReactNode
+} from "react"
 import type { Song } from "@/features/songs/lite"
 
 export interface PlaylistDraftContextType {
@@ -10,8 +18,20 @@ export interface PlaylistDraftContextType {
   toggleSongInDraft: (song: Song) => void
   isSongInDraft: (songId: string) => boolean
   clearDraft: () => void
+  restoreDraft: (songs: Song[]) => void
   removeFromDraft: (songId: string) => void
   reorderDraft: (sourceIndex: number, destinationIndex: number) => void
+}
+
+const STORAGE_KEY = "capo:playlist-draft"
+
+function readSaved(): Song[] {
+  try {
+    const saved: unknown = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "[]")
+    return Array.isArray(saved) ? (saved as Song[]) : []
+  } catch {
+    return []
+  }
 }
 
 const PlaylistDraftContext = createContext<PlaylistDraftContextType | undefined>(undefined)
@@ -19,6 +39,22 @@ const PlaylistDraftContext = createContext<PlaylistDraftContextType | undefined>
 export function PlaylistDraftProvider({ children }: { children: ReactNode }) {
   const [playlistDraft, setPlaylistDraft] = useState<Song[]>([])
   const [isDraftOpen, setIsDraftOpen] = useState(false)
+  // The selection survives a reload. It is read after mounting, as the server has none.
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const saved = readSaved()
+      if (saved.length) setPlaylistDraft((current) => (current.length ? current : saved))
+      setLoaded(true)
+    })
+    return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!loaded) return
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(playlistDraft))
+  }, [loaded, playlistDraft])
 
   const toggleSongInDraft = useCallback((song: Song) => {
     setPlaylistDraft((prev) => {
@@ -37,6 +73,8 @@ export function PlaylistDraftProvider({ children }: { children: ReactNode }) {
   const clearDraft = useCallback(() => {
     setPlaylistDraft([])
   }, [])
+
+  const restoreDraft = useCallback((songs: Song[]) => setPlaylistDraft(songs), [])
 
   const removeFromDraft = useCallback((songId: string) => {
     setPlaylistDraft((prev) => prev.filter((s) => s.id !== songId))
@@ -59,6 +97,7 @@ export function PlaylistDraftProvider({ children }: { children: ReactNode }) {
       toggleSongInDraft,
       isSongInDraft,
       clearDraft,
+      restoreDraft,
       removeFromDraft,
       reorderDraft
     }),
@@ -68,6 +107,7 @@ export function PlaylistDraftProvider({ children }: { children: ReactNode }) {
       toggleSongInDraft,
       isSongInDraft,
       clearDraft,
+      restoreDraft,
       removeFromDraft,
       reorderDraft
     ]

@@ -1,6 +1,22 @@
 import { render } from "@testing-library/react"
 import { SongItem } from "@/features/songs/components/song-item/song-item"
 
+jest.mock("@/hooks/use-translation", () => ({
+  useTranslation: () => ({
+    locale: "en",
+    t: {
+      common: { me: "Me" },
+      songs: {
+        scheduled: "Scheduled {date}",
+        addToSelection: "Select for a playlist",
+        removeFromSelection: "Remove from selection"
+      }
+    }
+  })
+}))
+
+const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
+
 // ownership must be set so ownershipLabel is computed as non-null inside SongItem
 const mockSong = {
   id: "1",
@@ -60,12 +76,17 @@ it("renders a frequency badge with count and last-played label when provided", (
       song={mockSong}
       isSelected={false}
       isInCart={false}
-      frequency={{ count: 3, isRecentlyPlayed: false, lastPlayedLabel: "5w ago" }}
+      frequency={{
+        count: 3,
+        isRecentlyPlayed: false,
+        lastPlayedDate: null,
+        upcomingDate: "2099-01-04"
+      }}
       onSelect={jest.fn()}
       onToggleCart={jest.fn()}
     />
   )
-  expect(getByText("3× · 5w ago")).toBeInTheDocument()
+  expect(getByText(/^Scheduled .*Jan 4, 2099$/)).toBeInTheDocument()
 })
 
 it("applies the warning style to the frequency badge when recently played", () => {
@@ -74,10 +95,10 @@ it("applies the warning style to the frequency badge when recently played", () =
       song={mockSong}
       isSelected={false}
       isInCart={false}
-      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedLabel: "3d ago" }}
+      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedDate: threeDaysAgo }}
       onSelect={jest.fn()}
       onToggleCart={jest.fn()}
     />
   )
-  expect(getByText("2× · 3d ago").className).toContain("amber")
+  expect(getByText("2× · 3 days ago").className).toContain("amber")
 })

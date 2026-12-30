@@ -37,14 +37,11 @@ import {
   useSensors,
   type DragEndEvent
 } from "@dnd-kit/core"
-import {
-  restrictToVerticalAxis,
-  restrictToFirstScrollableAncestor
-} from "@dnd-kit/modifiers"
+import { restrictToVerticalAxis, restrictToFirstScrollableAncestor } from "@dnd-kit/modifiers"
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { PlaylistDraftItem } from "./playlist-draft-item"
-import type { Song } from "@/types"
+import type { Song } from "@/features/songs/lite"
 import type { Playlist } from "@/features/playlists/lite"
 import { useSongFrequencies, getFrequencyBadgeInfo } from "@/features/playlists/lite"
 import { useTranslation } from "@/hooks/use-translation"
@@ -54,8 +51,7 @@ import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 import { blockNextDocumentClick } from "@/lib/dnd"
 
 type SubmitSelection =
-  | { type: "new"; name: string; bucket?: AppContext }
-  | { type: "existing"; playlistId: string }
+  { type: "new"; name: string; bucket?: AppContext } | { type: "existing"; playlistId: string }
 
 interface PlaylistDraftProps {
   songs: Song[]
@@ -110,6 +106,23 @@ function SortableDraftItem({
   )
 }
 
+/** Coming playlists first, the nearest at the top; then the rest as they were. */
+function byDate(playlists: Playlist[]): Playlist[] {
+  const today = new Date().toISOString().slice(0, 10)
+  const coming = playlists
+    .filter((p) => p.date && p.date >= today)
+    .sort((a, b) => a.date!.localeCompare(b.date!))
+  return [...coming, ...playlists.filter((p) => !coming.includes(p))]
+}
+
+/** The team every song belongs to, when they share one. */
+function sharedTeam(songs: Song[]): string | undefined {
+  const [first] = songs
+  const teamId = first?.ownership?.type === "team" ? first.ownership.teamId : undefined
+  const all = songs.every((s) => s.ownership?.type === "team" && s.ownership.teamId === teamId)
+  return all ? teamId : undefined
+}
+
 function PlaylistDraftBody({
   songs,
   playlists,
@@ -131,35 +144,13 @@ function PlaylistDraftBody({
 
   return (
     <>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
-        onDragEnd={onDragEnd}
-        onDragCancel={blockNextDocumentClick}
-      >
-        <SortableContext items={songs.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-          <div className="space-y-2">
-            {songs.map((song, index) => (
-              <SortableDraftItem
-                key={song.id}
-                song={song}
-                index={index}
-                frequency={getFrequencyBadgeInfo(song.id, frequencies)}
-                onRemove={onRemove}
-              />
-            ))}
-          </div>
-        </SortableContext>
-      </DndContext>
-
       <Select value={selectedPlaylist} onValueChange={onSelectPlaylist}>
-        <SelectTrigger className="w-full mt-4">
+        <SelectTrigger className="w-full">
           <SelectValue placeholder={t.playlistDraft.selectPlaylist} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="new">{t.playlistDraft.selectNewPlaylist}</SelectItem>
-          {playlists.map((playlist) => (
+          {byDate(playlists).map((playlist) => (
             <SelectItem key={playlist.id} value={playlist.id}>
               {playlist.name}
             </SelectItem>
@@ -182,12 +173,37 @@ function PlaylistDraftBody({
           )}
           <Input
             className="mt-2"
+            aria-label={t.playlists.playlistName}
             placeholder={t.playlists.playlistNamePlaceholder}
             value={newPlaylistName}
             onChange={(e) => onNewPlaylistNameChange(e.target.value)}
           />
         </>
       )}
+
+      <div className="mt-4">
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis, restrictToFirstScrollableAncestor]}
+          onDragEnd={onDragEnd}
+          onDragCancel={blockNextDocumentClick}
+        >
+          <SortableContext items={songs.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-2">
+              {songs.map((song, index) => (
+                <SortableDraftItem
+                  key={song.id}
+                  song={song}
+                  index={index}
+                  frequency={getFrequencyBadgeInfo(song.id, frequencies)}
+                  onRemove={onRemove}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      </div>
     </>
   )
 }
@@ -208,7 +224,10 @@ export function PlaylistDraft({
   // Where a *new* playlist is saved; follows the active workspace until the user picks one.
   const { context } = useAppContext()
   const [pickedBucket, setPickedBucket] = useState<AppContext | null>(null)
-  const bucket = pickedBucket ?? context
+  const teamId = sharedTeam(songs)
+  const bucket =
+    pickedBucket ??
+    (teamId && context ? { type: "team" as const, teamId, userId: context.userId } : context)
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const drawerIds = createOverlayIds("playlist-draft-drawer")
@@ -244,19 +263,19 @@ export function PlaylistDraft({
   }
 
   const trigger = (
-    <div className="fixed bottom-6 right-4 sm:right-6 z-50">
+    <div className="fixed inset-x-3 bottom-[calc(var(--bottom-nav,0px)+0.75rem)] z-40 md:right-auto md:w-72">
       <Button
-        className="h-12 rounded-full pl-3 pr-4 shadow-lg gap-2 font-semibold transition active:scale-[0.97]"
+        className="h-12 w-full gap-2 rounded-full font-semibold shadow-lg transition active:scale-[0.98]"
         aria-label={t.playlistDraft.openDraft}
         id={drawerIds.triggerId}
         aria-controls={drawerIds.contentId}
       >
-        {/* Count bubble */}
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-foreground/20 text-xs font-bold tabular-nums">
-          {songs.length}
-        </span>
         <ListMusic className="h-4 w-4" />
-        <span className="text-sm">{t.playlistDraft.addToPlaylist}</span>
+        <span className="text-sm">
+          {songs.length === 1
+            ? t.playlistDraft.selectedOne
+            : t.playlistDraft.selected.replace("{count}", songs.length.toString())}
+        </span>
       </Button>
     </div>
   )

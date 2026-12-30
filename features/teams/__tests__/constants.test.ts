@@ -3,7 +3,6 @@ import {
   ALL_ROLES,
   ROLE_HIERARCHY,
   ROLE_ICONS,
-  ROLE_LABELS,
   ROLE_PERMISSIONS,
   canChangeRole,
   getAvailableRolesForTarget
@@ -43,14 +42,8 @@ describe("team role constants", () => {
     expect(getAvailableRolesForTarget("viewer", "member")).toEqual([])
   })
 
-  it("exposes all roles, labels, and icons", () => {
+  it("exposes all roles and icons", () => {
     expect(ALL_ROLES).toEqual(["owner", "admin", "member", "viewer"])
-    expect(ROLE_LABELS).toEqual({
-      owner: "Owner",
-      admin: "Admin",
-      member: "Member",
-      viewer: "Viewer"
-    })
     expect(ROLE_ICONS.owner).toBe(UserLock)
     expect(ROLE_ICONS.admin).toBe(KeyRound)
     expect(ROLE_ICONS.member).toBe(User)

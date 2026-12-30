@@ -162,6 +162,25 @@ function parsePasses(label: string): number[] {
   return [...passes]
 }
 
+/** Words for a part that are exported under our own name for it: "Estribillo" is "Coro". */
+const RENAMED: SectionKind[] = ["verse", "chorus", "preChorus"]
+
+/** A written name that only says which part this is, such as "Refrão 2" or "Segunda Parte". */
+function plainPart(name: string): { kind: SectionKind; number?: number } | null {
+  const text = fold(name)
+  const part = /^(?:(\S+) parte|parte (\d+))$/.exec(text)
+  if (part) {
+    const ordinal = ORDINALS.findIndex((names) => names.includes(part[1]))
+    const number =
+      ordinal >= 0 ? ordinal + 1 : Number(/^(\d+)[ªºa]?$/.exec(part[1])?.[1] ?? part[2])
+    return number ? { kind: "verse", number } : null
+  }
+  const match = /^([a-z][a-z -]*?) ?(\d+)?$/.exec(text)
+  const kind = match && kindOf(match[1])
+  if (!kind || !RENAMED.includes(kind)) return null
+  return { kind, number: match[2] ? Number(match[2]) : undefined }
+}
+
 // ---- reading ----------------------------------------------------------------------------------
 
 type Token =
@@ -473,10 +492,11 @@ class Reader {
       above?.kind ??
       (hidden ? "interlude" : "verse")
     const own = value.label ?? (value.name || undefined)
-    this.begin(kind, {
-      number: fromName?.number ?? above?.number,
+    const plain = own ? plainPart(own) : null
+    this.begin(plain?.kind ?? kind, {
+      number: plain?.number ?? fromName?.number ?? above?.number,
       // A part word is named like any other; anything else is the author's own name.
-      name: own ?? above?.name,
+      name: plain ? undefined : (own ?? above?.name),
       keys: [...(value.name ? [fold(value.name)] : []), ...(above?.keys ?? [])],
       flags: value.flags.filter((f) => f !== "label"),
       closes: "end",
@@ -612,6 +632,7 @@ class Song {
           // Another empty block has nothing to replay, and two would ask each other forever.
           (p.lines.length > 0 || p.played) &&
           p.kind === part.kind &&
+          (!part.number || p.number === part.number) &&
           (!part.name || fold(p.name ?? "") === fold(part.name))
       )
       if (same) {

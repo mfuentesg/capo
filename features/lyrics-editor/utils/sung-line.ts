@@ -8,7 +8,12 @@ const COUNT = /^\(?(x\d+|\d+x)\)?$/i
 const NO_CHORD = /^n\.?c\.?$/i
 const NAVIGATION = /^(d\.?c\.?|d\.?s\.?)(\s+al\s+(coda|fine))?\.?$/i
 const INSTRUMENT =
-  /^((other|electric|acoustic)\s+)?(bass|bajo|guitar|guitarra(\s+(el[eé]ctrica|ac[uú]stica))?|piano|keys|teclado|drums|bater[ií]a|sax|viol[ií]n)\s*:?/i
+  /^((other|electric|acoustic)\s+)?(bass|bajo|guitarra(\s+(el[eé]ctrica|ac[uú]stica))?|guitar|piano|keys|teclado|drums|bater[ií]a|sax|viol[ií]n)\s*:?/i
+
+/** A whole line for the band: "Guitarra eléctrica", "Key: G", "-VERSES-". */
+const CUE_LINE =
+  /^(guitarra\s+(el[eé]ctrica|ac[uú]stica)|(electric|acoustic)\s+guitar|(key|tono|tonalidad)\s*:\s*[A-G][#b]?m?|-+\s*(verses?|versos?)\s*-+|parte\s+\d+\s+de\s+\d+)$/i
+const CUT = /^corte\s*:(.*)$/i
 
 const TARGET = "(a\\s+[A-G][#b]?(\\s.*)?|(un\\s+|medio\\s+)?tono(\\s.*)?)"
 /** A parenthesis that is only an instruction for the band: the whole of it, never a part. */
@@ -17,6 +22,7 @@ const CUES = [
   /^redoble(\s*x\s*\d+)?$/i,
   /^s[oó]lo\s+(de\s+)?(piano|guitarra|bater[ií]a|bajo|teclado|voces|voz)$/i,
   /^(piano|guitarra)\s+solo$/i,
+  /^(guitarra|piano|bajo)\s*\d+$/i,
   new RegExp(`^(sube|baja)\\s+${TARGET}$`, "i")
 ]
 
@@ -51,6 +57,11 @@ export function onlyChords(text: string): boolean {
   return words.every(isChord)
 }
 
+function isCue(inner: string): boolean {
+  const cut = CUT.exec(inner)
+  return onlyChords(cut ? cut[1] : inner) || CUES.some((cue) => cue.test(inner))
+}
+
 /** `null` when nothing is sung on the line; a blank line stays blank. */
 export function sungLine(line: string): string | null {
   if (!line.trim()) return ""
@@ -60,7 +71,7 @@ export function sungLine(line: string): string | null {
   const clean = line.replace(/\u200b/g, " ").replace(/\[[^\]]*\]/g, "")
   let words = clean
     .replace(/\(([^()]*(?:\([^()]*\))?[^()]*)\)/g, (group, inner: string) =>
-      onlyChords(inner) || CUES.some((cue) => cue.test(inner.trim())) ? "" : group
+      isCue(inner.trim()) ? "" : group
     )
     .replace(/\/\//g, "")
     .replace(/\s+/g, " ")
@@ -77,6 +88,7 @@ export function sungLine(line: string): string | null {
     if (marked && onlyChords(rest)) return null
   }
 
+  if (CUE_LINE.test(words)) return null
   if (!/[\p{L}\p{N}]/u.test(words) || NAVIGATION.test(words) || onlyChords(words)) return null
   return words
 }

@@ -13,7 +13,9 @@ describe("sungLine", () => {
     ["(Solo a Ti)", "(Solo a Ti)"],
     ["(baja tu gloria)", "(baja tu gloria)"],
     ["Gloria (mi alabanza sube a Ti)", "Gloria (mi alabanza sube a Ti)"],
-    ["Santo (solo de piano)", "Santo"]
+    ["Santo (solo de piano)", "Santo"],
+    ["Viviré no moriré (corte: D F A, E D C A)", "Viviré no moriré"],
+    ["Mi guitarra eléctrica canta", "Mi guitarra eléctrica canta"]
   ])("%s", (input, sung) => expect(sungLine(input)).toBe(sung))
 
   it.each([
@@ -24,7 +26,14 @@ describe("sungLine", () => {
     "( C G F )",
     "[C] [G]",
     "e|---0---2---|",
-    "x2"
+    "x2",
+    "Guitarra:",
+    "Guitarra Eléctrica:",
+    "Guitarra eléctrica",
+    "(Guitarra 1)",
+    "Key: G",
+    "-VERSES-",
+    "Parte 1 de 3"
   ])("%s has nothing to sing", (input) => expect(sungLine(input)).toBeNull())
 
   it("keeps a blank line as blank", () => expect(sungLine("   ")).toBe(""))

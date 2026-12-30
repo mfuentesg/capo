@@ -16,7 +16,7 @@ global.ResizeObserver = class ResizeObserver {
 jest.mock("@/features/settings", () => ({
   useLocale: () => ({
     t: {
-      songs: { noLyrics: "No lyrics", addLyricsDescription: "" },
+      songs: { noLyrics: "No lyrics", addLyricsDescription: "", lyrics: { parts: "Parts" } },
       songSections: {
         chorus: "Chorus",
         verse: "Verse",

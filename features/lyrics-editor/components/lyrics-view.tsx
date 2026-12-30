@@ -13,7 +13,6 @@ import {
   Plus,
   Minus,
   Guitar,
-  Settings2,
   X,
   Eye,
   Pencil,
@@ -41,6 +40,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Separator } from "@/components/ui/separator"
 import { useLyricsSettings } from "../hooks"
 import { RenderedSong } from "./rendered-song"
+import { spellForKey } from "../utils/chord-spelling"
 import { LazyChordProReference } from "./chordpro-reference-lazy"
 import { LazySongEditor, preloadSongEditor } from "./song-editor"
 import { useTranslation } from "@/hooks/use-translation"
@@ -301,6 +301,10 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     initialCapo: initialSettings?.capo ?? song.capo,
     onSettingsChange
   })
+
+  const keyAt = (shift: number) =>
+    song.key ? spellForKey(transposeKey(song.key, shift), transposeKey(song.key, shift)) : ""
+  const soundingKey = keyAt(transpose.value)
 
   const handleEdit = () => {
     if (!canEdit) return
@@ -655,9 +659,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               )}
               {song.key && (
                 <Badge variant="secondary" className="shrink-0 text-xs">
-                  {transpose.isAtDefault()
-                    ? song.key
-                    : `${song.key} → ${transposeKey(song.key, transpose.value)}`}
+                  {transpose.isAtDefault() ? song.key : `${song.key} → ${soundingKey}`}
                 </Badge>
               )}
               {song.bpm > 0 && (
@@ -750,22 +752,20 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                   >
                     <Share2 className="h-4 w-4" />
                   </Button>
-                  {!isPanel && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                      onClick={openReference}
-                      aria-label={t.songs.lyrics.chordproReference}
-                    >
-                      <BookOpen className="h-4 w-4" />
-                    </Button>
-                  )}
                   {actionsSlot}
                 </>
               )}
             </div>
           </div>
+
+          {capo.value > 0 && song.key && !isEditing && (
+            <p className="pl-1 pt-0.5 text-xs text-muted-foreground">
+              {t.songs.capoHint
+                .replace("{key}", soundingKey)
+                .replace("{shape}", keyAt(transpose.value - capo.value))
+                .replace("{capo}", String(capo.value))}
+            </p>
+          )}
 
           {/* Row 3: tags + active settings chips inline */}
           <div className="pl-1 pb-1">
@@ -865,6 +865,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                   lyrics={isEditing && isPreviewing ? editedLyrics : savedLyrics}
                   transpose={transpose.value}
                   capo={capo.value}
+                  songKey={song.key}
                   fontSize={font.value}
                   columns={lyricsColumns}
                   showChords={showChords}
@@ -897,9 +898,9 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       {/* Floating controls — song navigation (left) + auto-scroll/settings (right) */}
       {!isEditing && (
         <>
-          {/* Song navigation — bottom-left, only when playlist context is active */}
+          {/* Song navigation — left, above the playing bar on phones */}
           {(onPrevSong || onNextSong) && (
-            <div className="fixed bottom-6 left-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
+            <div className="fixed bottom-[calc(var(--bottom-nav,0px)+4.75rem)] sm:bottom-6 left-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
               <Button
                 variant="ghost"
                 size="icon"
@@ -928,8 +929,36 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
             </div>
           )}
 
-          {/* Auto-scroll + display settings — bottom-right */}
-          <div className="fixed bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
+          {/* What is touched while playing: key, capo, text and scroll */}
+          <div className="fixed bottom-[calc(var(--bottom-nav,0px)+0.75rem)] sm:bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
+            {!isScrolling && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10"
+                  onClick={transpose.decrease}
+                  disabled={transpose.isAtMin()}
+                  aria-label={`${t.songs.transpose} −1`}
+                >
+                  <Minus className="h-4 w-4" />
+                </Button>
+                <span className="min-w-8 text-center text-sm font-semibold tabular-nums">
+                  {soundingKey || transpose.display()}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-10 w-10"
+                  onClick={transpose.increase}
+                  disabled={transpose.isAtMax()}
+                  aria-label={`${t.songs.transpose} +1`}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+                <Separator orientation="vertical" className="mx-0.5 h-4" />
+              </>
+            )}
             <AutoScrollControls
               isScrolling={isScrolling}
               onToggle={toggleAutoScroll}
@@ -949,12 +978,12 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="relative h-8 w-8"
+                  className="relative h-10 w-10"
                   id={settingsPopoverIds.triggerId}
                   aria-controls={settingsPopoverIds.contentId}
                   aria-label={t.songs.lyrics.settings}
                 >
-                  <Settings2 className="h-3.5 w-3.5" />
+                  <Type className="h-4 w-4" />
                   {(hasModifications() || !showChords || !showLyrics) && (
                     <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
@@ -966,7 +995,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               <PopoverContent
                 side="top"
                 align="end"
-                className="w-auto"
+                className="w-auto max-h-[70dvh] overflow-y-auto"
                 id={settingsPopoverIds.contentId}
                 aria-labelledby={settingsPopoverIds.triggerId}
               >

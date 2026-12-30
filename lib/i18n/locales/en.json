@@ -237,9 +237,9 @@
       "chordproReference": "ChordPro Reference",
       "docs": "Docs",
       "wrapAs": "Wrap as",
-      "shiftChords": "Shift chords",
+      "shiftChords": "Change the saved key",
       "semitone": "semitone",
-      "shiftChordsHint": "Rewrites the chords in the lyrics (selection, or all if nothing is selected). Key, capo and transpose settings are not changed.",
+      "shiftChordsHint": "Careful: this rewrites the saved chords (the selection, or all the lyrics) for everyone. To play in another key use − and + in the view.",
       "parseChords": "Parse chords",
       "parseChordsAlreadyChordPro": "Lyrics are already in ChordPro format",
       "importFromCifraClub": "Import from CifraClub",
@@ -260,7 +260,8 @@
         "performanceFlagsDescription": "Add flags after the name (or count) on any section directive.",
         "shorthand": "or",
         "example": "Example"
-      }
+      },
+      "parts": "Parts"
     },
     "tags": {
       "title": "Tags",
@@ -294,14 +295,15 @@
     },
     "sections": {
       "instrumental": "Instrumental",
-      "action": "View parts",
-      "title": "Song parts",
+      "action": "Preview for other apps",
+      "title": "Preview for other apps",
       "order": "Order",
       "empty": "No parts found. Check the lyrics."
     },
     "scheduled": "Scheduled {date}",
     "removeFromSelection": "Remove from selection",
-    "addToSelection": "Select for a playlist"
+    "addToSelection": "Select for a playlist",
+    "capoHint": "Sounds in {key} · {shape} shapes with capo {capo}"
   },
   "playlists": {
     "title": "Playlists",

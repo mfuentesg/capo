@@ -1,6 +1,9 @@
 "use client"
 
 import { useMemo } from "react"
+import { useRouter } from "next/navigation"
+import { Pencil } from "lucide-react"
+import { useCanEditTeamContent } from "@/features/teams/lite"
 import { LyricsView } from "@/features/lyrics-editor"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
@@ -40,6 +43,8 @@ export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: 
   const effectiveSettings = useEffectiveSongSettings(resolvedSong)
   const { mutate: upsertSettings } = useUpsertUserSongSettings(resolvedSong)
   const { mutate: updateSong } = useUpdateSong()
+  const router = useRouter()
+  const canEdit = useCanEditTeamContent(song.teamId)
 
   if (resolvedSong.lyrics === undefined && isLoadingContent) {
     return (
@@ -83,12 +88,25 @@ export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: 
       initialSettings={effectiveSettings}
       onSettingsChange={upsertSettings}
       actionsSlot={
-        <SongActionsMenu
-          song={resolvedSong}
-          onUpdate={(songId, updates) => updateSong({ songId, updates })}
-          onDelete={onDelete}
-          onTransferSuccess={onTransferSuccess}
-        />
+        <>
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-9 w-9"
+              onClick={() => router.push(`/dashboard/songs/${song.id}?edit=true`)}
+              aria-label={t.songs.editLyrics}
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+          )}
+          <SongActionsMenu
+            song={resolvedSong}
+            onUpdate={(songId, updates) => updateSong({ songId, updates })}
+            onDelete={onDelete}
+            onTransferSuccess={onTransferSuccess}
+          />
+        </>
       }
     />
   )

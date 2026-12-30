@@ -237,9 +237,9 @@
       "chordproReference": "Referencia ChordPro",
       "docs": "Docs",
       "wrapAs": "Envolver como",
-      "shiftChords": "Mover acordes",
+      "shiftChords": "Cambiar la tonalidad guardada",
       "semitone": "semitono",
-      "shiftChordsHint": "Reescribe los acordes de la letra (la selección, o todo si no hay selección). No cambia la tonalidad, el capo ni la transposición.",
+      "shiftChordsHint": "Cuidado: reescribe los acordes guardados (la selección, o toda la letra) y los cambia para todos. Para tocar en otro tono usa − y + en la vista.",
       "parseChords": "Analizar acordes",
       "parseChordsAlreadyChordPro": "La letra ya está en formato ChordPro",
       "importFromCifraClub": "Importar desde CifraClub",
@@ -260,7 +260,8 @@
         "performanceFlagsDescription": "Añade indicadores tras el nombre (o el número de repeticiones) en cualquier directiva de sección.",
         "shorthand": "o",
         "example": "Ejemplo"
-      }
+      },
+      "parts": "Partes"
     },
     "tags": {
       "title": "Etiquetas",
@@ -294,14 +295,15 @@
     },
     "sections": {
       "instrumental": "Instrumental",
-      "action": "Ver partes",
-      "title": "Partes de la canción",
+      "action": "Vista para otras apps",
+      "title": "Vista previa para otras apps",
       "order": "Orden",
       "empty": "No se detectaron partes. Revisa la letra."
     },
     "scheduled": "Programada {date}",
     "removeFromSelection": "Quitar de la selección",
-    "addToSelection": "Seleccionar para una playlist"
+    "addToSelection": "Seleccionar para una playlist",
+    "capoHint": "Suena en {key} · formas de {shape} con capo {capo}"
   },
   "playlists": {
     "title": "Playlists",

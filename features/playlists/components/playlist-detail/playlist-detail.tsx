@@ -565,7 +565,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
               {playlist.visibility === "public" && playlist.shareCode && (
                 <div className="space-y-2">
                   <code className="block truncate rounded bg-muted px-2 py-1.5 text-xs">
-                    /shared/{playlist.shareCode}
+                    {`/shared/${playlist.shareCode}`}
                   </code>
                   <div className="flex gap-2">
                     {/* Touch has no hover state: without the press style a tap shows nothing */}

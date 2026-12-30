@@ -14,9 +14,8 @@ The playlists feature manages playlists, allowing users to create, edit, organiz
 - `PlaylistItem` - Individual playlist item component
 - `PlaylistSongItem` - Component for songs within a playlist
 
-### Contexts & Hooks
+### Hooks
 
-- `PlaylistsProvider` - Provider for playlists context
 - `usePlaylists` - Hook to access and manage playlists
 - `useArchivePlaylist` - Hook to archive a playlist (sets `archivedAt`, optimistic update)
 - `useUnarchivePlaylist` - Hook to restore an archived playlist (clears `archivedAt`, optimistic update)
@@ -47,21 +46,10 @@ Playlists can be archived without deleting them. Archived playlists remain in th
 ## Usage
 
 ```typescript
-import {
-  PlaylistsClient,
-  PlaylistDetail,
-  usePlaylists,
-  PlaylistsProvider
-} from "@/features/playlists"
+import { usePlaylists } from "@/features/playlists"
 
-// Wrap your app with the provider
-<PlaylistsProvider>
-  <PlaylistsClient />
-</PlaylistsProvider>
-
-// Using the hook
 function MyComponent() {
-  const { playlists, addPlaylist, updatePlaylist } = usePlaylists()
+  const { data: playlists = [] } = usePlaylists()
   // ...
 }
 ```
@@ -78,7 +66,6 @@ function MyComponent() {
 ```
 features/playlists/
 ├── components/       # UI components
-├── contexts/         # React contexts
 ├── hooks/            # Custom hooks
 ├── types/            # TypeScript types
 ├── utils/            # Utility functions (draggable playlist)

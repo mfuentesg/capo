@@ -115,6 +115,8 @@ interface LyricsViewProps {
   slideDirection?: "next" | "prev"
   actionsSlot?: React.ReactNode
   initialEditing?: boolean
+  /** For read-only surfaces that can send the user to the editor */
+  onAddLyrics?: () => void
 }
 
 export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function LyricsView(
@@ -135,7 +137,8 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     songPosition,
     slideDirection,
     actionsSlot,
-    initialEditing = false
+    initialEditing = false,
+    onAddLyrics
   }: LyricsViewProps,
   ref
 ) {
@@ -874,6 +877,15 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                     canEdit && onSaveLyrics && !isEditing ? handleShapeChange : undefined
                   }
                 />
+              </div>
+            )}
+
+            {!isEditing && !savedLyrics && (canEdit || onAddLyrics) && (
+              <div className="flex justify-center">
+                <Button onClick={canEdit ? handleEdit : onAddLyrics} className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  {t.songs.addLyrics}
+                </Button>
               </div>
             )}
 

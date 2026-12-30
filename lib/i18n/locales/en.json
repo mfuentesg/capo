@@ -190,7 +190,7 @@
     "openSong": "Open song",
     "editLyrics": "Edit Lyrics",
     "shareLyrics": "Share",
-    "addLyrics": "Add Lyrics",
+    "addLyrics": "Add lyrics",
     "deleteSong": "Delete Song",
     "deleteSongConfirmTitle": "Delete this song?",
     "deleteSongConfirmDescription": "This will permanently delete \"{title}\". This action cannot be undone.",
@@ -303,7 +303,9 @@
     "scheduled": "Scheduled {date}",
     "removeFromSelection": "Remove from selection",
     "addToSelection": "Select for a playlist",
-    "capoHint": "Sounds in {key} · {shape} shapes with capo {capo}"
+    "capoHint": "Sounds in {key} · {shape} shapes with capo {capo}",
+    "lyricsInputPlaceholder": "Paste or type the lyrics. Chords can go on the line above.",
+    "details": "Details (optional)"
   },
   "playlists": {
     "title": "Playlists",

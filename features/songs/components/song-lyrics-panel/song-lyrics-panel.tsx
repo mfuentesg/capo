@@ -8,7 +8,11 @@ import { LyricsView } from "@/features/lyrics-editor"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { useTranslation } from "@/hooks/use-translation"
-import { useUserSongSettings, useEffectiveSongSettings, useUpsertUserSongSettings } from "../../hooks/use-user-song-settings"
+import {
+  useUserSongSettings,
+  useEffectiveSongSettings,
+  useUpsertUserSongSettings
+} from "../../hooks/use-user-song-settings"
 import { useUpdateSong, useSong } from "../../hooks/use-songs"
 import { SongActionsMenu } from "../song-actions-menu"
 import type { Song } from "../../types"
@@ -20,7 +24,12 @@ interface SongLyricsPanelProps {
   onTransferSuccess: () => void
 }
 
-export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: SongLyricsPanelProps) {
+export function SongLyricsPanel({
+  song,
+  onClose,
+  onDelete,
+  onTransferSuccess
+}: SongLyricsPanelProps) {
   // List queries exclude lyrics/notes (heavy text), so fetch the full song here.
   // Everything else (title, tags, optimistic updates) stays driven by the list item.
   const { t } = useTranslation()
@@ -87,6 +96,7 @@ export function SongLyricsPanel({ song, onClose, onDelete, onTransferSuccess }: 
       onClose={onClose}
       initialSettings={effectiveSettings}
       onSettingsChange={upsertSettings}
+      onAddLyrics={canEdit ? () => router.push(`/dashboard/songs/${song.id}?edit=true`) : undefined}
       actionsSlot={
         <>
           {canEdit && (

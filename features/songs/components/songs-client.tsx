@@ -14,7 +14,6 @@ import {
   Plus,
   Search,
   Music,
-  Music4,
   LayoutList,
   Music2,
   Settings2,
@@ -23,8 +22,7 @@ import {
   Rabbit,
   Zap
 } from "lucide-react"
-import { toast } from "sonner"
-import { SongList, TagBadge, CifraClubImportDialog } from "@/features/songs"
+import { SongList, TagBadge } from "@/features/songs"
 import type { SongFrequency } from "@/features/playlists/lite"
 import { useSongs, useCreateSong } from "../hooks/use-songs"
 import { useTags } from "../hooks/use-tags"
@@ -32,7 +30,6 @@ import { useUser } from "@/features/auth"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { useAppContext, type AppContext } from "@/features/app-context"
 import type { Song, GroupBy, BPMRange } from "../types"
-import type { CifraClubParsedSong } from "../types/cifraclub-import.types"
 import type { Translations } from "@/lib/i18n/translations"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 
@@ -143,7 +140,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   const [groupBy, setGroupBy] = useState<GroupBy>("none")
   const [bpmRange, setBpmRange] = useState<BPMRange>("all")
   const [filterTags, setFilterTags] = useState<string[]>([])
-  const [isCifraImportOpen, setIsCifraImportOpen] = useState(false)
   const [previewSong, setPreviewSong] = useState<Song | null>(null)
   const [creationBucket, setCreationBucket] = useState<AppContext | null>(null)
   const filterPopoverIds = createOverlayIds("songs-filter-popover")
@@ -218,38 +214,13 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
     setCreationBucket(context)
   }
 
-  const handleUpdatePreview = (updates: Partial<Song>) => {
-    if (previewSong) {
-      setPreviewSong((prev) => (prev ? { ...prev, ...updates } : null))
-    }
-  }
-
-  const handleCifraClubImported = (imported: CifraClubParsedSong) => {
-    const previewId = crypto.randomUUID()
-    const newPreview: Song = {
-      id: previewId,
-      title: imported.title,
-      artist: imported.artist,
-      key: imported.key,
-      bpm: 0,
-      lyrics: imported.lyrics
-    }
-    setPreviewSong(newPreview)
-    openUrl("new")
-    setCreationBucket(context)
-    toast.success(t.toasts.cifraImportSuccess)
-  }
-
   const handleSaveSong = async (song: Song) => {
     if (!user?.id) {
       return // User not authenticated
     }
-    // SongDraftForm's buildSong() only carries title/artist/key/bpm — merge
-    // back in any lyrics seeded by a CifraClub import before persisting.
-    const songToSave = previewSong?.lyrics ? { ...song, lyrics: previewSong.lyrics } : song
     try {
       const savedSong = await createSongMutation.mutateAsync({
-        song: songToSave,
+        song,
         userId: user.id,
         context: creationBucket ?? undefined
       })
@@ -287,16 +258,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
             <span className="text-sm text-muted-foreground tabular-nums">· {songs.length}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-1 gap-1.5 rounded-full sm:flex-initial"
-              onClick={() => setIsCifraImportOpen(true)}
-              disabled={isCreatingNewSong}
-            >
-              <Music4 className="h-4 w-4" />
-              <span className="truncate">{t.songs.cifraImport.button}</span>
-            </Button>
             <Button
               size="sm"
               className="flex-1 gap-1.5 rounded-full sm:flex-initial"
@@ -495,7 +456,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
       <div className="flex-1 overflow-y-auto">
         <SongList
           songs={songs}
-          previewSong={previewSong}
+          previewSong={null}
           selectedSong={selectedSong}
           groupBy={groupBy}
           bpmRange={bpmRange}
@@ -547,7 +508,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
                 song={previewSong || undefined}
                 onClose={handleCloseSongDetail}
                 onSave={handleSaveSong}
-                onChange={handleUpdatePreview}
                 selectedBucket={creationBucket}
                 onBucketChange={setCreationBucket}
                 autoFocus
@@ -613,7 +573,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
                   song={previewSong || undefined}
                   onClose={handleCloseSongDetail}
                   onSave={handleSaveSong}
-                  onChange={handleUpdatePreview}
                   selectedBucket={creationBucket}
                   onBucketChange={setCreationBucket}
                 />
@@ -630,13 +589,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
           </SheetContent>
         </Sheet>
       )}
-
-      <CifraClubImportDialog
-        mode="create"
-        open={isCifraImportOpen}
-        onOpenChange={setIsCifraImportOpen}
-        onImported={handleCifraClubImported}
-      />
     </div>
   )
 }

@@ -1,15 +1,18 @@
 "use client"
 
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { KeySelect } from "@/features/songs"
+import { KeySelect, CifraClubImportDialog } from "@/features/songs"
+import type { CifraClubParsedSong } from "@/features/songs"
+import { convertChordAboveLyricsBlocks } from "@/features/lyrics-editor/convert"
+import { Textarea } from "@/components/ui/textarea"
+import { MUSICAL_KEYS } from "@/lib/constants"
 import { BPM_MAX, BPM_MIN } from "@/lib/bpm"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { X, Info } from "lucide-react"
+import { Music4, X } from "lucide-react"
 import {
   Form,
   FormControl,
@@ -28,6 +31,15 @@ type SongFormValues = {
   artist: string
   key: string
   bpm: number
+  lyrics: string
+}
+
+/** The first chord of a song is usually its key. */
+function guessKey(lyrics: string): string {
+  const match = /\[([A-G][#b]?)(m(?!aj))?[^\]]*\]/.exec(lyrics)
+  if (!match) return ""
+  const key = `${match[1]}${match[2] ?? ""}`
+  return (MUSICAL_KEYS as readonly string[]).includes(key) ? key : ""
 }
 
 interface SongDraftFormProps {
@@ -58,16 +70,15 @@ export function SongDraftForm({
       .string()
       .min(1, t.validation.required.replace("{field}", t.validation.songTitle))
       .trim(),
-    artist: z
-      .string()
-      .min(1, t.validation.required.replace("{field}", t.validation.artistName))
-      .trim(),
-    key: z.string().min(1, t.validation.required.replace("{field}", t.validation.key)),
+    artist: z.string().trim(),
+    key: z.string(),
+    // 0 means "not set"
     bpm: z
       .number()
       .int()
-      .min(BPM_MIN, t.validation.minBpm.replace("{min}", String(BPM_MIN)))
-      .max(BPM_MAX, t.validation.maxBpm.replace("{max}", String(BPM_MAX)))
+      .refine((n) => n === 0 || n >= BPM_MIN, t.validation.minBpm.replace("{min}", String(BPM_MIN)))
+      .max(BPM_MAX, t.validation.maxBpm.replace("{max}", String(BPM_MAX))),
+    lyrics: z.string()
   })
 
   const form = useForm<SongFormValues>({
@@ -76,7 +87,8 @@ export function SongDraftForm({
       title: song?.title || "",
       artist: song?.artist || "",
       key: song?.key || "",
-      bpm: song?.bpm || 120
+      bpm: song?.bpm || 0,
+      lyrics: song?.lyrics || ""
     }
   })
 
@@ -101,14 +113,30 @@ export function SongDraftForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onChange])
 
+  const [isImportOpen, setIsImportOpen] = useState(false)
+
+  const handleImported = (imported: CifraClubParsedSong) => {
+    const options = { shouldValidate: true, shouldDirty: true }
+    form.setValue("title", imported.title, options)
+    form.setValue("artist", imported.artist, options)
+    form.setValue("key", imported.key, options)
+    form.setValue("lyrics", imported.lyrics, options)
+  }
+
   const buildSong = useCallback(
-    (values: SongFormValues): Song => ({
-      id: song?.id?.startsWith("preview-") ? crypto.randomUUID() : song?.id || crypto.randomUUID(),
-      title: values.title,
-      artist: values.artist,
-      key: values.key,
-      bpm: values.bpm
-    }),
+    (values: SongFormValues): Song => {
+      const lyrics = convertChordAboveLyricsBlocks(values.lyrics).output
+      return {
+        id: song?.id?.startsWith("preview-")
+          ? crypto.randomUUID()
+          : song?.id || crypto.randomUUID(),
+        title: values.title,
+        artist: values.artist,
+        key: values.key || guessKey(lyrics),
+        bpm: values.bpm,
+        lyrics: lyrics.trim() ? lyrics : undefined
+      }
+    },
     [song?.id]
   )
 
@@ -141,91 +169,127 @@ export function SongDraftForm({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex-1 flex flex-col">
           <div className="flex-1 overflow-y-auto p-4 md:p-6">
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.songTitle}</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder={t.songs.songTitlePlaceholder}
-                          {...field}
-                          className="shadow-none"
-                          autoFocus={autoFocus}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t.songs.songTitle}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t.songs.songTitlePlaceholder}
+                        {...field}
+                        className="shadow-none"
+                        autoFocus={autoFocus}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                <FormField
-                  control={form.control}
-                  name="artist"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.artist}</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder={t.songs.artistPlaceholder}
-                          {...field}
-                          className="shadow-none"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <FormField
+                control={form.control}
+                name="lyrics"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between gap-2">
+                      <FormLabel>{t.songs.lyricsTitle}</FormLabel>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="gap-1.5"
+                        onClick={() => setIsImportOpen(true)}
+                      >
+                        <Music4 className="h-4 w-4" />
+                        {t.songs.cifraImport.button}
+                      </Button>
+                    </div>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        rows={12}
+                        placeholder={t.songs.lyricsInputPlaceholder}
+                        className="min-h-48 font-mono text-base md:text-sm shadow-none"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                <FormField
-                  control={form.control}
-                  name="key"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.key}</FormLabel>
-                      <FormControl>
-                        <KeySelect
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={t.songs.selectKey}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <details className="space-y-4" open={Boolean(song?.artist)}>
+                <summary className="cursor-pointer py-2 text-sm font-medium text-muted-foreground">
+                  {t.songs.details}
+                </summary>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <FormField
+                    control={form.control}
+                    name="artist"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t.songs.artist}</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder={t.songs.artistPlaceholder}
+                            {...field}
+                            className="shadow-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                <FormField
-                  control={form.control}
-                  name="bpm"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t.songs.bpm}</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="number"
-                          placeholder="120"
-                          value={field.value || ""}
-                          onChange={(e) => {
-                            const num = parseInt(e.target.value, 10)
-                            field.onChange(isNaN(num) ? 0 : num)
-                          }}
-                          onBlur={field.onBlur}
-                          name={field.name}
-                          ref={field.ref}
-                          min={BPM_MIN}
-                          max={BPM_MAX}
-                          className="shadow-none"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                  <FormField
+                    control={form.control}
+                    name="key"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t.songs.key}</FormLabel>
+                        <FormControl>
+                          <KeySelect
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            placeholder={t.songs.selectKey}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="bpm"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t.songs.bpm}</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="number"
+                            placeholder="—"
+                            value={field.value || ""}
+                            onChange={(e) => {
+                              const num = parseInt(e.target.value, 10)
+                              field.onChange(isNaN(num) ? 0 : num)
+                            }}
+                            onBlur={field.onBlur}
+                            name={field.name}
+                            ref={field.ref}
+                            min={BPM_MIN}
+                            max={BPM_MAX}
+                            className="shadow-none"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </details>
 
               {onBucketChange !== undefined && (
                 <BucketSelector
@@ -236,11 +300,6 @@ export function SongDraftForm({
                   label={t.songs.bucket}
                 />
               )}
-
-              <Alert>
-                <Info />
-                <AlertDescription>{t.songs.songSettingsInfo}</AlertDescription>
-              </Alert>
             </div>
           </div>
 
@@ -250,11 +309,19 @@ export function SongDraftForm({
               {t.common.cancel}
             </Button>
             <Button type="submit" disabled={!isValid || isSubmitting}>
-              {isSubmitting ? t.common.saving : t.common.submit}
+              {isSubmitting ? t.common.saving : t.common.save}
             </Button>
           </div>
         </form>
       </Form>
+      {isImportOpen && (
+        <CifraClubImportDialog
+          mode="create"
+          open
+          onOpenChange={setIsImportOpen}
+          onImported={handleImported}
+        />
+      )}
     </div>
   )
 }

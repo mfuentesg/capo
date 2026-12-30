@@ -303,7 +303,9 @@
     "scheduled": "Programada {date}",
     "removeFromSelection": "Quitar de la selección",
     "addToSelection": "Seleccionar para una playlist",
-    "capoHint": "Suena en {key} · formas de {shape} con capo {capo}"
+    "capoHint": "Suena en {key} · formas de {shape} con capo {capo}",
+    "lyricsInputPlaceholder": "Pega o escribe la letra. Los acordes pueden ir en la línea de arriba.",
+    "details": "Detalles (opcional)"
   },
   "playlists": {
     "title": "Playlists",

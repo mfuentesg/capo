@@ -20,13 +20,15 @@ function PillTrigger({
   teams,
   userName,
   userAvatarUrl,
-  viewAllLabel
+  viewAllLabel,
+  mineLabel
 }: {
   viewFilter: ViewFilter
   teams: Tables<"teams">[]
   userName: string
   userAvatarUrl?: string | null
   viewAllLabel: string
+  mineLabel: string
 }) {
   if (viewFilter.type === "team") {
     const team = teams.find((t) => t.id === viewFilter.teamId)
@@ -34,7 +36,7 @@ function PillTrigger({
       <>
         <Avatar className="size-5 shrink-0">
           {team?.avatar_url && <AvatarImage src={team.avatar_url} alt={team.name} />}
-          <AvatarFallback className="rounded text-[9px] bg-primary/20">
+          <AvatarFallback className="rounded text-xs bg-primary/20">
             <TeamIcon icon={team?.icon ?? null} className="h-3 w-3" />
           </AvatarFallback>
         </Avatar>
@@ -54,7 +56,7 @@ function PillTrigger({
             <CircleUserRound className="h-3 w-3 text-muted-foreground" />
           </AvatarFallback>
         </Avatar>
-        <span className="max-w-[80px] truncate text-xs font-medium sm:max-w-[120px]">{userName}</span>
+        <span className="text-xs font-medium">{mineLabel}</span>
       </>
     )
   }
@@ -72,7 +74,7 @@ function PillTrigger({
           </Avatar>
           <Avatar className="size-5 bg-background">
             {teams[0].avatar_url && <AvatarImage src={teams[0].avatar_url} alt={teams[0].name} />}
-            <AvatarFallback className="bg-muted text-[9px]">
+            <AvatarFallback className="bg-muted text-xs">
               <TeamIcon icon={teams[0].icon} className="h-3 w-3" />
             </AvatarFallback>
           </Avatar>
@@ -120,6 +122,7 @@ export function ContextPill() {
             userName={userName}
             userAvatarUrl={user?.avatarUrl}
             viewAllLabel={t.nav.viewAll}
+            mineLabel={t.nav.mine}
           />
           <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
         </Button>
@@ -206,7 +209,9 @@ export function ContextPill() {
         {/* Footer */}
         <div className="mt-1 border-t pt-1">
           <Button asChild variant="ghost" size="sm" className="w-full justify-start gap-2 text-xs">
-            <Link href="/dashboard/teams" onClick={() => setOpen(false)}>{t.nav.manageTeams}</Link>
+            <Link href="/dashboard/teams" onClick={() => setOpen(false)}>
+              {t.nav.manageTeams}
+            </Link>
           </Button>
         </div>
       </PopoverContent>

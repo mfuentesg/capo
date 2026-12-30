@@ -38,6 +38,7 @@ function EditableField({
   allowEmpty?: boolean
   label?: string
 }) {
+  const { t } = useTranslation()
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState(value)
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
@@ -98,7 +99,7 @@ function EditableField({
           variant="ghost"
           className="h-8 w-8 shrink-0"
           onClick={handleSave}
-          aria-label="Save"
+          aria-label={t.common.save}
         >
           <Check className="h-5 w-5 text-green-600" />
         </Button>
@@ -127,7 +128,7 @@ export function TeamDetailHeader({
   currentUserRole
 }: TeamDetailHeaderProps) {
   const { context } = useAppContext()
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [editingIcon, setEditingIcon] = useState(team.icon || "")
   const isCurrentTeam = context?.type === "team" && context.teamId === team.id
 
@@ -194,7 +195,9 @@ export function TeamDetailHeader({
                   className="max-w-full text-2xl font-bold tracking-tight leading-none"
                 />
               ) : (
-                <h1 className="truncate text-2xl font-bold tracking-tight leading-none">{team.name}</h1>
+                <h1 className="truncate text-2xl font-bold tracking-tight leading-none">
+                  {team.name}
+                </h1>
               )}
             </div>
             {/* Active badge — desktop only */}
@@ -207,7 +210,7 @@ export function TeamDetailHeader({
           </div>
 
           <p className="text-xs text-muted-foreground mt-0.5">
-            {t.teams.created} {formatDate(team.created_at)}
+            {t.teams.created} {formatDate(team.created_at, locale)}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -223,7 +226,6 @@ export function TeamDetailHeader({
           </div>
         </div>
       </div>
-
     </div>
   )
 }

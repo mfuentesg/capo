@@ -5,7 +5,7 @@ import { Calendar, Music3, Lock, Globe, Users, Archive } from "lucide-react"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import type { Playlist } from "@/features/playlists/types"
 import { useTranslation } from "@/hooks/use-translation"
-import { formatDate } from "@/lib/utils"
+import { formatShortDate } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 import { TeamIcon } from "@/components/ui/icon-picker"
@@ -29,7 +29,7 @@ export const PlaylistItem = memo(function PlaylistItem({
   bucketColor,
   teamIcon
 }: PlaylistItemProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const privateTooltipIds = createOverlayIds(`playlist-private-tooltip-${playlist.id}`)
   const publicTooltipIds = createOverlayIds(`playlist-public-tooltip-${playlist.id}`)
 
@@ -55,11 +55,7 @@ export const PlaylistItem = memo(function PlaylistItem({
       >
         <Music3
           className="h-5 w-5"
-          style={
-            bucketColor
-              ? { color: bucketColor }
-              : { color: "var(--color-accent-playlists)" }
-          }
+          style={bucketColor ? { color: bucketColor } : { color: "var(--color-accent-playlists)" }}
         />
       </div>
 
@@ -104,7 +100,7 @@ export const PlaylistItem = memo(function PlaylistItem({
             </Tooltip>
           )}
           {playlist.archivedAt && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shrink-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground shrink-0">
               <Archive className="h-2.5 w-2.5" />
               {t.playlists.archivedBadge}
             </span>
@@ -114,7 +110,9 @@ export const PlaylistItem = memo(function PlaylistItem({
           {playlist.date && (
             <div className="flex items-center gap-1">
               <Calendar className="h-3 w-3 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">{formatDate(playlist.date)}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatShortDate(playlist.date, locale)}
+              </p>
             </div>
           )}
           {playlist.songs.length >= 0 && (
@@ -125,7 +123,7 @@ export const PlaylistItem = memo(function PlaylistItem({
           )}
           {ownershipLabel && bucketColor && (
             <span
-              className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+              className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
               style={{
                 color: bucketColor,
                 background: `color-mix(in oklch, ${bucketColor} 15%, transparent)`

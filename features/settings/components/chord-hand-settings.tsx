@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils"
 import type { ChordHand } from "@/lib/actions/chord-hand"
 
 const OPTIONS: { value: ChordHand; labelKey: "rightHand" | "leftHand"; mirror: boolean }[] = [
-  { value: "right", labelKey: "rightHand", mirror: false },
-  { value: "left", labelKey: "leftHand", mirror: true }
+  // The stored value names the fretting hand: "left" is the standard, right-handed diagram.
+  { value: "left", labelKey: "leftHand", mirror: false },
+  { value: "right", labelKey: "rightHand", mirror: true }
 ]
 
 export function ChordHandSettings() {
@@ -57,7 +58,13 @@ export function ChordHandSettings() {
               {showSpinner ? (
                 <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
               ) : (
-                <Guitar className={cn("h-5 w-5 shrink-0", mirror && "-scale-x-100", isActive ? "text-primary" : "text-muted-foreground")} />
+                <Guitar
+                  className={cn(
+                    "h-5 w-5 shrink-0",
+                    mirror && "-scale-x-100",
+                    isActive ? "text-primary" : "text-muted-foreground"
+                  )}
+                />
               )}
               <span className="text-xs leading-none">{t.settings[labelKey]}</span>
               {isActive && (

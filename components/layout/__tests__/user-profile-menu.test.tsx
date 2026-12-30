@@ -1,8 +1,11 @@
 import { render, screen } from "@testing-library/react"
 import { UserProfileMenu } from "../user-profile-menu"
 
+jest.mock("@/features/teams/lite", () => ({ usePendingInvitations: () => ({ data: [] }) }))
 jest.mock("@/features/auth", () => ({
-  useUser: jest.fn().mockReturnValue({ data: { displayName: "Jane", avatarUrl: null, email: "jane@test.com" } })
+  useUser: jest
+    .fn()
+    .mockReturnValue({ data: { displayName: "Jane", avatarUrl: null, email: "jane@test.com" } })
 }))
 jest.mock("@/features/app-context", () => ({
   useAppContext: jest.fn().mockReturnValue({

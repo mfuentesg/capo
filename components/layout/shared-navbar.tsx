@@ -1,11 +1,10 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
-import { Music, ListMusic, Users } from "lucide-react"
+import { Music, ListMusic, Users, Guitar } from "lucide-react"
 import { OptimizedLogo } from "@/components/optimized-logo"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
-import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer"
+import { BottomNav } from "@/components/layout/bottom-nav"
 import { NavLinks } from "@/components/layout/nav-links"
 import { LanguageSwitcher } from "@/components/layout/language-switcher"
 import { UserProfileMenu } from "@/components/layout/user-profile-menu"
@@ -17,19 +16,17 @@ export function SharedNavbar() {
   const { t } = useLocale()
   const { data: user } = useUser()
   const { mutate: signIn, isPending: isSigningIn } = useSignInWithGoogle()
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   const navItems = [
     { title: t.nav.songs, href: "/dashboard/songs", icon: Music },
     { title: t.nav.playlists, href: "/dashboard/playlists", icon: ListMusic },
+    { title: t.nav.chords, href: "/dashboard/chords", icon: Guitar },
     { title: t.nav.teams, href: "/dashboard/teams", icon: Users }
   ]
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background lg:bg-background/80 lg:backdrop-blur-sm">
       <div className="flex h-16 items-center px-4 sm:px-6 lg:px-8">
-        {!!user && <MobileNavDrawer isOpen={isDrawerOpen} onOpenChange={setIsDrawerOpen} />}
-
         <Link
           href={user ? "/dashboard/songs" : "/"}
           prefetch={user ? false : undefined}
@@ -63,6 +60,7 @@ export function SharedNavbar() {
           )}
         </div>
       </div>
+      {!!user && <BottomNav />}
     </header>
   )
 }

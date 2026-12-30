@@ -17,16 +17,16 @@ import { cn } from "@/lib/utils"
 
 type Section = "profile" | "appearance" | "api" | "account"
 
-const NAV_ITEMS: { id: Section; label: string; icon: typeof User }[] = [
-  { id: "profile", label: "Profile", icon: User },
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "api", label: "API", icon: KeyRound },
-  { id: "account", label: "Account", icon: ShieldAlert }
-]
-
 export function SettingsClient() {
   const { t } = useLocale()
   const [active, setActive] = useState<Section>("profile")
+
+  const NAV_ITEMS: { id: Section; label: string; icon: typeof User }[] = [
+    { id: "profile", label: t.settings.profile, icon: User },
+    { id: "appearance", label: t.settings.appearance, icon: Palette },
+    { id: "api", label: "API", icon: KeyRound },
+    { id: "account", label: t.account.title, icon: ShieldAlert }
+  ]
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
@@ -36,7 +36,7 @@ export function SettingsClient() {
         {/* Nav — horizontal scrollable tabs on mobile, vertical sidebar on sm+ */}
         <nav className="w-full sm:w-44 sm:shrink-0">
           {/* Mobile: horizontal pill tabs */}
-          <div className="flex sm:hidden gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-none">
+          <div className="flex sm:hidden flex-wrap gap-1">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -83,13 +83,20 @@ export function SettingsClient() {
 
           {active === "appearance" && (
             <div className="rounded-2xl border bg-card p-6 shadow-sm space-y-6">
-              <PaletteSettings />
+              <LanguageSettings />
               <Separator />
               <ThemeSettings />
               <Separator />
-              <LanguageSettings />
-              <Separator />
               <ChordHandSettings />
+              <Separator />
+              <details className="group">
+                <summary className="cursor-pointer text-base font-semibold tracking-tight">
+                  {t.settings.customize}
+                </summary>
+                <div className="mt-4 space-y-6">
+                  <PaletteSettings />
+                </div>
+              </details>
             </div>
           )}
 

@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, useTransition } from "react"
 import { useTheme } from "next-themes"
-import { Sun, Moon, Monitor, Sparkles } from "lucide-react"
+import { Sun, Moon, Monitor } from "lucide-react"
 import { useLocale } from "@/features/settings"
 import { cn } from "@/lib/utils"
 import { setThemeAction } from "@/lib/actions/theme"
@@ -13,11 +13,15 @@ type Theme = (typeof THEMES)[number]
 
 const subscribe = () => () => {}
 
-export function ThemeMenuItem({ onSurprise }: { onSurprise?: () => void }) {
+export function ThemeMenuItem() {
   const { t } = useLocale()
   const { theme, setTheme } = useTheme()
   const [, startTransition] = useTransition()
-  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false
+  )
 
   const activeTheme = mounted ? theme : undefined
 
@@ -63,19 +67,6 @@ export function ThemeMenuItem({ onSurprise }: { onSurprise?: () => void }) {
             </button>
           )
         })}
-        {onSurprise && (
-          <>
-            <div className="w-px h-4 bg-border/60 mx-0.5" />
-            <button
-              type="button"
-              aria-label={t.settings.surpriseMe}
-              onClick={onSurprise}
-              className="flex items-center justify-center h-7 w-7 rounded-md transition-colors text-muted-foreground hover:bg-muted hover:text-foreground active:scale-90"
-            >
-              <Sparkles className="h-4 w-4" />
-            </button>
-          </>
-        )}
       </div>
     </DropdownMenuItem>
   )

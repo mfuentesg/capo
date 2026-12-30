@@ -145,16 +145,6 @@ export function getAvailableRolesForTarget(callerRole: TeamRole, targetRole: Tea
  */
 export const ALL_ROLES: TeamRole[] = ["owner", "admin", "member", "viewer"]
 
-/**
- * Role labels for UI
- */
-export const ROLE_LABELS: Record<TeamRole, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-  viewer: "Viewer"
-}
-
 export const ROLE_ICONS: Record<TeamRole, LucideIcon> = {
   owner: UserLock,
   admin: KeyRound,

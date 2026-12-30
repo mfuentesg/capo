@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr"
-import { DEFAULT_REDIRECT_PATH, LOGIN_PATH } from "@/lib/supabase/constants"
+import { DEFAULT_REDIRECT_PATH } from "@/lib/supabase/constants"
+
+// The sign-in screen itself: "/" is the marketing page, which says nothing about why you are there
+const SIGN_IN_PATH = "/login"
 
 interface SupabaseEnvVars {
   supabaseUrl: string
@@ -124,14 +127,14 @@ export async function proxy(request: NextRequest) {
       shouldRedirectToLogin(claims, error) &&
       !isLegacyPublicSharePath(pathname)
     ) {
-      response = NextResponse.redirect(new URL(LOGIN_PATH, request.url))
+      response = NextResponse.redirect(new URL(SIGN_IN_PATH, request.url))
     } else if (
       pathname.startsWith("/teams/accept-invitation") &&
       shouldRedirectToLogin(claims, error)
     ) {
       // Unauthenticated user accessing invitation link
       const token = extractInvitationToken(request)
-      const redirectUrl = new URL(LOGIN_PATH, request.url)
+      const redirectUrl = new URL(`${SIGN_IN_PATH}?invite=1`, request.url)
 
       if (token) {
         // Store invitation token for retrieval after authentication
@@ -153,7 +156,7 @@ export async function proxy(request: NextRequest) {
     // Fail closed for protected routes: if the auth check itself blows up,
     // send the user to login instead of letting the request through.
     if (pathname.startsWith("/dashboard") && !isLegacyPublicSharePath(pathname)) {
-      return NextResponse.redirect(new URL(LOGIN_PATH, request.url))
+      return NextResponse.redirect(new URL(SIGN_IN_PATH, request.url))
     }
     return NextResponse.next()
   }

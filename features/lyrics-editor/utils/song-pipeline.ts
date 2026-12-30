@@ -70,14 +70,15 @@ const SECTION_DIRECTIVE_MAP: Record<string, string> = {
   start_of_outro: "outro",
   soo: "outro",
   start_of_pre_chorus: "pre_chorus",
-  sopc: "pre_chorus"
+  sopc: "pre_chorus",
+  start_of_prechorus: "pre_chorus"
 }
 
 const SECTION_END_RE =
-  /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_tab|eot|end_of_grid|eog|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|eopc)\}/gi
+  /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_tab|eot|end_of_grid|eog|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|end_of_prechorus|eopc)\}/gi
 
 const SECTION_START_RE =
-  /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_tab|sot|start_of_grid|sog|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|sopc)(?::\s*([^}]+))?\}/gi
+  /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_tab|sot|start_of_grid|sog|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|start_of_prechorus|sopc)(?::\s*([^}]+))?\}/gi
 
 // Processes a plain ChordPro text block (no volta markers) through the parser
 // and returns an HTML string. Handles {comment}, {note}, and section-start tokens.
@@ -412,13 +413,13 @@ function formatInlineLyricsToHtml(
 // Matches the opening { of any directive that starts a new section or a repeat
 // reference, used to determine where a comment-defined section ends.
 const SECTION_BOUNDARY_RE =
-  /\{(?:c(?:omment(?:_italic|_box)?)?|start_of_(?:chorus|verse|bridge|tab|grid|intro|outro|pre_chorus)|soc|sov|sob|sot|sog|soi|soo|sopc|repeat|start_of_extend|soex)(?:[:\s}])/
+  /\{(?:c(?:omment(?:_italic|_box)?)?|start_of_(?:chorus|verse|bridge|tab|grid|intro|outro|pre_chorus|prechorus)|soc|sov|sob|sot|sog|soi|soo|sopc|repeat|start_of_extend|soex)(?:[:\s}])/
 
 // Scanner: finds all collapsible segment boundaries in order.
 // Unnamed {c} / {comment} (no colon+value) are intentionally skipped — they
 // render as empty labels and should not be treated as section boundaries.
 const SEGMENT_SCAN_RE =
-  /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_tab|sot|start_of_grid|sog|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|sopc|c(?:omment(?:_italic|_box)?)?|repeat|start_of_extend|soex)(?::\s*([^}]*))?\}/gi
+  /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_tab|sot|start_of_grid|sog|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|start_of_prechorus|sopc|c(?:omment(?:_italic|_box)?)?|repeat|start_of_extend|soex)(?::\s*([^}]*))?\}/gi
 
 export interface SectionEntry {
   content: string
@@ -432,7 +433,7 @@ export function buildSectionMap(rawLyrics: string): Map<string, SectionEntry> {
   // 1. Named explicit blocks: {soc/sov/sob/soi/soo/sopc/sot/sog: Name}...{end}
   // Capture group 1 = directive name, group 2 = label, group 3 = content.
   const blockRe =
-    /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|sopc|start_of_tab|sot|start_of_grid|sog)(?::\s*([^}]+))?\}([\s\S]*?)\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|eopc|end_of_tab|eot|end_of_grid|eog)\}/gi
+    /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|start_of_prechorus|sopc|start_of_tab|sot|start_of_grid|sog)(?::\s*([^}]+))?\}([\s\S]*?)\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|end_of_prechorus|eopc|end_of_tab|eot|end_of_grid|eog)\}/gi
   let match: RegExpExecArray | null
   while ((match = blockRe.exec(lyrics)) !== null) {
     const directive = match[1].toLowerCase()
@@ -645,7 +646,7 @@ export function buildSegments(
       const t = transpose + sectionTranspose
       const remaining = lyrics.slice(matchEnd)
       const endMatch =
-        /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_tab|eot|end_of_grid|eog|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|eopc)\}/i.exec(
+        /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_tab|eot|end_of_grid|eog|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|end_of_prechorus|eopc)\}/i.exec(
           remaining
         )
       const content = (endMatch ? remaining.slice(0, endMatch.index) : remaining).trim()

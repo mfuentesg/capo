@@ -1,12 +1,13 @@
-import { formatCompactRelativeTime } from "@/lib/format-relative-time"
-
 /**
  * How often a song has appeared across playlists in the current context,
  * and when it was last played.
  */
 export interface SongFrequency {
+  /** Times it has been played, up to today. */
   count: number
   lastPlayedDate: string | null
+  /** The nearest later playlist that has it. */
+  upcomingDate?: string
 }
 
 export interface SongFrequencySourceRow {
@@ -15,28 +16,38 @@ export interface SongFrequencySourceRow {
   createdAt: string
 }
 
+/** Today on the reader's calendar, as `YYYY-MM-DD`. */
+function calendarDay(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 /**
  * Aggregates raw playlist_songs/playlists rows into a per-song play count
  * and last-played date. Uses the playlist's own date field when set,
  * falling back to when the song was added (created_at) otherwise.
+ * A playlist dated after today has not been played yet.
  */
 export function computeSongFrequencies(
-  rows: SongFrequencySourceRow[]
+  rows: SongFrequencySourceRow[],
+  referenceDate: Date = new Date()
 ): Map<string, SongFrequency> {
   const result = new Map<string, SongFrequency>()
+  const today = calendarDay(referenceDate)
 
   for (const row of rows) {
     const playedDate = row.date ?? row.createdAt
-    const existing = result.get(row.songId)
+    const entry = result.get(row.songId) ?? { count: 0, lastPlayedDate: null }
+    result.set(row.songId, entry)
 
-    if (!existing) {
-      result.set(row.songId, { count: 1, lastPlayedDate: playedDate })
+    if (row.date && row.date.slice(0, 10) > today) {
+      if (!entry.upcomingDate || row.date < entry.upcomingDate) entry.upcomingDate = row.date
       continue
     }
 
-    existing.count += 1
-    if (!existing.lastPlayedDate || playedDate > existing.lastPlayedDate) {
-      existing.lastPlayedDate = playedDate
+    entry.count += 1
+    if (!entry.lastPlayedDate || playedDate > entry.lastPlayedDate) {
+      entry.lastPlayedDate = playedDate
     }
   }
 
@@ -63,15 +74,16 @@ export function isRecentlyPlayed(
   return diffDays >= 0 && diffDays <= windowDays
 }
 
-/** Ready-to-render badge info for a song, or undefined if it's never been played. */
+/** What a song's badge warns about. */
 export interface SongFrequencyBadgeInfo {
   count: number
   isRecentlyPlayed: boolean
-  lastPlayedLabel: string
+  lastPlayedDate: string | null
+  upcomingDate?: string
 }
 
 /**
- * Looks up a song's frequency data and formats it for display in a badge.
+ * A song's badge, only when it is worth a warning: played lately or already scheduled.
  */
 export function getFrequencyBadgeInfo(
   songId: string,
@@ -79,11 +91,10 @@ export function getFrequencyBadgeInfo(
   referenceDate: Date = new Date()
 ): SongFrequencyBadgeInfo | undefined {
   const frequency = frequencies.get(songId)
-  if (!frequency || !frequency.lastPlayedDate) return undefined
+  if (!frequency) return undefined
 
-  return {
-    count: frequency.count,
-    isRecentlyPlayed: isRecentlyPlayed(frequency.lastPlayedDate, referenceDate),
-    lastPlayedLabel: formatCompactRelativeTime(frequency.lastPlayedDate, referenceDate)
-  }
+  const recent = isRecentlyPlayed(frequency.lastPlayedDate, referenceDate)
+  if (!recent && !frequency.upcomingDate) return undefined
+
+  return { ...frequency, isRecentlyPlayed: recent }
 }

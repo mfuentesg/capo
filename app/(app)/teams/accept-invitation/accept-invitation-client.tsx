@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useViewFilter } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 import { useAcceptTeamInvitation } from "@/features/teams"
 import { Spinner } from "@/components/ui/spinner"
@@ -13,7 +14,11 @@ import { mapInvitationAcceptError } from "@/features/teams"
 
 type InvitationStatus = "loading" | "success" | "error" | "invalid"
 
-const AUTH_ERROR_MESSAGES = ["not authenticated", "different email address", "user email not available"]
+const AUTH_ERROR_MESSAGES = [
+  "not authenticated",
+  "different email address",
+  "user email not available"
+]
 
 function isAuthRelatedError(message: string): boolean {
   const lower = message.toLowerCase()
@@ -22,6 +27,7 @@ function isAuthRelatedError(message: string): boolean {
 
 export function AcceptInvitationClient() {
   const router = useRouter()
+  const { setViewFilter } = useViewFilter()
   const searchParams = useSearchParams()
   const { t } = useTranslation()
   const { data: user, isLoading: userLoading } = useUser()
@@ -51,12 +57,13 @@ export function AcceptInvitationClient() {
       }
 
       try {
-        await acceptInvitation({ token })
+        const teamId = await acceptInvitation({ token })
+        // Land on what the invitation was for: the team's songs
+        setViewFilter({ type: "team", teamId })
         setStatus("success")
 
-        // Redirect to team page after 2 seconds
         setTimeout(() => {
-          router.push(`/dashboard/teams`)
+          router.push("/dashboard/songs")
         }, 2000)
       } catch (err) {
         const rawMessage = err instanceof Error ? err.message : ""
@@ -68,7 +75,7 @@ export function AcceptInvitationClient() {
     }
 
     doAccept()
-  }, [token, user, userLoading, router, t, acceptInvitation, status])
+  }, [token, user, userLoading, router, t, acceptInvitation, status, setViewFilter])
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
@@ -76,11 +83,15 @@ export function AcceptInvitationClient() {
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
         <div
           className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, oklch(0.793 0.132 56 / 15%) 0%, transparent 70%)" }}
+          style={{
+            background: "radial-gradient(circle, oklch(0.793 0.132 56 / 15%) 0%, transparent 70%)"
+          }}
         />
         <div
           className="absolute -bottom-32 -left-32 h-[500px] w-[500px] rounded-full"
-          style={{ background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)" }}
+          style={{
+            background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)"
+          }}
         />
       </div>
 
@@ -112,7 +123,9 @@ export function AcceptInvitationClient() {
               <Spinner className="h-8 w-8" />
               <div>
                 <h1 className="text-xl font-bold tracking-tight">{t.invitations.title}</h1>
-                <p className="text-sm text-muted-foreground mt-1">{t.invitations.acceptingDescription}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t.invitations.acceptingDescription}
+                </p>
               </div>
             </div>
           )}
@@ -168,11 +181,15 @@ export function AcceptInvitationClient() {
             <div className="space-y-4">
               <div className="text-center">
                 <h1 className="text-xl font-bold tracking-tight">{t.invitations.invalid}</h1>
-                <p className="text-sm text-muted-foreground mt-1">{t.invitations.invalidLinkDescription}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t.invitations.invalidLinkDescription}
+                </p>
               </div>
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="ml-2">{t.invitations.invalidLinkTitle}</AlertDescription>
+                <AlertDescription className="ml-2">
+                  {t.invitations.invalidLinkTitle}
+                </AlertDescription>
               </Alert>
               <div className="flex flex-col gap-2">
                 <Button

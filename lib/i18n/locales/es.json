@@ -38,7 +38,9 @@
     "saving": "Guardando…",
     "saved": "Guardado",
     "saveFailed": "Error al guardar",
-    "more": "Más"
+    "more": "Más",
+    "me": "Yo",
+    "undo": "Deshacer"
   },
   "metadata": {
     "title": "Capo",
@@ -55,16 +57,19 @@
     "personalAccount": "Tu cuenta personal",
     "switchTeam": "Cambiar equipo",
     "switchContext": "Cambiar contexto",
-    "filterContext": "Filtrar vista",
-    "viewAll": "Todo",
-    "viewAllDescription": "Canciones y listas de todos los buckets",
+    "filterContext": "Mostrar",
+    "viewAll": "Todas",
+    "viewAllDescription": "Las tuyas y las de tus equipos",
     "myTeams": "Mis Equipos",
     "manageTeams": "Administrar equipos",
     "createTeam": "Crear equipo",
     "profile": "Perfil",
     "account": "Cuenta",
     "invitations": "Invitaciones",
-    "chords": "Acordes"
+    "chords": "Acordes",
+    "mine": "Mías",
+    "feedback": "Enviar comentarios",
+    "main": "Navegación principal"
   },
   "settings": {
     "title": "Configuración",
@@ -86,8 +91,8 @@
     "fontDescription": "Elige la tipografía de la interfaz",
     "chordHand": "Diagramas de acordes",
     "chordHandDescription": "Elige cómo se orientan los diagramas según tu estilo de toque.",
-    "rightHand": "Mano derecha",
-    "leftHand": "Mano izquierda",
+    "rightHand": "Zurdo (en espejo)",
+    "leftHand": "Diestro (estándar)",
     "dangerZone": "Zona de peligro",
     "dangerZoneDescription": "Elimina permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer.",
     "deleteAccount": "Eliminar cuenta",
@@ -136,6 +141,33 @@
       "scopeAll": "todas tus canciones y equipos",
       "scopeGone": "un equipo que dejaste",
       "reads": "Lee: {scope}"
+    },
+    "customize": "Personalizar",
+    "styleDescriptions": {
+      "catppuccin": "Tonos pastel cálidos",
+      "aura": "Morado intenso y vivo",
+      "nord": "Gris azulado ártico",
+      "rose-pine": "Rosa cálido y pino",
+      "dracula": "Neón de medianoche",
+      "one-dark-pro": "Azul oscuro, tonos fríos",
+      "tokyo-night": "Azul profundo de Tokio",
+      "gruvbox": "Tierra retro y cálida",
+      "monokai": "Clásico vivo de programación",
+      "night-owl": "Azul marino con brillo cálido",
+      "horizon": "Coral y verde de atardecer",
+      "shades-of-purple": "Dorado sobre morado",
+      "geist": "Limpia y moderna",
+      "inter": "Versátil y legible",
+      "roboto": "Material Design",
+      "poppins": "Geométrica y marcada",
+      "nunito": "Redondeada y cálida",
+      "outfit": "Nítida y mínima",
+      "dm-sans": "Suave y amable",
+      "plus-jakarta-sans": "Fresca y moderna",
+      "montserrat": "Marcada y geométrica",
+      "lato": "Limpia y clásica",
+      "space-grotesk": "Técnica y distintiva",
+      "manrope": "Precisa y moderna"
     }
   },
   "songs": {
@@ -151,7 +183,7 @@
     "key": "Tonalidad",
     "capo": "Capo",
     "tempo": "Tempo",
-    "transpose": "Transportar",
+    "transpose": "Transponer",
     "semitones": "semitonos",
     "originalKey": "Tonalidad original",
     "transposed": "Transportada",
@@ -163,7 +195,7 @@
     "addToPlaylist": "Agregar al playlist",
     "viewLyrics": "Ver letra",
     "editDetails": "Editar Detalles",
-    "bpm": "PPM",
+    "bpm": "BPM",
     "searchPlaceholder": "Buscar canciones, artistas, letras…",
     "all": "Todas",
     "drafts": "Borradores",
@@ -176,7 +208,7 @@
     "filtersDescription": "Filtrar y organizar tus canciones",
     "status": "Estado",
     "groupBy": "Agrupar por",
-    "bpmRange": "Rango de PPM",
+    "bpmRange": "Rango de BPM",
     "slow": "Lento",
     "medium": "Medio",
     "fast": "Rápido",
@@ -200,8 +232,8 @@
     "songTitle": "Título de la canción",
     "songTitlePlaceholder": "Título de la canción",
     "addLyricsDescription": "Agrega letra a tu canción usando formato ChordPro",
-    "enterSongDetails": "Ingresa la información básica de la canción. Puedes agregar letra en el siguiente paso.",
-    "songSettingsInfo": "Configuraciones como capo y transporte estarán disponibles después de crear la canción.",
+    "enterSongDetails": "Basta con el título. Pega la letra si la tienes.",
+    "songSettingsInfo": "Configuraciones como capo y transposición estarán disponibles después de crear la canción.",
     "artistPlaceholder": "Nombre del artista",
     "selectKey": "Selecciona una tonalidad",
     "bucket": "Guardar en",
@@ -219,7 +251,7 @@
       "keepMyVersion": "Conservar la mía",
       "settings": "Configuración",
       "displaySettings": "Configuración de Visualización",
-      "displaySettingsDescription": "Ajusta el tamaño de fuente, transposición y cejilla",
+      "displaySettingsDescription": "Ajusta el tamaño de fuente, transposición y capo",
       "fontSize": "Tamaño de Fuente",
       "minimalistView": "Vista minimalista",
       "standardView": "Vista estándar",
@@ -232,9 +264,9 @@
       "chordproReference": "Referencia ChordPro",
       "docs": "Docs",
       "wrapAs": "Envolver como",
-      "shiftChords": "Mover acordes",
+      "shiftChords": "Cambiar la tonalidad guardada",
       "semitone": "semitono",
-      "shiftChordsHint": "Reescribe los acordes de la letra (la selección, o todo si no hay selección). No cambia la tonalidad, el capo ni la transposición.",
+      "shiftChordsHint": "Cuidado: reescribe los acordes guardados (la selección, o toda la letra) y los cambia para todos. Para tocar en otro tono usa − y + en la vista.",
       "parseChords": "Analizar acordes",
       "parseChordsAlreadyChordPro": "La letra ya está en formato ChordPro",
       "importFromCifraClub": "Importar desde CifraClub",
@@ -255,7 +287,10 @@
         "performanceFlagsDescription": "Añade indicadores tras el nombre (o el número de repeticiones) en cualquier directiva de sección.",
         "shorthand": "o",
         "example": "Ejemplo"
-      }
+      },
+      "parts": "Partes",
+      "editTab": "Editar",
+      "editorTools": "Herramientas"
     },
     "tags": {
       "title": "Etiquetas",
@@ -289,11 +324,25 @@
     },
     "sections": {
       "instrumental": "Instrumental",
-      "action": "Ver partes",
-      "title": "Partes de la canción",
+      "action": "Vista para otras apps",
+      "title": "Vista previa para otras apps",
       "order": "Orden",
       "empty": "No se detectaron partes. Revisa la letra."
-    }
+    },
+    "scheduled": "Programada {date}",
+    "removeFromSelection": "Quitar de la selección",
+    "addToSelection": "Seleccionar para un playlist",
+    "capoHint": "Suena en {key} · formas de {shape} con capo {capo}",
+    "lyricsInputPlaceholder": "Pega o escribe la letra. Los acordes pueden ir en la línea de arriba.",
+    "details": "Detalles (opcional)",
+    "emptyLibraryTitle": "Tu biblioteca está vacía",
+    "emptyLibraryDescription": "Agrega tu primera canción pegando la letra o importándola de CifraClub.",
+    "nothingMatches": "Nada coincide con «{query}»",
+    "nothingMatchesFilters": "Nada coincide con estos filtros",
+    "clearSearch": "Limpiar búsqueda",
+    "removeTag": "Quitar la etiqueta {name}",
+    "deleteTag": "Eliminar la etiqueta {name}",
+    "lyricsOf": "Letra de {title}"
   },
   "playlists": {
     "title": "Playlists",
@@ -315,7 +364,12 @@
     "suggestName": "Sugerir un nombre",
     "archive": "Archivar",
     "unarchive": "Desarchivar",
-    "archivedBadge": "Archivado"
+    "archivedBadge": "Archivado",
+    "upcoming": "Próximas",
+    "undated": "Sin fecha",
+    "past": "Pasadas",
+    "emptyTitle": "Aún no tienes listas",
+    "emptyDescription": "Crea una para ordenar las canciones de tu próxima fecha."
   },
   "playlistDetail": {
     "details": "Detalles",
@@ -347,7 +401,12 @@
     "dropToRemove": "Soltar aquí para eliminar",
     "guestEditingDisabledHint": "Solo disponible cuando el playlist es público",
     "archiveDescription": "Oculta este playlist de la vista activa",
-    "unarchiveDescription": "Restaura este playlist a la vista activa"
+    "unarchiveDescription": "Restaura este playlist a la vista activa",
+    "play": "Tocar",
+    "share": "Compartir",
+    "copyLink": "Copiar enlace",
+    "openLink": "Abrir el enlace",
+    "moreActions": "Más acciones"
   },
   "playlistItem": {
     "privatePlaylist": "Playlist privado",
@@ -361,7 +420,11 @@
     "clearButton": "Limpiar",
     "addButton": "Agregar {count} canciones",
     "selectNewPlaylist": "+ Crear nuevo playlist",
-    "openDraft": "Abrir borrador de playlist"
+    "openDraft": "Agregar las canciones seleccionadas a un playlist",
+    "selected": "{count} seleccionadas · Agregar a…",
+    "selectedOne": "1 seleccionada · Agregar a…",
+    "cleared": "Selección borrada",
+    "undo": "Deshacer"
   },
   "filters": {
     "clearAll": "Limpiar todo",
@@ -432,7 +495,9 @@
     "nextSong": "Siguiente canción",
     "notFoundTitle": "Playlist no encontrado",
     "notFoundDescription": "Este playlist no existe, fue eliminado o se hizo privado.",
-    "notFoundSubtext": "El enlace puede haber expirado o el propietario cambió su configuración de privacidad."
+    "notFoundSubtext": "El enlace puede haber expirado o el propietario cambió su configuración de privacidad.",
+    "openInMyLists": "Abrir en mis listas",
+    "settings": "Opciones para compartir"
   },
   "auth": {
     "welcomeToCapo": "Bienvenido a Capo",
@@ -453,7 +518,8 @@
     "magicLinkLabel": "Magic Link",
     "magicLinkDescription": "Inicia sesión sin contraseña",
     "sendMagicLink": "Enviar Magic Link",
-    "emailPlaceholder": "tu@correo.com"
+    "emailPlaceholder": "tu@correo.com",
+    "invitedToTeam": "Te invitaron a un equipo. Inicia sesión para aceptar la invitación."
   },
   "account": {
     "title": "Cuenta",
@@ -477,7 +543,7 @@
     "teamNamePlaceholder": "ej. Equipo de Adoración Alfa",
     "teamNameDescription": "Elige un nombre para tu equipo",
     "clickIconToChange": ". Haz clic en el icono para cambiarlo.",
-    "publicTeam": "Equipo Público",
+    "publicTeam": "Público",
     "publicTeamDescription": "Permitir que otros descubran y soliciten unirse a este equipo",
     "teamInformation": "Información del Equipo",
     "members": "Miembros",
@@ -532,7 +598,14 @@
     "removeMember": "Eliminar Miembro",
     "removeMemberConfirm": "¿Estás seguro de que deseas eliminar a {name} del equipo?",
     "removeMemberWarning": "Esta acción no se puede deshacer. Necesitarán ser invitados de nuevo para volver a unirse.",
-    "manageTeam": "Gestionar Equipo"
+    "manageTeam": "Gestionar Equipo",
+    "you": "tú",
+    "joinedOn": "Se unió el {date}",
+    "downgrade": "Bajar de rol",
+    "roleOwner": "Propietario",
+    "search": "Buscar equipos…",
+    "transferOrLeave": "Transferir o salir",
+    "transferOrLeaveDescription": "Elige quién queda a cargo del equipo. Puedes seguir en él o salir."
   },
   "invitations": {
     "title": "Invitación de equipo",
@@ -571,7 +644,8 @@
     "errorNotFound": "Este enlace de invitación es inválido o ya no está disponible.",
     "missingToken": "No se proporcionó un token de invitación",
     "fetchFailed": "Error al obtener las invitaciones",
-    "loadFailed": "Error al cargar las invitaciones"
+    "loadFailed": "Error al cargar las invitaciones",
+    "pendingBanner": "Tienes invitaciones pendientes ({count})"
   },
   "chords": {
     "useThisShape": "Usar esta posición",
@@ -587,7 +661,7 @@
     "playChord": "Reproducir acorde",
     "notFound": "no encontrado",
     "orientation": {
-      "flipVertical": "Girar (cejilla abajo)",
+      "flipVertical": "Girar (cejuela abajo)",
       "mirror": "Espejo",
       "rh": "MD",
       "lh": "MI"
@@ -624,7 +698,9 @@
       "glossaryTab": "Biblioteca de acordes",
       "analyzerTab": "Buscador de acordes",
       "betaBadge": "Beta"
-    }
+    },
+    "generatedShape": "Diagrama generado",
+    "verifiedShape": "Posición verificada"
   },
   "songSections": {
     "chorus": "Coro",
@@ -644,8 +720,8 @@
   "validation": {
     "required": "{field} es requerido",
     "tooLong": "{field} es demasiado largo",
-    "minBpm": "El PPM debe ser al menos {min}",
-    "maxBpm": "El PPM debe ser como máximo {max}",
+    "minBpm": "El BPM debe ser al menos {min}",
+    "maxBpm": "El BPM debe ser como máximo {max}",
     "teamName": "El nombre del equipo",
     "description": "La descripción",
     "songTitle": "El título de la canción",

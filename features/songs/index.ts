@@ -28,7 +28,6 @@ export type {
   UserSongSettings,
   UserPreferences,
   GroupBy,
-  SongDetailProps,
   SongListProps,
   BPMRange,
   MusicalKey

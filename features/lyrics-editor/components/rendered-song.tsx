@@ -4,6 +4,8 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import dynamic from "next/dynamic"
 import { ChevronDown, Layers, Music2, Repeat2 } from "lucide-react"
 import { useLocale } from "@/features/settings"
+import { transposeKey } from "@/lib/music-theory"
+import { spellChordsInHtml } from "../utils/chord-spelling"
 import {
   buildSectionMap,
   buildSegments,
@@ -18,6 +20,8 @@ interface RenderedSongProps {
   lyrics?: string
   transpose: number
   capo: number
+  /** The song's stored key; used to spell transposed chords */
+  songKey?: string
   fontSize: number
   columns?: 1 | 2
   showChords?: boolean
@@ -83,7 +87,7 @@ function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHead
             return (
               <span
                 key={flag}
-                className={`text-[9px] font-bold uppercase tracking-wide px-1 py-0.5 rounded leading-none ${cfg.className}`}
+                className={`text-xs font-bold uppercase tracking-wide px-1 py-0.5 rounded leading-none ${cfg.className}`}
               >
                 {cfg.label}
               </span>
@@ -138,6 +142,7 @@ export function RenderedSong({
   lyrics,
   transpose,
   capo,
+  songKey,
   fontSize,
   columns = 2,
   showChords = true,
@@ -238,7 +243,7 @@ export function RenderedSong({
 
     try {
       const sectionMap = buildSectionMap(lyrics)
-      return buildSegments(
+      const built = buildSegments(
         lyrics,
         sectionMap,
         transpose,
@@ -246,11 +251,19 @@ export function RenderedSong({
         sectionLabels,
         t.songSections.comment
       )
+      // Untouched chords keep the spelling their author wrote
+      const shift = transpose - capo
+      if (!songKey || shift === 0) return built
+      const shapeKey = transposeKey(songKey, shift)
+      return built.map((segment) => ({
+        ...segment,
+        html: spellChordsInHtml(segment.html, shapeKey)
+      }))
     } catch (error) {
       console.error("Error parsing ChordPro:", error)
       return null
     }
-  }, [lyrics, transpose, capo, sectionLabels, t.songSections.comment])
+  }, [lyrics, transpose, capo, songKey, sectionLabels, t.songSections.comment])
 
   if (!lyrics) {
     return (
@@ -292,7 +305,17 @@ export function RenderedSong({
       )
     }
 
-    return (
+    const parts = segments.flatMap((segment, index) => {
+      if (segment.type === "normal" || segment.sectionType.startsWith("comment")) return []
+      const name = segment.type === "section" ? segment.name : (segment.displayLabel ?? segment.name)
+      return [{ index, name }]
+    })
+    const jumpTo = (index: number) =>
+      wrapperRef.current
+        ?.querySelector(`[data-part="${index}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" })
+
+    const body = (
       <div
         ref={wrapperRef}
         className={`multi-column-lyrics space-y-6${visibilityClass ? ` ${visibilityClass}` : ""}`}
@@ -328,7 +351,7 @@ export function RenderedSong({
             const sectionLabel =
               segment.count > 1 ? `${segment.name} × ${segment.count}` : segment.name
             return (
-              <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
+              <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
                 <SectionHeader
                   name={sectionLabel}
                   isCollapsed={isCollapsed}
@@ -369,7 +392,7 @@ export function RenderedSong({
 
             const isCollapsed = collapsedSet.has(index)
             return (
-              <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
+              <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
                 <SectionHeader
                   name={extendLabel}
                   isCollapsed={isCollapsed}
@@ -412,7 +435,7 @@ export function RenderedSong({
 
           const isCollapsed = collapsedSet.has(index)
           return (
-            <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
+            <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
               <SectionHeader
                 name={repeatLabel}
                 isCollapsed={isCollapsed}
@@ -442,6 +465,25 @@ export function RenderedSong({
           onLyricsChange={onLyricsChange}
         />
       </div>
+    )
+
+    if (parts.length < 2) return body
+    return (
+      <>
+        <nav aria-label={t.songs.lyrics.parts} className="mb-4 flex gap-2 overflow-x-auto pb-1">
+          {parts.map((part) => (
+            <button
+              key={part.index}
+              type="button"
+              onClick={() => jumpTo(part.index)}
+              className="shrink-0 rounded-full border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
+            >
+              {part.name}
+            </button>
+          ))}
+        </nav>
+        {body}
+      </>
     )
   }
 

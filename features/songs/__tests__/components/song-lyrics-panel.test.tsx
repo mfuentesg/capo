@@ -5,6 +5,8 @@ import { SongLyricsPanel } from "@/features/songs/components/song-lyrics-panel/s
 import { getSongAction } from "@/features/songs/api/actions"
 import type { Song } from "@/features/songs/types"
 
+jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }))
+jest.mock("@/features/teams/lite", () => ({ useCanEditTeamContent: () => true }))
 jest.mock("@/features/songs/api/actions", () => ({
   getSongAction: jest.fn(),
   getSongsAction: jest.fn(),

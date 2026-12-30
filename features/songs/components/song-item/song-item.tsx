@@ -1,18 +1,12 @@
 "use client"
 import { memo } from "react"
-import { Music2, Turtle, Rabbit, Zap, Check, Plus, Repeat } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
+import { Check, Plus } from "lucide-react"
+import { FrequencyBadge, type FrequencyBadgeInfo } from "@/components/frequency-badge"
+import { useTranslation } from "@/hooks/use-translation"
 import { cn } from "@/lib/utils"
-import { getKeyColorClasses, getBpmColorClasses, getFrequencyColorClasses } from "@/lib/badge-colors"
 import { TeamIcon } from "@/components/ui/icon-picker"
 import type { Song } from "@/features/songs/types"
 import { TagBadge } from "../tag-badge"
-
-interface SongFrequencyBadgeInfo {
-  count: number
-  isRecentlyPlayed: boolean
-  lastPlayedLabel: string
-}
 
 interface SongItemProps {
   song: Song
@@ -21,7 +15,7 @@ interface SongItemProps {
   isDisabled?: boolean
   isPreview?: boolean
   bucketColor?: string
-  frequency?: SongFrequencyBadgeInfo
+  frequency?: FrequencyBadgeInfo
   onSelect: (song: Song) => void
   onToggleCart: (song: Song) => void
 }
@@ -37,9 +31,10 @@ export const SongItem = memo(function SongItem({
   onSelect,
   onToggleCart
 }: SongItemProps) {
+  const { t } = useTranslation()
   const ownershipLabel =
     song.ownership?.type === "personal"
-      ? "Me"
+      ? t.common.me
       : song.ownership?.type === "team"
         ? song.ownership.teamName
         : null
@@ -61,85 +56,83 @@ export const SongItem = memo(function SongItem({
     >
       {/* Left icon badge — tapping toggles playlist cart */}
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation()
           if (!isDisabled) onToggleCart(song)
         }}
         disabled={isDisabled}
-        aria-label={isInCart ? "Remove from playlist" : "Add to playlist"}
-        title={isInCart ? "Remove from playlist" : "Add to playlist"}
+        aria-pressed={isInCart}
+        aria-label={`${isInCart ? t.songs.removeFromSelection : t.songs.addToSelection}: ${song.title}`}
+        title={isInCart ? t.songs.removeFromSelection : t.songs.addToSelection}
         className={cn(
-          "shrink-0 h-11 w-11 rounded-full flex items-center justify-center transition active:scale-90",
+          "relative z-10 shrink-0 h-10 w-10 rounded-full flex items-center justify-center border transition-colors active:scale-90",
           isInCart
-            ? "bg-accent-playlists text-white shadow-sm"
-            : "bg-accent-songs/12 text-accent-songs group-hover:bg-accent-songs/20",
+            ? "border-transparent bg-accent-playlists text-white"
+            : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
           isDisabled && "cursor-not-allowed"
         )}
       >
         {isInCart ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
       </button>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="min-w-0">
-          <h4 className="truncate text-sm font-bold leading-tight">{song.title}</h4>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <p className="truncate text-xs text-muted-foreground">{song.artist}</p>
-            {ownershipLabel && bucketColor && (
-              <span
-                className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
-                style={{
-                  color: bucketColor,
-                  background: `color-mix(in oklch, ${bucketColor} 15%, transparent)`
-                }}
-              >
-                {teamIcon ? (
-                  <TeamIcon
-                    data-testid="ownership-dot"
-                    icon={teamIcon}
-                    className="h-3 w-3 shrink-0"
-                  />
-                ) : (
-                  <span
-                    data-testid="ownership-dot"
-                    className="h-1.5 w-1.5 rounded-full shrink-0"
-                    style={{ background: bucketColor }}
-                  />
-                )}
-                {ownershipLabel}
-              </span>
-            )}
-          </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <h4 className="min-w-0 truncate text-sm font-bold leading-tight">
+            {/* The stretched pseudo-element makes the whole row the button's target */}
+            <button
+              type="button"
+              disabled={isDisabled}
+              aria-current={isSelected || undefined}
+              className="max-w-full truncate text-left after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelect(song)
+              }}
+            >
+              {song.title}
+            </button>
+          </h4>
+          <span className="shrink-0 font-mono text-sm font-semibold">{song.key}</span>
         </div>
 
-        {/* Metadata Row */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className={cn("gap-1.5 font-mono text-xs", getKeyColorClasses(song.key))}>
-            <Music2 className="h-3 w-3" />
-            {song.key}
-          </Badge>
-          <Badge variant="secondary" className={cn("gap-1.5 text-xs", getBpmColorClasses(song.bpm))}>
-            {song.bpm < 90 ? (
-              <Turtle className="h-3 w-3" />
-            ) : song.bpm <= 120 ? (
-              <Rabbit className="h-3 w-3" />
-            ) : (
-              <Zap className="h-3 w-3" />
-            )}
-            {song.bpm} BPM
-          </Badge>
-          {frequency && (
-            <Badge
-              variant="outline"
-              className={cn("gap-1.5 text-xs", getFrequencyColorClasses(frequency.isRecentlyPlayed))}
-            >
-              <Repeat className="h-3 w-3" />
-              {`${frequency.count}× · ${frequency.lastPlayedLabel}`}
-            </Badge>
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {song.artist && <p className="truncate">{song.artist}</p>}
+          {song.bpm > 0 && (
+            <span className="shrink-0">
+              {song.artist && "· "}
+              {song.bpm} BPM
+            </span>
           )}
-          {song.tags?.map((tag) => (
-            <TagBadge key={tag.id} tag={tag} />
-          ))}
+          {ownershipLabel && bucketColor && (
+            <span className="inline-flex min-w-0 max-w-[40%] items-center gap-1">
+              {(song.artist || song.bpm > 0) && "·"}
+              {teamIcon ? (
+                <TeamIcon
+                  data-testid="ownership-dot"
+                  icon={teamIcon}
+                  className="h-3 w-3 shrink-0"
+                />
+              ) : (
+                <span
+                  data-testid="ownership-dot"
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ background: bucketColor }}
+                />
+              )}
+              <span className="truncate">{ownershipLabel}</span>
+            </span>
+          )}
         </div>
+
+        {(frequency || Boolean(song.tags?.length)) && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {frequency && <FrequencyBadge frequency={frequency} />}
+            {song.tags?.map((tag) => (
+              <TagBadge key={tag.id} tag={tag} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )

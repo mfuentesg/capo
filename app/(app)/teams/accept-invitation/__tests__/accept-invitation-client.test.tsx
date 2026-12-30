@@ -9,6 +9,10 @@ import { useAcceptTeamInvitation, mapInvitationAcceptError } from "@/features/te
 const mockRouterPush = jest.fn()
 const mockGetSearchParam = jest.fn()
 
+const mockSetViewFilter = jest.fn()
+jest.mock("@/features/app-context", () => ({
+  useViewFilter: () => ({ setViewFilter: mockSetViewFilter })
+}))
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(() => ({ push: mockRouterPush })),
   useSearchParams: jest.fn(() => ({ get: mockGetSearchParam }))
@@ -73,7 +77,10 @@ describe("AcceptInvitationClient", () => {
     jest.clearAllMocks()
     jest.useRealTimers()
     mockGetSearchParam.mockReturnValue("test-token")
-    mockUseUser.mockReturnValue({ data: { id: "user-1", email: "user@example.com" }, isLoading: false } as any)
+    mockUseUser.mockReturnValue({
+      data: { id: "user-1", email: "user@example.com" },
+      isLoading: false
+    } as any)
     mockUseAcceptTeamInvitation.mockReturnValue(makeAcceptMutation())
     mockMapInvitationAcceptError.mockReturnValue("Failed to accept invitation")
   })
@@ -165,7 +172,7 @@ describe("AcceptInvitationClient", () => {
     expect(mutateAsync).toHaveBeenCalledWith({ token: "test-token" })
   })
 
-  it("redirects to /dashboard/teams 2 seconds after successful acceptance", async () => {
+  it("redirects to the team's songs 2 seconds after successful acceptance", async () => {
     jest.useFakeTimers()
     const mutateAsync = jest.fn().mockResolvedValue("team-1")
     mockUseAcceptTeamInvitation.mockReturnValue(makeAcceptMutation(mutateAsync))
@@ -182,7 +189,8 @@ describe("AcceptInvitationClient", () => {
       jest.advanceTimersByTime(2000)
     })
 
-    expect(mockRouterPush).toHaveBeenCalledWith("/dashboard/teams")
+    expect(mockRouterPush).toHaveBeenCalledWith("/dashboard/songs")
+    expect(mockSetViewFilter).toHaveBeenCalledWith(expect.objectContaining({ type: "team" }))
   })
 
   it("does not re-call mutateAsync after success (status guard)", async () => {
@@ -284,9 +292,7 @@ describe("AcceptInvitationClient", () => {
   })
 
   it("shows sign-in button when user email is not available", async () => {
-    const mutateAsync = jest
-      .fn()
-      .mockRejectedValue(new Error("User email not available"))
+    const mutateAsync = jest.fn().mockRejectedValue(new Error("User email not available"))
     mockUseAcceptTeamInvitation.mockReturnValue(makeAcceptMutation(mutateAsync))
     mockMapInvitationAcceptError.mockReturnValue(
       "You need to be signed in with the email address that matches this invitation."

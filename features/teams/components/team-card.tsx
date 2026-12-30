@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -15,9 +14,8 @@ import {
 } from "@/components/ui/dialog"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Users as UsersIcon, LogOut, Trash2 } from "lucide-react"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { useLeaveTeam, useDeleteTeam, useUpdateTeam } from "@/features/teams"
+import { Users as UsersIcon, Trash2 } from "lucide-react"
+import { useDeleteTeam, useUpdateTeam } from "@/features/teams"
 import { useAppContext } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 import { useTranslation } from "@/hooks/use-translation"
@@ -29,7 +27,10 @@ import { cn } from "@/lib/utils"
 function getRoleAccentStyles(role: string | undefined) {
   switch (role) {
     case "owner":
-      return { barStyle: { background: "var(--primary)" }, iconBg: "bg-primary/10 border-primary/20" }
+      return {
+        barStyle: { background: "var(--primary)" },
+        iconBg: "bg-primary/10 border-primary/20"
+      }
     case "admin":
       return {
         barStyle: { background: "var(--accent-songs)" },
@@ -52,8 +53,6 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
   const { context, switchToPersonal } = useAppContext()
   const { data: user } = useUser()
   const { t } = useTranslation()
-  const router = useRouter()
-  const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [editingIcon, setEditingIcon] = useState(team.icon || "")
 
@@ -63,7 +62,6 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
     }
   }
 
-  const leaveTeamMutation = useLeaveTeam({ onSuccess: onTeamActionSuccess })
   const deleteTeamMutation = useDeleteTeam({ onSuccess: onTeamActionSuccess })
   const updateTeamMutation = useUpdateTeam()
 
@@ -75,18 +73,6 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
   const handleIconChange = (newIcon: string) => {
     setEditingIcon(newIcon)
     updateTeamMutation.mutate({ teamId: team.id, updates: { icon: newIcon } })
-  }
-
-  const handleLeaveOrDelete = () => {
-    if (isOwner) {
-      if (isOnlyMember) {
-        setIsDeleteDialogOpen(true)
-      } else {
-        router.push(`/dashboard/teams/${team.id}`)
-      }
-    } else {
-      setIsLeaveDialogOpen(true)
-    }
   }
 
   return (
@@ -136,17 +122,17 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
             </div>
             {isCurrentTeam && (
               <Badge variant="default" className="shrink-0">
-                Active
+                {t.teams.active}
               </Badge>
             )}
           </div>
 
           {/* Row 2: role badge + public badge */}
           <div className="flex items-center gap-2 mt-1">
-            {team.role && <RoleBadge role={team.role} className="text-[10px]" />}
+            {team.role && <RoleBadge role={team.role} className="text-xs" />}
             {team.is_public && (
               <Badge variant="secondary" className="text-xs">
-                Public
+                {t.teams.publicTeam}
               </Badge>
             )}
           </div>
@@ -161,61 +147,21 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
                 {memberCount} {t.teams.members}
               </span>
             </div>
-            <div className="flex items-center gap-1">
+            {isOwner && isOnlyMember && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleLeaveOrDelete}
+                onClick={() => setIsDeleteDialogOpen(true)}
                 className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                title={isOwner && isOnlyMember ? t.teams.deleteTeam : t.teams.leaveTeam}
+                title={t.teams.deleteTeam}
+                aria-label={t.teams.deleteTeam}
               >
-                {isOwner && isOnlyMember ? (
-                  <Trash2 className="h-4 w-4" />
-                ) : (
-                  <LogOut className="h-4 w-4" />
-                )}
+                <Trash2 className="h-4 w-4" />
               </Button>
-            </div>
+            )}
           </div>
         </CardContent>
       </Card>
-
-      {/* Leave Team Dialog (for non-owners) */}
-      <Dialog open={isLeaveDialogOpen} onOpenChange={setIsLeaveDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t.teams.leaveTeam}</DialogTitle>
-            <DialogDescription>
-              {t.teams.leaveTeamConfirm.replace("{name}", team.name)}
-            </DialogDescription>
-          </DialogHeader>
-          <Alert variant="destructive">
-            <AlertDescription>{t.teams.leaveTeamWarning}</AlertDescription>
-          </Alert>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setIsLeaveDialogOpen(false)}
-              disabled={leaveTeamMutation.isPending}
-            >
-              {t.common.cancel}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() =>
-                leaveTeamMutation.mutate(team.id, {
-                  onSuccess: () => setIsLeaveDialogOpen(false)
-                })
-              }
-              disabled={leaveTeamMutation.isPending}
-            >
-              {leaveTeamMutation.isPending ? t.teams.leaving : t.teams.leaveTeam}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Delete Team Dialog (for owners with no other members) */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

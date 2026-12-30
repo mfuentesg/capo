@@ -7,7 +7,8 @@ import {
   useAcceptTeamInvitation,
   useDeclineTeamInvitation,
   usePendingInvitations,
-  mapInvitationAcceptError
+  mapInvitationAcceptError,
+  roleLabel
 } from "@/features/teams/lite"
 import type { PendingInvitation } from "@/features/teams"
 import type { Translations } from "@/lib/i18n/translations"
@@ -17,9 +18,13 @@ import { Spinner } from "@/components/ui/spinner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Mail, CheckCircle, Clock, AlertCircle, ArrowLeft } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDate } from "@/lib/utils"
+import { useTranslation } from "@/hooks/use-translation"
 
-function getExpiryMeta(expiresAt: string): {
+function getExpiryMeta(
+  expiresAt: string,
+  locale: string
+): {
   label: string
   className: string
   isExpired: boolean
@@ -31,7 +36,7 @@ function getExpiryMeta(expiresAt: string): {
   const daysLeft = Math.ceil((expires.getTime() - now.getTime()) / 86400000)
   const className =
     daysLeft <= 2 ? "text-destructive" : daysLeft <= 5 ? "text-amber-500" : "text-muted-foreground"
-  return { label: expires.toLocaleDateString(), className, isExpired: false }
+  return { label: formatDate(expires, locale), className, isExpired: false }
 }
 
 export function InvitationCardSkeleton() {
@@ -61,6 +66,7 @@ export function PendingInvitationsClient({
   initialInvitations?: PendingInvitation[]
 }) {
   const router = useRouter()
+  const { locale } = useTranslation()
   const { isLoading: userLoading } = useUser()
   const {
     data: invitations = initialInvitations,
@@ -135,16 +141,15 @@ export function PendingInvitationsClient({
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Header */}
         <div>
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-3xl font-bold tracking-tight leading-none">
-              {t.invitations.pendingTitle}
-            </h1>
+          <h1 className="text-3xl font-bold tracking-tight leading-tight">
+            {t.invitations.pendingTitle}
             {invitations.length > 0 && (
-              <span className="text-lg text-muted-foreground tabular-nums">
+              <span className="text-lg font-normal text-muted-foreground tabular-nums whitespace-nowrap">
+                {" "}
                 · {invitations.length}
               </span>
             )}
-          </div>
+          </h1>
           <p className="text-muted-foreground mt-2">{t.invitations.pendingDescription}</p>
         </div>
 
@@ -189,7 +194,7 @@ export function PendingInvitationsClient({
           <>
             <div className="space-y-4">
               {invitations.map((invitation) => {
-                const expiry = getExpiryMeta(invitation.expires_at)
+                const expiry = getExpiryMeta(invitation.expires_at, locale)
                 return (
                   <div
                     key={invitation.id}
@@ -208,8 +213,8 @@ export function PendingInvitationsClient({
                             )}
                           </p>
                         </div>
-                        <Badge variant="outline" className="capitalize shrink-0 mt-1">
-                          {invitation.role}
+                        <Badge variant="outline" className="shrink-0 mt-1">
+                          {roleLabel(t, invitation.role)}
                         </Badge>
                       </div>
 

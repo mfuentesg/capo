@@ -29,20 +29,28 @@ export function PlaylistSongItem({ song, index, className }: PlaylistSongItemPro
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}>
+          <Badge
+            variant="outline"
+            className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}
+          >
             <Music2 className="h-3 w-3" />
             {song.key}
           </Badge>
-          <Badge variant="secondary" className={cn("gap-1 text-xs", getBpmColorClasses(song.bpm))}>
-            {song.bpm < 90 ? (
-              <Turtle className="h-3 w-3" />
-            ) : song.bpm <= 120 ? (
-              <Rabbit className="h-3 w-3" />
-            ) : (
-              <Zap className="h-3 w-3" />
-            )}
-            {song.bpm} BPM
-          </Badge>
+          {song.bpm > 0 && (
+            <Badge
+              variant="secondary"
+              className={cn("gap-1 text-xs", getBpmColorClasses(song.bpm))}
+            >
+              {song.bpm < 90 ? (
+                <Turtle className="h-3 w-3" />
+              ) : song.bpm <= 120 ? (
+                <Rabbit className="h-3 w-3" />
+              ) : (
+                <Zap className="h-3 w-3" />
+              )}
+              {song.bpm} BPM
+            </Badge>
+          )}
           {song.tags?.map((tag) => (
             <TagBadge key={tag.id} tag={tag} />
           ))}

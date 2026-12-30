@@ -38,7 +38,9 @@
     "saving": "Saving…",
     "saved": "Saved",
     "saveFailed": "Save failed",
-    "more": "More"
+    "more": "More",
+    "me": "Me",
+    "undo": "Undo"
   },
   "metadata": {
     "title": "Capo",
@@ -55,16 +57,19 @@
     "personalAccount": "Your personal account",
     "switchTeam": "Switch team",
     "switchContext": "Switch context",
-    "filterContext": "Filter view",
+    "filterContext": "Show",
     "viewAll": "All",
-    "viewAllDescription": "Songs and playlists from all buckets",
+    "viewAllDescription": "Yours and your teams'",
     "myTeams": "My Teams",
     "manageTeams": "Manage teams",
     "createTeam": "Create team",
     "profile": "Profile",
     "account": "Account",
     "invitations": "Invitations",
-    "chords": "Chords"
+    "chords": "Chords",
+    "mine": "Mine",
+    "feedback": "Send feedback",
+    "main": "Main navigation"
   },
   "settings": {
     "title": "Settings",
@@ -81,8 +86,8 @@
     "themeSystem": "System",
     "chordHand": "Chord diagrams",
     "chordHandDescription": "Choose how chord diagrams are oriented for your playing style.",
-    "rightHand": "Right hand",
-    "leftHand": "Left hand",
+    "rightHand": "Left-handed (mirrored)",
+    "leftHand": "Right-handed (standard)",
     "palette": "Color Palette",
     "paletteDescription": "Choose your preferred color palette",
     "surpriseMe": "Surprise me",
@@ -136,6 +141,33 @@
       "scopeAll": "all your songs and teams",
       "scopeGone": "a team you left",
       "reads": "Reads: {scope}"
+    },
+    "customize": "Customize",
+    "styleDescriptions": {
+      "catppuccin": "Warm pastel tones",
+      "aura": "Deep purple, vivid",
+      "nord": "Arctic blue-grey",
+      "rose-pine": "Warm rose & pine",
+      "dracula": "Neon on midnight",
+      "one-dark-pro": "Dark navy, cool tones",
+      "tokyo-night": "Deep blue Tokyo",
+      "gruvbox": "Warm retro earth",
+      "monokai": "Vivid hacker classic",
+      "night-owl": "Deep navy, warm glow",
+      "horizon": "Sunset coral & green",
+      "shades-of-purple": "Gold on deep purple",
+      "geist": "Clean & modern",
+      "inter": "Versatile & readable",
+      "roboto": "Material Design",
+      "poppins": "Geometric & bold",
+      "nunito": "Rounded & warm",
+      "outfit": "Sharp & minimal",
+      "dm-sans": "Soft & friendly",
+      "plus-jakarta-sans": "Fresh & modern",
+      "montserrat": "Bold & geometric",
+      "lato": "Clean & classic",
+      "space-grotesk": "Technical & distinct",
+      "manrope": "Precise & modern"
     }
   },
   "songs": {
@@ -176,7 +208,7 @@
     "filtersDescription": "Filter and organize your songs",
     "status": "Status",
     "groupBy": "Group by",
-    "bpmRange": "BPM Range",
+    "bpmRange": "BPM range",
     "slow": "Slow",
     "medium": "Med",
     "fast": "Fast",
@@ -185,7 +217,7 @@
     "openSong": "Open song",
     "editLyrics": "Edit Lyrics",
     "shareLyrics": "Share",
-    "addLyrics": "Add Lyrics",
+    "addLyrics": "Add lyrics",
     "deleteSong": "Delete Song",
     "deleteSongConfirmTitle": "Delete this song?",
     "deleteSongConfirmDescription": "This will permanently delete \"{title}\". This action cannot be undone.",
@@ -200,7 +232,7 @@
     "songTitle": "Song Title",
     "songTitlePlaceholder": "Song title",
     "addLyricsDescription": "Add lyrics to your song using ChordPro format",
-    "enterSongDetails": "Enter the basic song information. You can add lyrics in the next step.",
+    "enterSongDetails": "A title is enough. Paste the lyrics if you have them.",
     "songSettingsInfo": "Settings like capo and transpose will be available after the song is created.",
     "artistPlaceholder": "Artist name",
     "selectKey": "Select key",
@@ -232,9 +264,9 @@
       "chordproReference": "ChordPro Reference",
       "docs": "Docs",
       "wrapAs": "Wrap as",
-      "shiftChords": "Shift chords",
+      "shiftChords": "Change the saved key",
       "semitone": "semitone",
-      "shiftChordsHint": "Rewrites the chords in the lyrics (selection, or all if nothing is selected). Key, capo and transpose settings are not changed.",
+      "shiftChordsHint": "Careful: this rewrites the saved chords (the selection, or all the lyrics) for everyone. To play in another key use − and + in the view.",
       "parseChords": "Parse chords",
       "parseChordsAlreadyChordPro": "Lyrics are already in ChordPro format",
       "importFromCifraClub": "Import from CifraClub",
@@ -255,7 +287,10 @@
         "performanceFlagsDescription": "Add flags after the name (or count) on any section directive.",
         "shorthand": "or",
         "example": "Example"
-      }
+      },
+      "parts": "Parts",
+      "editTab": "Edit",
+      "editorTools": "Tools"
     },
     "tags": {
       "title": "Tags",
@@ -289,11 +324,25 @@
     },
     "sections": {
       "instrumental": "Instrumental",
-      "action": "View parts",
-      "title": "Song parts",
+      "action": "Preview for other apps",
+      "title": "Preview for other apps",
       "order": "Order",
       "empty": "No parts found. Check the lyrics."
-    }
+    },
+    "scheduled": "Scheduled {date}",
+    "removeFromSelection": "Remove from selection",
+    "addToSelection": "Select for a playlist",
+    "capoHint": "Sounds in {key} · {shape} shapes with capo {capo}",
+    "lyricsInputPlaceholder": "Paste or type the lyrics. Chords can go on the line above.",
+    "details": "Details (optional)",
+    "emptyLibraryTitle": "Your library is empty",
+    "emptyLibraryDescription": "Add your first song by pasting its lyrics or importing it from CifraClub.",
+    "nothingMatches": "Nothing matches “{query}”",
+    "nothingMatchesFilters": "Nothing matches these filters",
+    "clearSearch": "Clear search",
+    "removeTag": "Remove the {name} tag",
+    "deleteTag": "Delete the {name} tag",
+    "lyricsOf": "{title} lyrics"
   },
   "playlists": {
     "title": "Playlists",
@@ -315,7 +364,12 @@
     "suggestName": "Suggest a name",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "archivedBadge": "Archived"
+    "archivedBadge": "Archived",
+    "upcoming": "Upcoming",
+    "undated": "No date",
+    "past": "Past",
+    "emptyTitle": "You have no playlists yet",
+    "emptyDescription": "Create one to order the songs of your next date."
   },
   "playlistDetail": {
     "details": "Details",
@@ -347,7 +401,12 @@
     "dropToRemove": "Drop here to remove",
     "guestEditingDisabledHint": "Only available when playlist is public",
     "archiveDescription": "Hides this playlist from active view",
-    "unarchiveDescription": "Restores this playlist to active view"
+    "unarchiveDescription": "Restores this playlist to active view",
+    "play": "Play",
+    "share": "Share",
+    "copyLink": "Copy link",
+    "openLink": "Open the link",
+    "moreActions": "More actions"
   },
   "playlistItem": {
     "privatePlaylist": "Private playlist",
@@ -361,7 +420,11 @@
     "clearButton": "Clear",
     "addButton": "Add {count} songs",
     "selectNewPlaylist": "+ Create new playlist",
-    "openDraft": "Open playlist draft"
+    "openDraft": "Add the selected songs to a playlist",
+    "selected": "{count} selected · Add to…",
+    "selectedOne": "1 selected · Add to…",
+    "cleared": "Selection cleared",
+    "undo": "Undo"
   },
   "filters": {
     "clearAll": "Clear all",
@@ -432,7 +495,9 @@
     "nextSong": "Next song",
     "notFoundTitle": "Playlist not found",
     "notFoundDescription": "This playlist doesn't exist, was deleted, or was made private.",
-    "notFoundSubtext": "The link may have expired or the owner changed their sharing settings."
+    "notFoundSubtext": "The link may have expired or the owner changed their sharing settings.",
+    "openInMyLists": "Open in my playlists",
+    "settings": "Sharing options"
   },
   "auth": {
     "welcomeToCapo": "Welcome to Capo",
@@ -453,7 +518,8 @@
     "magicLinkLabel": "Magic Link",
     "magicLinkDescription": "Sign in without a password",
     "sendMagicLink": "Send Magic Link",
-    "emailPlaceholder": "your@email.com"
+    "emailPlaceholder": "your@email.com",
+    "invitedToTeam": "You were invited to a team. Sign in to accept the invitation."
   },
   "account": {
     "title": "Account",
@@ -477,7 +543,7 @@
     "teamNamePlaceholder": "e.g. Worship Team Alpha",
     "teamNameDescription": "Choose a name for your team",
     "clickIconToChange": ". Click the icon to change it.",
-    "publicTeam": "Public Team",
+    "publicTeam": "Public",
     "publicTeamDescription": "Allow others to discover and request to join this team",
     "teamInformation": "Team Information",
     "members": "Members",
@@ -532,7 +598,14 @@
     "removeMember": "Remove Member",
     "removeMemberConfirm": "Are you sure you want to remove {name} from the team?",
     "removeMemberWarning": "This action cannot be undone. They will need to be invited again to rejoin.",
-    "manageTeam": "Manage Team"
+    "manageTeam": "Manage Team",
+    "you": "you",
+    "joinedOn": "Joined {date}",
+    "downgrade": "Downgrade",
+    "roleOwner": "Owner",
+    "search": "Search teams...",
+    "transferOrLeave": "Transfer or leave",
+    "transferOrLeaveDescription": "Choose who takes over the team. You can stay or leave."
   },
   "invitations": {
     "title": "Team Invitation",
@@ -571,7 +644,8 @@
     "errorNotFound": "This invitation link is invalid or no longer available.",
     "missingToken": "No invitation token provided",
     "fetchFailed": "Failed to fetch invitations",
-    "loadFailed": "Failed to load invitations"
+    "loadFailed": "Failed to load invitations",
+    "pendingBanner": "You have pending invitations ({count})"
   },
   "chords": {
     "useThisShape": "Use this shape",
@@ -624,7 +698,9 @@
       "glossaryTab": "Chord Library",
       "analyzerTab": "Chord Finder",
       "betaBadge": "Beta"
-    }
+    },
+    "generatedShape": "Generated Diagram",
+    "verifiedShape": "Verified Shape"
   },
   "songSections": {
     "chorus": "Chorus",

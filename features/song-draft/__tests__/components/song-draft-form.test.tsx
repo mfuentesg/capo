@@ -24,13 +24,17 @@ jest.mock("@/hooks/use-translation", () => ({
         selectKey: "Select key",
         bpm: "BPM",
         bucket: "Bucket",
-        songSettingsInfo: "You can adjust settings later"
+        songSettingsInfo: "You can adjust settings later",
+        lyricsTitle: "Lyrics",
+        lyricsInputPlaceholder: "Paste lyrics",
+        details: "Details",
+        cifraImport: { button: "Import" }
       },
       common: {
         close: "Close",
         cancel: "Cancel",
         saving: "Saving...",
-        submit: "Submit"
+        save: "Save"
       }
     }
   })
@@ -42,6 +46,10 @@ jest.mock("@/features/app-context", () => ({
     context: { type: "personal", userId: "user-1" }
   }),
   BucketSelector: ({ label }: { label: string }) => <div data-testid="bucket-selector">{label}</div>
+}))
+
+jest.mock("@/features/lyrics-editor/convert", () => ({
+  convertChordAboveLyricsBlocks: (text: string) => ({ converted: false, output: text })
 }))
 
 jest.mock("@/features/songs", () => ({
@@ -71,7 +79,7 @@ const fillValidForm = () => {
     target: { value: "John Newton" }
   })
   fireEvent.change(screen.getByLabelText("key-select"), { target: { value: "G" } })
-  fireEvent.change(screen.getByPlaceholderText("120"), { target: { value: "80" } })
+  fireEvent.change(screen.getByPlaceholderText("—"), { target: { value: "80" } })
 }
 
 describe("SongDraftForm", () => {
@@ -82,18 +90,18 @@ describe("SongDraftForm", () => {
     expect(screen.getByPlaceholderText("Song title")).toBeInTheDocument()
     expect(screen.getByPlaceholderText("Artist name")).toBeInTheDocument()
     expect(screen.getByLabelText("key-select")).toBeInTheDocument()
-    expect(screen.getByPlaceholderText("120")).toBeInTheDocument()
+    expect(screen.getByPlaceholderText("—")).toBeInTheDocument()
   })
 
   it("disables submit until the form is valid", async () => {
     render(<SongDraftForm onClose={jest.fn()} onSave={jest.fn()} />)
 
-    expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
 
     fillValidForm()
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled()
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
     })
   })
 
@@ -103,9 +111,9 @@ describe("SongDraftForm", () => {
 
     fillValidForm()
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled()
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
     })
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(
@@ -119,15 +127,33 @@ describe("SongDraftForm", () => {
     })
   })
 
+  it("saves a song from its title and lyrics, taking the key from the first chord", async () => {
+    const onSave = jest.fn()
+    render(<SongDraftForm onClose={jest.fn()} onSave={onSave} />)
+
+    fireEvent.change(screen.getByPlaceholderText("Song title"), { target: { value: "Grace" } })
+    fireEvent.change(screen.getByPlaceholderText("Paste lyrics"), {
+      target: { value: "[Em]Amazing [C]grace" }
+    })
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled())
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Grace", artist: "", key: "Em", bpm: 0 })
+      )
+    })
+  })
+
   it("keeps the id of an existing song when saving", async () => {
     const onSave = jest.fn()
     const song: Song = { id: "existing-id", title: "Old", artist: "Old", key: "C", bpm: 100 }
     render(<SongDraftForm song={song} onClose={jest.fn()} onSave={onSave} />)
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled()
+      expect(screen.getByRole("button", { name: "Save" })).toBeEnabled()
     })
-    fireEvent.click(screen.getByRole("button", { name: "Submit" }))
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: "existing-id" }))

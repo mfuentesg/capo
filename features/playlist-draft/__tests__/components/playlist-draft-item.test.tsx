@@ -3,6 +3,7 @@ import { PlaylistDraftItem } from "@/features/playlist-draft/components/playlist
 
 jest.mock("@/hooks/use-translation", () => ({
   useTranslation: () => ({
+    locale: "en",
     t: {
       common: {
         removeSong: "Remove song"
@@ -10,6 +11,8 @@ jest.mock("@/hooks/use-translation", () => ({
     }
   })
 }))
+
+const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
 
 const mockSong = {
   id: "1",
@@ -31,11 +34,11 @@ it("renders a frequency badge with count and last-played label when provided", (
     <PlaylistDraftItem
       song={mockSong}
       index={0}
-      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedLabel: "3d ago" }}
+      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedDate: threeDaysAgo }}
       onRemove={jest.fn()}
     />
   )
-  expect(getByText("2× · 3d ago")).toBeInTheDocument()
+  expect(getByText("2× · 3 days ago")).toBeInTheDocument()
 })
 
 it("applies the warning style to the frequency badge when recently played", () => {
@@ -43,9 +46,9 @@ it("applies the warning style to the frequency badge when recently played", () =
     <PlaylistDraftItem
       song={mockSong}
       index={0}
-      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedLabel: "3d ago" }}
+      frequency={{ count: 2, isRecentlyPlayed: true, lastPlayedDate: threeDaysAgo }}
       onRemove={jest.fn()}
     />
   )
-  expect(getByText("2× · 3d ago").className).toContain("amber")
+  expect(getByText("2× · 3 days ago").className).toContain("amber")
 })

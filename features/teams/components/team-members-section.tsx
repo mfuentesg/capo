@@ -56,10 +56,9 @@ import {
   getAvailableRolesForTarget,
   ROLE_HIERARCHY,
   ROLE_ICONS,
-  ROLE_LABELS,
   ROLE_PERMISSIONS
 } from "../constants"
-import { RoleBadge } from "./role-badge"
+import { RoleBadge, roleLabel } from "./role-badge"
 import type { Tables } from "@/lib/supabase/database.types"
 import { cn, formatDate } from "@/lib/utils"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
@@ -84,7 +83,7 @@ export function TeamMembersSection({
   currentUserId,
   currentUserRole = "viewer"
 }: TeamMembersSectionProps) {
-  const { t } = useTranslation()
+  const { t, locale } = useTranslation()
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false)
   const [memberToRemove, setMemberToRemove] = useState<(typeof members)[0] | null>(null)
   const [invitationToCancel, setInvitationToCancel] = useState<Tables<"team_invitations"> | null>(
@@ -156,7 +155,7 @@ export function TeamMembersSection({
     const isOnlyDowngrade = availableRoles.every(
       (role) => ROLE_HIERARCHY[role] < ROLE_HIERARCHY[member.role]
     )
-    return isOnlyDowngrade ? "Downgrade" : t.teams.changeRole
+    return isOnlyDowngrade ? t.teams.downgrade : t.teams.changeRole
   }
 
   const handleCopyInvitationLink = (token: string) => {
@@ -172,7 +171,8 @@ export function TeamMembersSection({
   const pendingInvitations = invitations.filter((inv) => !isExpired(inv))
   const expiredInvitations = invitations.filter((inv) => isExpired(inv))
 
-  const totalCount = (members?.length || 0) + (pendingInvitations?.length || 0)
+  // Invited people are not members yet
+  const totalCount = members?.length || 0
 
   return (
     <>
@@ -184,7 +184,10 @@ export function TeamMembersSection({
             <Badge variant="secondary">{totalCount}</Badge>
           </div>
           {canManageTeamMembers() && (
-            <Button onClick={() => setIsInviteDialogOpen(true)} className="transition active:scale-[0.98]">
+            <Button
+              onClick={() => setIsInviteDialogOpen(true)}
+              className="transition active:scale-[0.98]"
+            >
               <UserPlus className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">{t.teams.addMember}</span>
             </Button>
@@ -225,9 +228,11 @@ export function TeamMembersSection({
                   <ItemContent>
                     <ItemTitle>
                       {member.user_full_name || `User ${member.user_id.slice(0, 8)}`}
-                      {isCurrentUser && " (you)"}
+                      {isCurrentUser && ` (${t.teams.you})`}
                     </ItemTitle>
-                    <ItemDescription>Joined {formatDate(member.joined_at)}</ItemDescription>
+                    <ItemDescription>
+                      {t.teams.joinedOn.replace("{date}", formatDate(member.joined_at, locale))}
+                    </ItemDescription>
                   </ItemContent>
                   <ItemActions>
                     <RoleBadge role={member.role} />
@@ -264,7 +269,7 @@ export function TeamMembersSection({
                                 disabled={roleChangeInProgress === member.user_id}
                               >
                                 <RoleIcon className="h-4 w-4 mr-2" />
-                                {ROLE_LABELS[role]}
+                                {roleLabel(t, role)}
                               </DropdownMenuItem>
                             )
                           })}
@@ -319,7 +324,10 @@ export function TeamMembersSection({
                         <ItemTitle className="w-full truncate">{invitation.email}</ItemTitle>
                         <ItemDescription className="flex items-center gap-1 text-xs sm:text-sm">
                           <Clock className="h-3 w-3" />
-                          {t.teams.invitedOn.replace("{date}", formatDate(invitation.created_at))}
+                          {t.teams.invitedOn.replace(
+                            "{date}",
+                            formatDate(invitation.created_at, locale)
+                          )}
                         </ItemDescription>
                       </ItemContent>
                       <ItemActions className="mt-2 w-full justify-between sm:mt-0 sm:w-auto sm:justify-end">
@@ -386,7 +394,10 @@ export function TeamMembersSection({
                         <ItemTitle className="w-full truncate">{invitation.email}</ItemTitle>
                         <ItemDescription className="flex items-center gap-1 text-xs sm:text-sm">
                           <Clock className="h-3 w-3" />
-                          {t.teams.invitedOn.replace("{date}", formatDate(invitation.created_at))}
+                          {t.teams.invitedOn.replace(
+                            "{date}",
+                            formatDate(invitation.created_at, locale)
+                          )}
                         </ItemDescription>
                       </ItemContent>
                       <ItemActions className="mt-2 w-full justify-between sm:mt-0 sm:w-auto sm:justify-end">
@@ -426,7 +437,9 @@ export function TeamMembersSection({
         ) : (
           <div className="py-8 px-2">
             <div className="h-0.5 w-8 rounded-full mb-4 bg-muted-foreground/30" />
-            <p className="font-bold tracking-tight text-lg leading-none text-muted-foreground">{t.teams.noMembersYet}</p>
+            <p className="font-bold tracking-tight text-lg leading-none text-muted-foreground">
+              {t.teams.noMembersYet}
+            </p>
           </div>
         )}
       </div>

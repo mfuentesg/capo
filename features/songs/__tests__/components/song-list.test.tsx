@@ -11,7 +11,10 @@ jest.mock("@/features/playlist-draft", () => ({
 }))
 
 jest.mock("@/hooks/use-translation", () => ({
-  useTranslation: () => ({ t: { nav: { personal: "Personal" } } })
+  useTranslation: () => ({
+    locale: "en",
+    t: { nav: { personal: "Personal" }, common: { me: "Me" }, songs: {} }
+  })
 }))
 
 jest.mock("@/features/app-context", () => ({

@@ -68,21 +68,21 @@ describe("Utility Functions", () => {
 
   describe("formatDate", () => {
     it("returns a locale date string for a YYYY-MM-DD input", () => {
-      const result = formatDate("2026-03-08")
+      const result = formatDate("2026-03-08", "en")
       expect(typeof result).toBe("string")
       expect(result.length).toBeGreaterThan(0)
     })
 
     it("returns a locale date string for a Date object", () => {
       const date = new Date(2026, 2, 8)
-      const result = formatDate(date)
+      const result = formatDate(date, "en")
       expect(typeof result).toBe("string")
     })
 
     it("uses the UTC calendar date for full timestamps to avoid timezone-induced hydration mismatches", () => {
       // 2026-02-23T01:30:00Z — in UTC-5 this would be 2/22 without the fix
-      const result = formatDate("2026-02-23T01:30:00Z")
-      const expected = new Date(2026, 1, 23).toLocaleDateString()
+      const result = formatDate("2026-02-23T01:30:00Z", "en")
+      const expected = "Feb 23, 2026"
       expect(result).toBe(expected)
     })
   })

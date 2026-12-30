@@ -111,11 +111,11 @@ describe("PlaylistShareView", () => {
   })
 
   // A line of its own appeared late, pushed the actions down and became the largest paint
-  it("says it works offline with a badge next to the others, adding no line", async () => {
+  it("says it works offline with a badge in a row that was already there", async () => {
     renderWithProviders(<PlaylistShareView playlist={viewOnlyPlaylist} />)
 
     const notice = await screen.findByText("Available offline")
-    expect(notice.parentElement).toBe(screen.getByText("Shared playlist").parentElement)
+    expect(notice.parentElement).toHaveClass("min-h-7")
   })
 
   it("renders share button when shareCode is present", () => {

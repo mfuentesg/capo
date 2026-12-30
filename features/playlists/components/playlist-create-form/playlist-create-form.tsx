@@ -44,18 +44,49 @@ export function PlaylistCreateForm({
 
   const suggestPlaylistName = () => {
     const adjectives = [
-      "Sunday", "Midnight", "Golden", "Electric", "Acoustic", "Sacred",
-      "Morning", "Twilight", "Revival", "Worship", "Vibrant", "Eternal"
+      "Sunday",
+      "Midnight",
+      "Golden",
+      "Electric",
+      "Acoustic",
+      "Sacred",
+      "Morning",
+      "Twilight",
+      "Revival",
+      "Worship",
+      "Vibrant",
+      "Eternal"
     ]
     const nouns = [
-      "Setlist", "Sessions", "Worship", "Gathering", "Anthems", "Melodies",
-      "Journey", "Voices", "Moments", "Reflections", "Praise", "Songs"
+      "Setlist",
+      "Sessions",
+      "Worship",
+      "Gathering",
+      "Anthems",
+      "Melodies",
+      "Journey",
+      "Voices",
+      "Moments",
+      "Reflections",
+      "Praise",
+      "Songs"
     ]
-    const adj = adjectives[Math.floor(Math.random() * adjectives.length)]
-    const noun = nouns[Math.floor(Math.random() * nouns.length)]
+    const pick = (list: string[]) => list[Math.floor(Math.random() * list.length)]
+    // Spanish puts the complement after the noun; "de …" phrases need no gender agreement
+    const suggestion =
+      locale === "es"
+        ? `${pick(["Repertorio", "Canciones", "Encuentro", "Sesión", "Alabanzas"])} ${pick([
+            "del domingo",
+            "de medianoche",
+            "de la mañana",
+            "del atardecer",
+            "de adoración",
+            "de celebración"
+          ])}`
+        : `${pick(adjectives)} ${pick(nouns)}`
     setIsSuggesting(true)
     setTimeout(() => {
-      setName(`${adj} ${noun}`)
+      setName(suggestion)
       setIsSuggesting(false)
     }, 400)
   }

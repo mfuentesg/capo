@@ -305,7 +305,12 @@
     "addToSelection": "Select for a playlist",
     "capoHint": "Sounds in {key} · {shape} shapes with capo {capo}",
     "lyricsInputPlaceholder": "Paste or type the lyrics. Chords can go on the line above.",
-    "details": "Details (optional)"
+    "details": "Details (optional)",
+    "emptyLibraryTitle": "Your library is empty",
+    "emptyLibraryDescription": "Add your first song by pasting its lyrics or importing it from CifraClub.",
+    "nothingMatches": "Nothing matches “{query}”",
+    "nothingMatchesFilters": "Nothing matches these filters",
+    "clearSearch": "Clear search"
   },
   "playlists": {
     "title": "Playlists",
@@ -330,7 +335,9 @@
     "archivedBadge": "Archived",
     "upcoming": "Upcoming",
     "undated": "No date",
-    "past": "Past"
+    "past": "Past",
+    "emptyTitle": "You have no playlists yet",
+    "emptyDescription": "Create one to order the songs of your next date."
   },
   "playlistDetail": {
     "details": "Details",
@@ -477,7 +484,8 @@
     "magicLinkLabel": "Magic Link",
     "magicLinkDescription": "Sign in without a password",
     "sendMagicLink": "Send Magic Link",
-    "emailPlaceholder": "your@email.com"
+    "emailPlaceholder": "your@email.com",
+    "invitedToTeam": "You were invited to a team. Sign in to accept the invitation."
   },
   "account": {
     "title": "Account",
@@ -501,7 +509,7 @@
     "teamNamePlaceholder": "e.g. Worship Team Alpha",
     "teamNameDescription": "Choose a name for your team",
     "clickIconToChange": ". Click the icon to change it.",
-    "publicTeam": "Public Team",
+    "publicTeam": "Public",
     "publicTeamDescription": "Allow others to discover and request to join this team",
     "teamInformation": "Team Information",
     "members": "Members",
@@ -561,7 +569,9 @@
     "joinedOn": "Joined {date}",
     "downgrade": "Downgrade",
     "roleOwner": "Owner",
-    "search": "Search teams..."
+    "search": "Search teams...",
+    "transferOrLeave": "Transfer or leave",
+    "transferOrLeaveDescription": "Choose who takes over the team. You can stay or leave."
   },
   "invitations": {
     "title": "Team Invitation",
@@ -600,7 +610,8 @@
     "errorNotFound": "This invitation link is invalid or no longer available.",
     "missingToken": "No invitation token provided",
     "fetchFailed": "Failed to fetch invitations",
-    "loadFailed": "Failed to load invitations"
+    "loadFailed": "Failed to load invitations",
+    "pendingBanner": "You have pending invitations ({count})"
   },
   "chords": {
     "useThisShape": "Use this shape",

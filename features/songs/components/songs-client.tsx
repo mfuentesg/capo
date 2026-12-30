@@ -465,6 +465,12 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
           isLoading={isLoading && songs.length === 0}
           initialFrequencies={initialFrequencies}
           onSelectSong={handleSelectSong}
+          searchQuery={searchQuery}
+          onClearSearch={() => {
+            setSearchQuery("")
+            clearAllFilters()
+          }}
+          onCreate={handleCreateNewSong}
         />
       </div>
     </>
@@ -523,7 +529,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
                 onTransferSuccess={handleCloseSongDetail}
               />
             </div>
-          ) : (
+          ) : songs.length === 0 ? null : (
             <div className="flex flex-1 flex-col justify-end bg-card relative overflow-hidden p-8 lg:p-12">
               <div
                 className="pointer-events-none select-none absolute inset-0 flex items-center justify-center"

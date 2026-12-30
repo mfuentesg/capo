@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 import { ListMusic } from "lucide-react"
 import { PlaylistItem } from "../playlist-item"
+import { Button } from "@/components/ui/button"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Playlist } from "@/features/playlists/types"
@@ -17,6 +18,8 @@ interface PlaylistListProps {
   filterVisibility?: "all" | "public" | "private"
   selectedPlaylistId?: string | null
   isLoading?: boolean
+  onCreate?: () => void
+  onClearSearch?: () => void
   onSelectPlaylist: (playlist: Playlist) => void
   onArchivePlaylist?: (playlist: Playlist) => void
 }
@@ -44,6 +47,8 @@ export function PlaylistList({
   filterVisibility = "all",
   selectedPlaylistId = null,
   isLoading = false,
+  onCreate,
+  onClearSearch,
   onSelectPlaylist,
   onArchivePlaylist
 }: PlaylistListProps) {
@@ -87,9 +92,29 @@ export function PlaylistList({
           >
             <ListMusic />
           </EmptyMedia>
-          <EmptyTitle>{t.playlists.noPlaylists}</EmptyTitle>
-          <EmptyDescription>{t.common.tryDifferentSearch}</EmptyDescription>
+          <EmptyTitle>
+            {searchQuery
+              ? t.songs.nothingMatches.replace("{query}", searchQuery)
+              : playlists.length === 0
+                ? t.playlists.emptyTitle
+                : t.playlists.noPlaylists}
+          </EmptyTitle>
+          <EmptyDescription>
+            {playlists.length === 0 ? t.playlists.emptyDescription : t.common.tryDifferentSearch}
+          </EmptyDescription>
         </EmptyHeader>
+        {searchQuery
+          ? onClearSearch && (
+              <Button variant="outline" size="sm" onClick={onClearSearch}>
+                {t.songs.clearSearch}
+              </Button>
+            )
+          : playlists.length === 0 &&
+            onCreate && (
+              <Button size="sm" onClick={onCreate}>
+                {t.playlists.createPlaylist}
+              </Button>
+            )}
       </Empty>
     )
   }

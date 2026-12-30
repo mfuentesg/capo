@@ -11,7 +11,9 @@ import { TeamsEmptyState } from "@/features/teams"
 import { toast } from "sonner"
 import { TeamWithMemberCount } from "@/features/teams"
 
-import { useTeams } from "../hooks/use-teams"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { useTeams, usePendingInvitations } from "../hooks/use-teams"
 import type { Translations } from "@/lib/i18n/translations"
 
 interface TeamsClientProps {
@@ -26,6 +28,7 @@ export function TeamsClient({ initialTeams = [], t }: TeamsClientProps) {
   const searchParams = useSearchParams()
   const { data: teams = initialTeams } = useTeams(initialTeams)
   const [searchQuery, setSearchQuery] = useState("")
+  const { data: invitations = [] } = usePendingInvitations()
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
 
   useEffect(() => {
@@ -62,6 +65,16 @@ export function TeamsClient({ initialTeams = [], t }: TeamsClientProps) {
       </div>
       <div className="mx-auto max-w-7xl space-y-6">
         <TeamsHeader />
+        {invitations.length > 0 && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+            <p className="text-sm font-medium">
+              {t.invitations.pendingBanner.replace("{count}", String(invitations.length))}
+            </p>
+            <Button size="sm" asChild>
+              <Link href="/dashboard/invitations">{t.invitations.view}</Link>
+            </Button>
+          </div>
+        )}
         <TeamsSearch value={searchQuery} onChange={setSearchQuery} />
 
         {filteredTeams.length > 0 ? (

@@ -68,7 +68,6 @@ function OwnerDangerActions({
 }: OwnerDangerActionsProps) {
   const { t } = useTranslation()
   const deleteOnlyDialogIds = createOverlayIds(`team-danger-owner-delete-only-${teamName}`)
-  const leaveDialogIds = createOverlayIds(`team-danger-owner-leave-${teamName}`)
   const transferDialogIds = createOverlayIds(`team-danger-owner-transfer-${teamName}`)
   const deleteDialogIds = createOverlayIds(`team-danger-owner-delete-${teamName}`)
 
@@ -77,7 +76,9 @@ function OwnerDangerActions({
       <Item variant="muted" size="sm">
         <ItemContent>
           <ItemTitle>{t.teams.deleteTeam}</ItemTitle>
-          <ItemDescription>{t.teams.deleteTeamDescription}</ItemDescription>
+          <ItemDescription className="line-clamp-none">
+            {t.teams.deleteTeamDescription}
+          </ItemDescription>
         </ItemContent>
         <ItemActions>
           <AlertDialog>
@@ -93,9 +94,7 @@ function OwnerDangerActions({
                 {t.common.delete}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent
-              id={deleteOnlyDialogIds.contentId}
-            >
+            <AlertDialogContent id={deleteOnlyDialogIds.contentId}>
               <AlertDialogHeader>
                 <AlertDialogTitle>{t.teams.deleteTeamConfirmTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -119,30 +118,30 @@ function OwnerDangerActions({
     <>
       <Item variant="muted" size="sm">
         <ItemContent>
-          <ItemTitle>{t.teams.leaveTeam}</ItemTitle>
-          <ItemDescription>{t.teams.leaveAsOwner}</ItemDescription>
+          <ItemTitle>{t.teams.transferOrLeave}</ItemTitle>
+          <ItemDescription className="line-clamp-none">
+            {t.teams.transferOrLeaveDescription}
+          </ItemDescription>
         </ItemContent>
         <ItemActions>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
-                variant="destructive"
+                variant="outline"
                 disabled={isTransferring}
                 className="transition active:scale-[0.98]"
-                id={leaveDialogIds.triggerId}
-                aria-controls={leaveDialogIds.contentId}
+                id={transferDialogIds.triggerId}
+                aria-controls={transferDialogIds.contentId}
               >
-                <LogOut className="h-4 w-4 mr-2" />
-                {t.teams.leaveShort}
+                <ArrowLeftRight className="h-4 w-4 mr-2" />
+                {t.teams.transferOrLeave}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent
-              id={leaveDialogIds.contentId}
-            >
+            <AlertDialogContent id={transferDialogIds.contentId}>
               <AlertDialogHeader>
-                <AlertDialogTitle>{t.teams.leaveTeam}</AlertDialogTitle>
+                <AlertDialogTitle>{t.teams.transferOrLeave}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  {t.teams.transferOwnershipDescription}
+                  {t.teams.transferOrLeaveDescription}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="py-4">
@@ -165,6 +164,13 @@ function OwnerDangerActions({
               </div>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="outline"
+                  onClick={onTransferOwnership}
+                  disabled={!selectedNewOwnerId || isTransferring}
+                >
+                  {isTransferring ? t.teams.transferring : t.teams.transferAndStay}
+                </AlertDialogAction>
                 <AlertDialogAction
                   variant="destructive"
                   onClick={onTransferAndLeave}
@@ -179,68 +185,10 @@ function OwnerDangerActions({
       </Item>
       <Item variant="muted" size="sm">
         <ItemContent>
-          <ItemTitle>{t.teams.transferOwnership}</ItemTitle>
-          <ItemDescription>{t.teams.transferOwnershipStayDescription}</ItemDescription>
-        </ItemContent>
-        <ItemActions>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                disabled={isTransferring}
-                className="transition active:scale-[0.98]"
-                id={transferDialogIds.triggerId}
-                aria-controls={transferDialogIds.contentId}
-              >
-                <ArrowLeftRight className="h-4 w-4 mr-2" />
-                {t.teams.transferShort}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent
-              id={transferDialogIds.contentId}
-            >
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t.teams.transferOwnership}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t.teams.transferOwnershipStayDescription}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <div className="py-4">
-                <label className="text-sm font-medium mb-2 block">{t.teams.selectNewOwner}</label>
-                <Select value={selectedNewOwnerId} onValueChange={onSelectNewOwner}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t.teams.selectNewOwner} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {otherMembers.map((member) => (
-                      <SelectItem key={member.user_id} value={member.user_id}>
-                        <div className="flex items-center gap-2">
-                          <span>{getMemberLabel(member)}</span>
-                          {member.role && <RoleBadge role={member.role} className="text-[10px]" />}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
-                <AlertDialogAction
-                  variant="destructive"
-                  onClick={onTransferOwnership}
-                  disabled={!selectedNewOwnerId || isTransferring}
-                >
-                  {isTransferring ? t.teams.transferring : t.teams.transferAndStay}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </ItemActions>
-      </Item>
-      <Item variant="muted" size="sm">
-        <ItemContent>
           <ItemTitle>{t.teams.deleteTeam}</ItemTitle>
-          <ItemDescription>{t.teams.deleteTeamDescription}</ItemDescription>
+          <ItemDescription className="line-clamp-none">
+            {t.teams.deleteTeamDescription}
+          </ItemDescription>
         </ItemContent>
         <ItemActions>
           <AlertDialog>
@@ -256,9 +204,7 @@ function OwnerDangerActions({
                 {t.common.delete}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent
-              id={deleteDialogIds.contentId}
-            >
+            <AlertDialogContent id={deleteDialogIds.contentId}>
               <AlertDialogHeader>
                 <AlertDialogTitle>{t.teams.deleteTeamConfirmTitle}</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -293,7 +239,7 @@ function MemberLeaveAction({ teamName, onLeave, isLeaving }: MemberLeaveActionPr
     <Item variant="muted" size="sm">
       <ItemContent>
         <ItemTitle>{t.teams.leaveTeam}</ItemTitle>
-        <ItemDescription>{t.teams.leaveTeamWarning}</ItemDescription>
+        <ItemDescription className="line-clamp-none">{t.teams.leaveTeamWarning}</ItemDescription>
       </ItemContent>
       <ItemActions>
         <AlertDialog>
@@ -309,9 +255,7 @@ function MemberLeaveAction({ teamName, onLeave, isLeaving }: MemberLeaveActionPr
               {t.teams.leaveShort}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent
-            id={leaveDialogIds.contentId}
-          >
+          <AlertDialogContent id={leaveDialogIds.contentId}>
             <AlertDialogHeader>
               <AlertDialogTitle>{t.teams.leaveTeam}</AlertDialogTitle>
               <AlertDialogDescription>

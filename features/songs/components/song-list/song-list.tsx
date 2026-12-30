@@ -5,6 +5,7 @@ import { memo, useMemo } from "react"
 import { Music } from "lucide-react"
 import { SongItem } from "@/features/songs"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { Song, SongListProps } from "@/features/songs/types"
 import { usePlaylistDraft } from "@/features/playlist-draft"
@@ -45,8 +46,14 @@ export const SongList = memo(function SongList({
   isCreatingNewSong = false,
   isLoading = false,
   initialFrequencies,
-  onSelectSong
+  onSelectSong,
+  searchQuery = "",
+  onClearSearch,
+  onCreate
 }: SongListProps & {
+  searchQuery?: string
+  onClearSearch?: () => void
+  onCreate?: () => void
   isLoading?: boolean
   initialFrequencies?: Map<string, SongFrequency>
 }) {
@@ -125,6 +132,7 @@ export const SongList = memo(function SongList({
   }
 
   if (!hasAnySongs) {
+    const isNarrowed = searchQuery !== "" || bpmRange !== "all" || filterTags.length > 0
     return (
       <Empty>
         <EmptyHeader>
@@ -134,9 +142,28 @@ export const SongList = memo(function SongList({
           >
             <Music />
           </EmptyMedia>
-          <EmptyTitle>{t.songs.noSongs}</EmptyTitle>
-          <EmptyDescription>{t.common.tryDifferentSearch}</EmptyDescription>
+          <EmptyTitle>
+            {!isNarrowed
+              ? t.songs.emptyLibraryTitle
+              : searchQuery
+                ? t.songs.nothingMatches.replace("{query}", searchQuery)
+                : t.songs.nothingMatchesFilters}
+          </EmptyTitle>
+          <EmptyDescription>
+            {isNarrowed ? t.common.tryDifferentSearch : t.songs.emptyLibraryDescription}
+          </EmptyDescription>
         </EmptyHeader>
+        {isNarrowed
+          ? onClearSearch && (
+              <Button variant="outline" size="sm" onClick={onClearSearch}>
+                {t.songs.clearSearch}
+              </Button>
+            )
+          : onCreate && (
+              <Button size="sm" onClick={onCreate}>
+                {t.songs.addSong}
+              </Button>
+            )}
       </Empty>
     )
   }

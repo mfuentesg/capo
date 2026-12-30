@@ -171,7 +171,8 @@ export function TeamMembersSection({
   const pendingInvitations = invitations.filter((inv) => !isExpired(inv))
   const expiredInvitations = invitations.filter((inv) => isExpired(inv))
 
-  const totalCount = (members?.length || 0) + (pendingInvitations?.length || 0)
+  // Invited people are not members yet
+  const totalCount = members?.length || 0
 
   return (
     <>

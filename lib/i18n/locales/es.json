@@ -305,7 +305,12 @@
     "addToSelection": "Seleccionar para una playlist",
     "capoHint": "Suena en {key} · formas de {shape} con capo {capo}",
     "lyricsInputPlaceholder": "Pega o escribe la letra. Los acordes pueden ir en la línea de arriba.",
-    "details": "Detalles (opcional)"
+    "details": "Detalles (opcional)",
+    "emptyLibraryTitle": "Tu biblioteca está vacía",
+    "emptyLibraryDescription": "Agrega tu primera canción pegando la letra o importándola de CifraClub.",
+    "nothingMatches": "Nada coincide con «{query}»",
+    "nothingMatchesFilters": "Nada coincide con estos filtros",
+    "clearSearch": "Limpiar búsqueda"
   },
   "playlists": {
     "title": "Playlists",
@@ -330,7 +335,9 @@
     "archivedBadge": "Archivado",
     "upcoming": "Próximas",
     "undated": "Sin fecha",
-    "past": "Pasadas"
+    "past": "Pasadas",
+    "emptyTitle": "Aún no tienes listas",
+    "emptyDescription": "Crea una para ordenar las canciones de tu próxima fecha."
   },
   "playlistDetail": {
     "details": "Detalles",
@@ -477,7 +484,8 @@
     "magicLinkLabel": "Magic Link",
     "magicLinkDescription": "Inicia sesión sin contraseña",
     "sendMagicLink": "Enviar Magic Link",
-    "emailPlaceholder": "tu@correo.com"
+    "emailPlaceholder": "tu@correo.com",
+    "invitedToTeam": "Te invitaron a un equipo. Inicia sesión para aceptar la invitación."
   },
   "account": {
     "title": "Cuenta",
@@ -501,7 +509,7 @@
     "teamNamePlaceholder": "ej. Equipo de Adoración Alfa",
     "teamNameDescription": "Elige un nombre para tu equipo",
     "clickIconToChange": ". Haz clic en el icono para cambiarlo.",
-    "publicTeam": "Equipo Público",
+    "publicTeam": "Público",
     "publicTeamDescription": "Permitir que otros descubran y soliciten unirse a este equipo",
     "teamInformation": "Información del Equipo",
     "members": "Miembros",
@@ -561,7 +569,9 @@
     "joinedOn": "Se unió el {date}",
     "downgrade": "Bajar de rol",
     "roleOwner": "Propietario",
-    "search": "Buscar equipos…"
+    "search": "Buscar equipos…",
+    "transferOrLeave": "Transferir o salir",
+    "transferOrLeaveDescription": "Elige quién queda a cargo del equipo. Puedes seguir en él o salir."
   },
   "invitations": {
     "title": "Invitación de equipo",
@@ -600,7 +610,8 @@
     "errorNotFound": "Este enlace de invitación es inválido o ya no está disponible.",
     "missingToken": "No se proporcionó un token de invitación",
     "fetchFailed": "Error al obtener las invitaciones",
-    "loadFailed": "Error al cargar las invitaciones"
+    "loadFailed": "Error al cargar las invitaciones",
+    "pendingBanner": "Tienes invitaciones pendientes ({count})"
   },
   "chords": {
     "useThisShape": "Usar esta posición",

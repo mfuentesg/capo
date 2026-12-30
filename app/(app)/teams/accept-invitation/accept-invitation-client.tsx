@@ -6,13 +6,14 @@ import { useViewFilter } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 import { useAcceptTeamInvitation } from "@/features/teams"
 import { Spinner } from "@/components/ui/spinner"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, XCircle, AlertCircle } from "lucide-react"
+import { Check } from "lucide-react"
 import { useTranslation } from "@/hooks/use-translation"
 import { mapInvitationAcceptError } from "@/features/teams"
 
 type InvitationStatus = "loading" | "success" | "error" | "invalid"
+
+const TITLE = "mt-5 text-3xl font-bold tracking-tight text-balance first:mt-0 sm:text-4xl"
 
 const AUTH_ERROR_MESSAGES = [
   "not authenticated",
@@ -78,138 +79,90 @@ export function AcceptInvitationClient() {
   }, [token, user, userLoading, router, t, acceptInvitation, status, setViewFilter])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Gradient orbs */}
-      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
-        <div
-          className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full"
-          style={{
-            background: "radial-gradient(circle, oklch(0.793 0.132 56 / 15%) 0%, transparent 70%)"
-          }}
-        />
-        <div
-          className="absolute -bottom-32 -left-32 h-[500px] w-[500px] rounded-full"
-          style={{
-            background: "radial-gradient(circle, oklch(0.749 0.160 298 / 10%) 0%, transparent 70%)"
-          }}
-        />
-      </div>
+    <main className="flex min-h-screen flex-col justify-center bg-background px-6 py-16">
+      <div className="mx-auto w-full max-w-md">
+        {status === "loading" && (
+          <div role="status">
+            <Spinner className="size-7 text-primary" />
+            <h1 className={TITLE}>{t.invitations.title}</h1>
+            <p className="mt-3 text-muted-foreground">{t.invitations.acceptingDescription}</p>
+          </div>
+        )}
 
-      <div className="w-full max-w-sm space-y-4">
-        {/* Status icon above the card */}
         {status === "success" && (
-          <div className="flex justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 border border-green-500/20">
-              <CheckCircle className="h-8 w-8 text-green-500" />
-            </div>
-          </div>
-        )}
-        {(status === "error" || status === "invalid") && (
-          <div className="flex justify-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 border border-destructive/20">
-              {status === "error" ? (
-                <XCircle className="h-8 w-8 text-destructive" />
-              ) : (
-                <AlertCircle className="h-8 w-8 text-destructive" />
-              )}
-            </div>
+          <div role="status">
+            <Check className="size-8 text-primary" aria-hidden />
+            <h1 className={TITLE}>{t.invitations.acceptedTitle}</h1>
+            <p className="mt-3">{t.invitations.welcome}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t.invitations.redirecting}</p>
           </div>
         )}
 
-        {/* Card */}
-        <div className="rounded-2xl border bg-card shadow-lg p-8 space-y-6">
-          {status === "loading" && (
-            <div className="flex flex-col items-center text-center space-y-4">
-              <Spinner className="h-8 w-8" />
-              <div>
-                <h1 className="text-xl font-bold tracking-tight">{t.invitations.title}</h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {t.invitations.acceptingDescription}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {status === "success" && (
-            <div className="text-center space-y-2">
-              <h1 className="text-2xl font-bold tracking-tight">{t.invitations.acceptedTitle}</h1>
-              <p className="text-muted-foreground">{t.invitations.welcome}</p>
-              <p className="text-sm text-muted-foreground">{t.invitations.redirecting}</p>
-            </div>
-          )}
-
-          {status === "error" && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <h1 className="text-xl font-bold tracking-tight">{t.invitations.unableToAccept}</h1>
-                <p className="text-sm text-muted-foreground mt-1">{error}</p>
-              </div>
-              <div className="flex flex-col gap-2">
-                {isAuthError ? (
-                  <Button
-                    onClick={() => {
-                      if (token) {
-                        const secure = window.location.protocol === "https:" ? "; Secure" : ""
-                        document.cookie = `_invitation_token=${encodeURIComponent(token)}; path=/; max-age=3600; SameSite=Lax${secure}`
-                      }
-                      router.push("/")
-                    }}
-                    className="w-full transition active:scale-[0.98]"
-                  >
-                    {t.invitations.signIn}
-                  </Button>
-                ) : (
-                  <Button
-                    onClick={() => router.push("/dashboard/teams")}
-                    className="w-full transition active:scale-[0.98]"
-                  >
-                    {t.invitations.goToTeams}
-                  </Button>
-                )}
+        {status === "error" && (
+          <>
+            <h1 className={TITLE}>{t.invitations.unableToAccept}</h1>
+            <p className="mt-3 text-muted-foreground">{error}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              {isAuthError ? (
                 <Button
-                  variant="outline"
-                  onClick={() => router.push("/dashboard/songs")}
-                  className="w-full transition active:scale-[0.98]"
+                  size="lg"
+                  className="rounded-full"
+                  onClick={() => {
+                    if (token) {
+                      const secure = window.location.protocol === "https:" ? "; Secure" : ""
+                      document.cookie = `_invitation_token=${encodeURIComponent(token)}; path=/; max-age=3600; SameSite=Lax${secure}`
+                    }
+                    router.push("/")
+                  }}
                 >
-                  {t.invitations.goToSongs}
+                  {t.invitations.signIn}
                 </Button>
-              </div>
-            </div>
-          )}
-
-          {status === "invalid" && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <h1 className="text-xl font-bold tracking-tight">{t.invitations.invalid}</h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {t.invitations.invalidLinkDescription}
-                </p>
-              </div>
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="ml-2">
-                  {t.invitations.invalidLinkTitle}
-                </AlertDescription>
-              </Alert>
-              <div className="flex flex-col gap-2">
+              ) : (
                 <Button
+                  size="lg"
+                  className="rounded-full"
                   onClick={() => router.push("/dashboard/teams")}
-                  className="w-full transition active:scale-[0.98]"
                 >
                   {t.invitations.goToTeams}
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => router.push("/dashboard/songs")}
-                  className="w-full transition active:scale-[0.98]"
-                >
-                  {t.invitations.goToSongs}
-                </Button>
-              </div>
+              )}
+              <Button
+                size="lg"
+                variant="ghost"
+                className="rounded-full"
+                onClick={() => router.push("/dashboard/songs")}
+              >
+                {t.invitations.goToSongs}
+              </Button>
             </div>
-          )}
-        </div>
+          </>
+        )}
+
+        {status === "invalid" && (
+          <>
+            <h1 className={TITLE}>{t.invitations.invalid}</h1>
+            <p className="mt-3 font-medium">{t.invitations.invalidLinkTitle}</p>
+            <p className="mt-1 text-muted-foreground">{t.invitations.invalidLinkDescription}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-2">
+              <Button
+                size="lg"
+                className="rounded-full"
+                onClick={() => router.push("/dashboard/teams")}
+              >
+                {t.invitations.goToTeams}
+              </Button>
+              <Button
+                size="lg"
+                variant="ghost"
+                className="rounded-full"
+                onClick={() => router.push("/dashboard/songs")}
+              >
+                {t.invitations.goToSongs}
+              </Button>
+            </div>
+          </>
+        )}
       </div>
-    </div>
+    </main>
   )
 }

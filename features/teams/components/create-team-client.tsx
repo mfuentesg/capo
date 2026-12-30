@@ -9,21 +9,17 @@ import { CreateTeamForm } from "@/features/teams"
 export function CreateTeamClient() {
   const { t } = useTranslation()
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild aria-label={t.invitations.backToTeams}>
-            <Link href="/dashboard/teams">
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {t.teams.createNewTeam}
-            </h1>
-            <p className="text-muted-foreground">{t.teams.createNewTeamDescription}</p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-background px-4 pt-4 pb-16 sm:px-6 sm:pt-8 lg:px-8">
+      <div className="mx-auto max-w-4xl">
+        <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-muted-foreground">
+          <Link href="/dashboard/teams">
+            <ArrowLeft />
+            {t.invitations.backToTeams}
+          </Link>
+        </Button>
+        <h1 className="mt-6 text-xl font-bold tracking-tight sm:mt-10 lg:text-2xl">
+          {t.teams.createNewTeam}
+        </h1>
         <CreateTeamForm />
       </div>
     </div>

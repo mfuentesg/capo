@@ -60,16 +60,15 @@ export function InviteMemberDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="gap-6 border-0">
         <DialogHeader>
           <DialogTitle>{t.teams.inviteMember}</DialogTitle>
           <DialogDescription>
-            {t.teams.sendInvitationTo}{" "}
-            <span className="font-semibold">{t.teams.newTeamMember}</span>
+            {t.teams.sendInvitationTo} {t.teams.newTeamMember}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">{t.common.email}</Label>
             <Input
@@ -89,7 +88,7 @@ export function InviteMemberDialog({
               value={role}
               onValueChange={(value) => setRole(value as Tables<"team_invitations">["role"])}
             >
-              <SelectTrigger id="role">
+              <SelectTrigger id="role" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -106,17 +105,17 @@ export function InviteMemberDialog({
             </Select>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="gap-2 pt-2 sm:space-x-0">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => onOpenChange(false)}
               disabled={inviteTeamMember.isPending}
             >
               {t.common.cancel}
             </Button>
             <Button type="submit" disabled={inviteTeamMember.isPending}>
-              {inviteTeamMember.isPending && <Spinner className="h-4 w-4 mr-2" />}
+              {inviteTeamMember.isPending && <Spinner className="h-4 w-4" />}
               {t.teams.sendInvitation}
             </Button>
           </DialogFooter>

@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { useTranslation } from "@/hooks/use-translation"
 import type { Translations } from "@/lib/i18n/translations"
@@ -16,23 +15,22 @@ export function roleLabel(t: Translations, role: TeamRole): string {
 interface RoleBadgeProps {
   role: TeamRole
   className?: string
-  showLabel?: boolean
-  variant?: "default" | "secondary" | "outline" | "destructive"
 }
 
-export function RoleBadge({
-  role,
-  className,
-  showLabel = true,
-  variant = "outline"
-}: RoleBadgeProps) {
+/** A role as plain text with its icon: it describes a person, it is not a control. */
+export function RoleBadge({ role, className }: RoleBadgeProps) {
   const Icon = ROLE_ICONS[role]
   const { t } = useTranslation()
 
   return (
-    <Badge variant={variant} className={cn("gap-1", className)}>
-      <Icon className="h-3 w-3" />
-      {showLabel ? roleLabel(t, role) : null}
-    </Badge>
+    <span
+      className={cn(
+        "inline-flex items-baseline gap-1.5 whitespace-nowrap text-muted-foreground",
+        className
+      )}
+    >
+      <Icon className="size-3.5 shrink-0 self-center" aria-hidden />
+      {roleLabel(t, role)}
+    </span>
   )
 }

@@ -29,7 +29,7 @@ export function ChordHandSettings() {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-base font-bold tracking-tight">{t.settings.chordHand}</h2>
+        <h2 className="text-base font-semibold tracking-tight">{t.settings.chordHand}</h2>
         <p className="text-sm text-muted-foreground mt-0.5">{t.settings.chordHandDescription}</p>
       </div>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.settings.chordHand}>
@@ -41,7 +41,7 @@ export function ChordHandSettings() {
               key={value}
               className={cn(
                 "relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition select-none",
-                "active:scale-[0.97]",
+                "active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 isActive
                   ? "border-primary/60 bg-primary/8 text-primary shadow-sm"
                   : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -66,7 +66,7 @@ export function ChordHandSettings() {
                   )}
                 />
               )}
-              <span className="text-xs leading-none">{t.settings[labelKey]}</span>
+              <span className="text-center text-xs leading-none">{t.settings[labelKey]}</span>
               {isActive && (
                 <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
               )}

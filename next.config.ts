@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "radix-ui", "react-day-picker", "@hello-pangea/dnd"]
   },
+  async redirects() {
+    // The chord library left /dashboard when it stopped needing an account
+    return [{ source: "/dashboard/chords", destination: "/chords", permanent: true }]
+  },
   async headers() {
     return [
       {

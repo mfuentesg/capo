@@ -142,7 +142,6 @@
       "scopeGone": "un equipo que dejaste",
       "reads": "Lee: {scope}"
     },
-    "customize": "Personalizar",
     "styleDescriptions": {
       "catppuccin": "Tonos pastel cálidos",
       "aura": "Morado intenso y vivo",
@@ -846,6 +845,7 @@
       "errorMessage": "Algo salió mal. Por favor, inténtalo de nuevo."
     },
     "footer": {
+      "chords": "Acordes",
       "tagline": "Biblioteca de canciones para músicos",
       "signIn": "Iniciar sesión",
       "viewOnGitHub": "Ver en GitHub",

@@ -142,7 +142,6 @@
       "scopeGone": "a team you left",
       "reads": "Reads: {scope}"
     },
-    "customize": "Customize",
     "styleDescriptions": {
       "catppuccin": "Warm pastel tones",
       "aura": "Deep purple, vivid",
@@ -846,6 +845,7 @@
       "errorMessage": "Something went wrong. Please try again."
     },
     "footer": {
+      "chords": "Chords",
       "tagline": "Song library for musicians",
       "signIn": "Sign In",
       "viewOnGitHub": "View on GitHub",

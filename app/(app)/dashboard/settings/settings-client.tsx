@@ -33,9 +33,9 @@ export function SettingsClient() {
       <h1 className="text-3xl font-bold tracking-tight leading-none mb-8">{t.settings.title}</h1>
 
       <div className="flex flex-col sm:flex-row gap-6 sm:gap-8 items-start">
-        {/* Nav — horizontal scrollable tabs on mobile, vertical sidebar on sm+ */}
+        {/* Nav — wrapping pill tabs on mobile, vertical sidebar on sm+ */}
         <nav className="w-full sm:w-44 sm:shrink-0">
-          {/* Mobile: horizontal pill tabs */}
+          {/* Mobile: pill tabs that wrap, so no label is cut off */}
           <div className="flex sm:hidden flex-wrap gap-1">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
               <button
@@ -82,21 +82,14 @@ export function SettingsClient() {
           )}
 
           {active === "appearance" && (
-            <div className="rounded-2xl border bg-card p-6 shadow-sm space-y-6">
-              <LanguageSettings />
+            <div className="rounded-2xl border bg-card p-4 sm:p-6 shadow-sm space-y-6">
+              <PaletteSettings />
               <Separator />
               <ThemeSettings />
               <Separator />
-              <ChordHandSettings />
+              <LanguageSettings />
               <Separator />
-              <details className="group">
-                <summary className="cursor-pointer text-base font-semibold tracking-tight">
-                  {t.settings.customize}
-                </summary>
-                <div className="mt-4 space-y-6">
-                  <PaletteSettings />
-                </div>
-              </details>
+              <ChordHandSettings />
             </div>
           )}
 

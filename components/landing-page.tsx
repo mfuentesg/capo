@@ -923,11 +923,15 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
               <span className="text-sm font-semibold">Capo</span>
               <span className="text-xs text-muted-foreground">— {l.footer.tagline}</span>
             </div>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <Link href="/chords" className="hover:text-foreground transition-colors">
+                {l.footer.chords}
+              </Link>
+              <span className="hidden sm:inline">·</span>
               <Link href="/login" className="hover:text-foreground transition-colors">
                 {l.footer.signIn}
               </Link>
-              <span>·</span>
+              <span className="hidden sm:inline">·</span>
               <a
                 href="https://github.com/mfuentesg/capo"
                 target="_blank"
@@ -937,7 +941,7 @@ export function LandingPage({ t }: { t: ReturnType<typeof getTranslations> }) {
                 <GithubIcon className="h-3.5 w-3.5" />
                 {l.footer.viewOnGitHub}
               </a>
-              <span>·</span>
+              <span className="hidden sm:inline">·</span>
               <span>
                 {`© ${new Date().getFullYear()} `}
                 <a

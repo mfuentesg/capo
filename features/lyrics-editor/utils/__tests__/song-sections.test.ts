@@ -94,3 +94,30 @@ describe("splitSections", () => {
     expect(out.order).toEqual(["Coro", "Intro", "Coro"])
   })
 })
+
+it("reads a directive full of spaces without stalling the song list", () => {
+  const started = performance.now()
+  splitSections(`{c:${" ".repeat(20000)}x\nla`)
+  expect(performance.now() - started).toBeLessThan(1000)
+})
+
+describe("splitSections with empty blocks", () => {
+  const sound = (src: string) => {
+    const { sections, order } = splitSections(src)
+    const known = sections.map((s) => s.name)
+    expect(order.filter((n) => !known.includes(n))).toEqual([])
+  }
+
+  it("does not throw when empty blocks would replay each other", () => {
+    sound("{soc}\n{eoc}\n{soc}\n{eoc}\n{chorus}")
+    sound("{soex: Coro}\nla\n{eoex}\n{soc}\n{eoc}\n{chorus}")
+  })
+
+  it("ignores an ending marker over nothing", () => {
+    expect(splitSections("hola\n\n{sovt: 1}").order).toEqual(["Verso 1"])
+  })
+
+  it("keeps the part it already named when an empty block replays it", () => {
+    sound("{sog: Coro}\n{soc}")
+  })
+})

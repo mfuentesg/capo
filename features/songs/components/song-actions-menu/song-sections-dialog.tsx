@@ -24,7 +24,7 @@ export function SongSectionsDialog({ lyrics, open, onOpenChange }: SongSectionsD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-h-[80vh] overflow-y-auto wrap-anywhere">
         <DialogHeader>
           <DialogTitle>{s.title}</DialogTitle>
           <DialogDescription className={sections.length ? undefined : "text-foreground"}>

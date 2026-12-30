@@ -172,7 +172,8 @@ type Token =
 /** Directives that sit among words and end nothing. */
 const INLINE = /\{\s*(?:note|define|chord)\b[^{}]*\}/gi
 const DIRECTIVE = /(\{[^{}]*\})/
-const NAMED = /^\{\s*([a-z_]+)\s*(?:[:\s]\s*(.*?))?\s*\}$/i
+/** The name ends at a space, a colon or the brace; a lazy value here would backtrack for ages. */
+const NAMED = /^\{\s*([a-z_]+)(?![^\s:}])([^}]*)\}$/i
 
 function tokens(source: string): Token[] {
   const out: Token[] = []
@@ -188,7 +189,8 @@ function tokens(source: string): Token[] {
       if (!text) continue
       const directive = NAMED.exec(text)
       if (directive) {
-        out.push({ type: "directive", name: directive[1].toLowerCase(), value: directive[2] ?? "" })
+        const value = directive[2].trim().replace(/^:/, "").trim()
+        out.push({ type: "directive", name: directive[1].toLowerCase(), value })
       } else out.push({ type: "text", line: text })
     }
   }
@@ -309,6 +311,8 @@ class Reader {
     }
     // A heading nobody sang under sends back to that part, if the song has it.
     const bare = part.closes !== "end" && !part.lines.length && !part.played
+    // No heading at all, as with an ending marker over nothing: there is no part to send back to.
+    if (bare && !part.keys.length) return
     if (bare && this.has(part.kind, part.number)) {
       this.items.push({ type: "ref", target: part.keys[0], count: part.count })
       return
@@ -593,6 +597,7 @@ class Song {
       : []
     const shaped = base ? { ...part, kind: base.kind } : part
 
+    const made = this.sections.length
     const names: string[] = []
     for (let i = 0; i < total; i++) {
       const own = words((i % endings) + 1)
@@ -604,14 +609,17 @@ class Song {
       const same = this.parts.find(
         (p) =>
           p !== part &&
+          // Another empty block has nothing to replay, and two would ask each other forever.
+          (p.lines.length > 0 || p.played) &&
           p.kind === part.kind &&
           (!part.name || fold(p.name ?? "") === fold(part.name))
       )
       if (same) {
-        this.drop(names)
+        this.dropFrom(made)
         const again = this.namesOf(same)
         names.splice(0, names.length, ...Array.from({ length: part.count }, () => again).flat())
-        this.cycles.set(part, this.cycles.get(same)!)
+        // Absent when `same` is still being named: it extends this very block.
+        this.cycles.set(part, this.cycles.get(same) ?? [])
       }
     }
     if (!this.cycles.has(part)) this.cycles.set(part, names.slice(0, endings))
@@ -619,12 +627,9 @@ class Song {
     return names
   }
 
-  /** Takes back parts that were only just made for an empty block. */
-  private drop(names: string[]) {
-    for (const name of new Set(names)) {
-      this.sections = this.sections.filter((s) => s.name !== name)
-      this.names.delete(fold(name))
-    }
+  /** Takes back the sections just made for an empty block, never one that was already there. */
+  private dropFrom(made: number) {
+    for (const section of this.sections.splice(made)) this.names.delete(fold(section.name))
   }
 
   /** The name of the part with these words, new or already there. */

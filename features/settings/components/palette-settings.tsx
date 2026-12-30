@@ -82,56 +82,52 @@ const PALETTES: Array<{
   }
 ]
 
-const PALETTE_LABELS: Record<Palette, { name: string; desc: string }> = {
-  catppuccin: { name: "Catppuccin", desc: "Warm pastel tones" },
-  aura: { name: "Aura", desc: "Deep purple, vivid" },
-  nord: { name: "Nord", desc: "Arctic blue-grey" },
-  "rose-pine": { name: "Rosé Pine", desc: "Warm rose & pine" },
-  dracula: { name: "Dracula", desc: "Neon on midnight" },
-  "one-dark-pro": { name: "One Dark Pro", desc: "Dark navy, cool tones" },
-  "tokyo-night": { name: "Tokyo Night", desc: "Deep blue Tokyo" },
-  gruvbox: { name: "Gruvbox", desc: "Warm retro earth" },
-  monokai: { name: "Monokai", desc: "Vivid hacker classic" },
-  "night-owl": { name: "Night Owl", desc: "Deep navy, warm glow" },
-  horizon: { name: "Horizon", desc: "Sunset coral & green" },
-  "shades-of-purple": { name: "Shades of Purple", desc: "Gold on deep purple" }
+const PALETTE_LABELS: Record<Palette, { name: string }> = {
+  catppuccin: { name: "Catppuccin" },
+  aura: { name: "Aura" },
+  nord: { name: "Nord" },
+  "rose-pine": { name: "Rosé Pine" },
+  dracula: { name: "Dracula" },
+  "one-dark-pro": { name: "One Dark Pro" },
+  "tokyo-night": { name: "Tokyo Night" },
+  gruvbox: { name: "Gruvbox" },
+  monokai: { name: "Monokai" },
+  "night-owl": { name: "Night Owl" },
+  horizon: { name: "Horizon" },
+  "shades-of-purple": { name: "Shades of Purple" }
 }
 
 interface FontEntry {
   id: UIFont
   name: string
   cssVar: string
-  desc: string
 }
 
 const FONTS: FontEntry[] = [
-  { id: "geist", name: "Geist", cssVar: "var(--font-geist-sans)", desc: "Clean & modern" },
-  { id: "inter", name: "Inter", cssVar: "var(--font-inter)", desc: "Versatile & readable" },
-  { id: "roboto", name: "Roboto", cssVar: "var(--font-roboto)", desc: "Material Design" },
-  { id: "poppins", name: "Poppins", cssVar: "var(--font-poppins)", desc: "Geometric & bold" },
-  { id: "nunito", name: "Nunito", cssVar: "var(--font-nunito)", desc: "Rounded & warm" },
-  { id: "outfit", name: "Outfit", cssVar: "var(--font-outfit)", desc: "Sharp & minimal" },
-  { id: "dm-sans", name: "DM Sans", cssVar: "var(--font-dm-sans)", desc: "Soft & friendly" },
+  { id: "geist", name: "Geist", cssVar: "var(--font-geist-sans)" },
+  { id: "inter", name: "Inter", cssVar: "var(--font-inter)" },
+  { id: "roboto", name: "Roboto", cssVar: "var(--font-roboto)" },
+  { id: "poppins", name: "Poppins", cssVar: "var(--font-poppins)" },
+  { id: "nunito", name: "Nunito", cssVar: "var(--font-nunito)" },
+  { id: "outfit", name: "Outfit", cssVar: "var(--font-outfit)" },
+  { id: "dm-sans", name: "DM Sans", cssVar: "var(--font-dm-sans)" },
   {
     id: "plus-jakarta-sans",
     name: "Plus Jakarta Sans",
-    cssVar: "var(--font-plus-jakarta-sans)",
-    desc: "Fresh & modern"
+    cssVar: "var(--font-plus-jakarta-sans)"
   },
   {
     id: "montserrat",
     name: "Montserrat",
-    cssVar: "var(--font-montserrat)",
-    desc: "Bold & geometric"
+    cssVar: "var(--font-montserrat)"
   },
-  { id: "lato", name: "Lato", cssVar: "var(--font-lato)", desc: "Clean & classic" },
+  { id: "lato", name: "Lato", cssVar: "var(--font-lato)" },
   {
     id: "space-grotesk",
     name: "Space Grotesk",
-    cssVar: "var(--font-space-grotesk)",
-    desc: "Technical & distinct"
+    cssVar: "var(--font-space-grotesk)"
   },
-  { id: "manrope", name: "Manrope", cssVar: "var(--font-manrope)", desc: "Precise & modern" }
+  { id: "manrope", name: "Manrope", cssVar: "var(--font-manrope)" }
 ]
 
 function PaletteCard({
@@ -143,7 +139,9 @@ function PaletteCard({
   isActive: boolean
   onSelect: () => void
 }) {
-  const { name, desc } = PALETTE_LABELS[palette.id]
+  const { t } = useLocale()
+  const { name } = PALETTE_LABELS[palette.id]
+  const desc = t.settings.styleDescriptions[palette.id]
   const { light, dark } = palette
 
   return (
@@ -205,6 +203,8 @@ function FontCard({
   isActive: boolean
   onSelect: () => void
 }) {
+  const { t } = useLocale()
+
   return (
     <button
       type="button"
@@ -224,7 +224,7 @@ function FontCard({
         Aa
       </span>
       <span className="text-xs font-medium text-foreground leading-none">{font.name}</span>
-      <span className="text-xs text-muted-foreground">{font.desc}</span>
+      <span className="text-xs text-muted-foreground">{t.settings.styleDescriptions[font.id]}</span>
       {isActive && (
         <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
       )}

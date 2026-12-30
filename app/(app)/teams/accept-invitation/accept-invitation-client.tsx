@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { savePreference } from "@/lib/save-preference"
+import { useViewFilter } from "@/features/app-context"
 import { useUser } from "@/features/auth"
 import { useAcceptTeamInvitation } from "@/features/teams"
 import { Spinner } from "@/components/ui/spinner"
@@ -27,6 +27,7 @@ function isAuthRelatedError(message: string): boolean {
 
 export function AcceptInvitationClient() {
   const router = useRouter()
+  const { setViewFilter } = useViewFilter()
   const searchParams = useSearchParams()
   const { t } = useTranslation()
   const { data: user, isLoading: userLoading } = useUser()
@@ -58,10 +59,7 @@ export function AcceptInvitationClient() {
       try {
         const teamId = await acceptInvitation({ token })
         // Land on what the invitation was for: the team's songs
-        await Promise.all([
-          savePreference("selectedTeamId", teamId),
-          savePreference("viewFilter", "team")
-        ])
+        setViewFilter({ type: "team", teamId })
         setStatus("success")
 
         setTimeout(() => {
@@ -77,7 +75,7 @@ export function AcceptInvitationClient() {
     }
 
     doAccept()
-  }, [token, user, userLoading, router, t, acceptInvitation, status])
+  }, [token, user, userLoading, router, t, acceptInvitation, status, setViewFilter])
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4 relative overflow-hidden">

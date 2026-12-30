@@ -9,6 +9,7 @@ import { TeamsSearch } from "@/features/teams"
 import { TeamCard } from "@/features/teams"
 import { TeamsEmptyState } from "@/features/teams"
 import { toast } from "sonner"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { TeamWithMemberCount } from "@/features/teams"
 
 import Link from "next/link"
@@ -28,7 +29,8 @@ export function TeamsClient({ initialTeams = [], t }: TeamsClientProps) {
   const searchParams = useSearchParams()
   const { data: teams = initialTeams } = useTeams(initialTeams)
   const [searchQuery, setSearchQuery] = useState("")
-  const { data: invitations = [] } = usePendingInvitations()
+  const { data: pending = [] } = usePendingInvitations()
+  const invitations = useHydrated() ? pending : []
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("")
 
   useEffect(() => {

@@ -9,6 +9,10 @@ import { useAcceptTeamInvitation, mapInvitationAcceptError } from "@/features/te
 const mockRouterPush = jest.fn()
 const mockGetSearchParam = jest.fn()
 
+const mockSetViewFilter = jest.fn()
+jest.mock("@/features/app-context", () => ({
+  useViewFilter: () => ({ setViewFilter: mockSetViewFilter })
+}))
 jest.mock("next/navigation", () => ({
   useRouter: jest.fn(() => ({ push: mockRouterPush })),
   useSearchParams: jest.fn(() => ({ get: mockGetSearchParam }))
@@ -186,6 +190,7 @@ describe("AcceptInvitationClient", () => {
     })
 
     expect(mockRouterPush).toHaveBeenCalledWith("/dashboard/songs")
+    expect(mockSetViewFilter).toHaveBeenCalledWith(expect.objectContaining({ type: "team" }))
   })
 
   it("does not re-call mutateAsync after success (status guard)", async () => {

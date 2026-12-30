@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import Link from "next/link"
+import { useHydrated } from "@/hooks/use-hydrated"
 import { CircleUserRound, Mail } from "lucide-react"
 import { usePendingInvitations } from "@/features/teams/lite"
 import { useUser } from "@/features/auth"
@@ -20,7 +21,8 @@ import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
 export function UserProfileMenu() {
   const { t } = useTranslation()
   const { data: user } = useUser()
-  const { data: invitations = [] } = usePendingInvitations()
+  const { data: pending = [] } = usePendingInvitations()
+  const invitations = useHydrated() ? pending : []
   const menuIds = createOverlayIds("user-profile-menu")
 
   return (

@@ -97,11 +97,16 @@ export const SongItem = memo(function SongItem({
         </div>
 
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <p className="truncate">{song.artist}</p>
-          {song.bpm > 0 && <span className="shrink-0">· {song.bpm} BPM</span>}
+          {song.artist && <p className="truncate">{song.artist}</p>}
+          {song.bpm > 0 && (
+            <span className="shrink-0">
+              {song.artist && "· "}
+              {song.bpm} BPM
+            </span>
+          )}
           {ownershipLabel && bucketColor && (
             <span className="inline-flex min-w-0 max-w-[40%] items-center gap-1">
-              ·
+              {(song.artist || song.bpm > 0) && "·"}
               {teamIcon ? (
                 <TeamIcon
                   data-testid="ownership-dot"

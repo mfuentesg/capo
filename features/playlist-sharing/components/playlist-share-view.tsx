@@ -314,8 +314,8 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
             )}
           </div>
 
-          {/* Bottom row: date on left, actions on right */}
-          <div className="flex items-center justify-between gap-3">
+          {/* Date and actions share a row while they fit */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               {playlist.date && (
                 <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -325,7 +325,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {playlist.shareCode && (
                 <Button
                   variant="outline"

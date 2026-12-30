@@ -16,7 +16,7 @@ export function TagBadge({ tag, onRemove, className }: TagBadgeProps) {
 
   return (
     <Badge
-      className={cn("text-xs select-none", onRemove && "pr-1", className)}
+      className={cn("text-xs text-foreground select-none", onRemove && "pr-1", className)}
       style={{
         background: `color-mix(in oklch, ${color} 18%, transparent)`,
         borderColor: `color-mix(in oklch, ${color} 30%, transparent)`

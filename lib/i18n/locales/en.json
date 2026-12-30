@@ -142,7 +142,33 @@
       "scopeGone": "a team you left",
       "reads": "Reads: {scope}"
     },
-    "customize": "Customize"
+    "customize": "Customize",
+    "styleDescriptions": {
+      "catppuccin": "Warm pastel tones",
+      "aura": "Deep purple, vivid",
+      "nord": "Arctic blue-grey",
+      "rose-pine": "Warm rose & pine",
+      "dracula": "Neon on midnight",
+      "one-dark-pro": "Dark navy, cool tones",
+      "tokyo-night": "Deep blue Tokyo",
+      "gruvbox": "Warm retro earth",
+      "monokai": "Vivid hacker classic",
+      "night-owl": "Deep navy, warm glow",
+      "horizon": "Sunset coral & green",
+      "shades-of-purple": "Gold on deep purple",
+      "geist": "Clean & modern",
+      "inter": "Versatile & readable",
+      "roboto": "Material Design",
+      "poppins": "Geometric & bold",
+      "nunito": "Rounded & warm",
+      "outfit": "Sharp & minimal",
+      "dm-sans": "Soft & friendly",
+      "plus-jakarta-sans": "Fresh & modern",
+      "montserrat": "Bold & geometric",
+      "lato": "Clean & classic",
+      "space-grotesk": "Technical & distinct",
+      "manrope": "Precise & modern"
+    }
   },
   "songs": {
     "title": "Songs",

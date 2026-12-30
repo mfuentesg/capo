@@ -31,7 +31,7 @@ export function ProfileMenuActions() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="flex items-center gap-2">
-          <Link href="/dashboard/chords">
+          <Link href="/chords">
             <Guitar className="h-4 w-4" />
             <span>{t.nav.chords}</span>
           </Link>

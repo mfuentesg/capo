@@ -1,6 +1,7 @@
 "use client"
 
 import { Sparkles } from "lucide-react"
+import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useLocale } from "@/features/settings"
 import { usePalette } from "@/features/settings/contexts/palette-context"
@@ -145,17 +146,23 @@ function PaletteCard({
   const { light, dark } = palette
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <label
       className={cn(
         "relative flex flex-col rounded-xl border overflow-hidden cursor-pointer select-none transition",
-        "active:scale-[0.97]",
+        "active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
         isActive
           ? "border-primary/60 shadow-sm ring-1 ring-primary/40"
           : "border-border hover:border-primary/30"
       )}
     >
+      <input
+        type="radio"
+        name="palette"
+        value={palette.id}
+        checked={isActive}
+        onChange={onSelect}
+        className="sr-only"
+      />
       {/* Split light/dark preview */}
       <div className="flex h-12">
         <div
@@ -183,14 +190,14 @@ function PaletteCard({
         </div>
       </div>
       {/* Label */}
-      <div className="px-2.5 py-2 bg-card">
-        <p className="text-xs font-semibold leading-none text-foreground">{name}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
+      <div className="flex-1 bg-card px-2.5 pt-2.5 pb-4 text-center">
+        <p className="text-sm font-semibold leading-none text-foreground">{name}</p>
+        <p className="mt-1 text-xs leading-tight text-muted-foreground">{desc}</p>
       </div>
       {isActive && (
         <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
       )}
-    </button>
+    </label>
   )
 }
 
@@ -206,35 +213,45 @@ function FontCard({
   const { t } = useLocale()
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
+    <label
       className={cn(
-        "relative flex flex-col items-center gap-1.5 rounded-xl border px-3 py-3.5 cursor-pointer select-none transition",
-        "active:scale-[0.97]",
+        "relative flex flex-col items-center gap-1.5 rounded-xl border px-2 pt-3.5 pb-4 text-center cursor-pointer select-none transition",
+        "active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
         isActive
           ? "border-primary/60 bg-primary/8 shadow-sm ring-1 ring-primary/40"
           : "border-border bg-muted/40 hover:bg-muted hover:border-primary/30"
       )}
     >
+      <input
+        type="radio"
+        name="font"
+        value={font.id}
+        checked={isActive}
+        onChange={onSelect}
+        className="sr-only"
+      />
       <span
         className="text-2xl font-semibold leading-none text-foreground"
         style={{ fontFamily: font.cssVar }}
+        aria-hidden
       >
         Aa
       </span>
-      <span className="text-xs font-medium text-foreground leading-none">{font.name}</span>
-      <span className="text-xs text-muted-foreground">{t.settings.styleDescriptions[font.id]}</span>
+      <span
+        className="text-sm font-medium leading-tight text-foreground"
+        style={{ fontFamily: font.cssVar }}
+      >
+        {font.name}
+      </span>
+      <span className="text-xs leading-tight text-muted-foreground">
+        {t.settings.styleDescriptions[font.id]}
+      </span>
       {isActive && (
         <span className="absolute bottom-1.5 left-1/2 h-1 w-4 -translate-x-1/2 rounded-full bg-primary" />
       )}
-    </button>
+    </label>
   )
 }
-
-/** The choices offered; whatever someone already uses stays listed too. */
-const FEATURED_PALETTES: Palette[] = ["catppuccin", "nord", "rose-pine", "dracula"]
-const FEATURED_FONTS: UIFont[] = ["geist", "inter", "nunito"]
 
 export function PaletteSettings() {
   const { t } = useLocale()
@@ -265,8 +282,12 @@ export function PaletteSettings() {
             {t.settings.surpriseMe}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.settings.palette}>
-          {PALETTES.filter((p) => FEATURED_PALETTES.includes(p.id) || p.id === palette).map((p) => (
+        <div
+          className="grid grid-cols-2 lg:grid-cols-3 gap-2"
+          role="radiogroup"
+          aria-label={t.settings.palette}
+        >
+          {PALETTES.map((p) => (
             <PaletteCard
               key={p.id}
               palette={p}
@@ -277,17 +298,19 @@ export function PaletteSettings() {
         </div>
       </section>
 
+      <Separator />
+
       <section className="space-y-4">
         <div>
           <h2 className="text-base font-semibold tracking-tight">{t.settings.font}</h2>
           <p className="text-sm text-muted-foreground mt-0.5">{t.settings.fontDescription}</p>
         </div>
         <div
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+          className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"
           role="radiogroup"
           aria-label={t.settings.font}
         >
-          {FONTS.filter((f) => FEATURED_FONTS.includes(f.id) || f.id === font).map((f) => (
+          {FONTS.map((f) => (
             <FontCard key={f.id} font={f} isActive={font === f.id} onSelect={() => setFont(f.id)} />
           ))}
         </div>

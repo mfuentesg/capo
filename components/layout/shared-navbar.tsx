@@ -20,7 +20,7 @@ export function SharedNavbar() {
   const navItems = [
     { title: t.nav.songs, href: "/dashboard/songs", icon: Music },
     { title: t.nav.playlists, href: "/dashboard/playlists", icon: ListMusic },
-    { title: t.nav.chords, href: "/dashboard/chords", icon: Guitar },
+    { title: t.nav.chords, href: "/chords", icon: Guitar },
     { title: t.nav.teams, href: "/dashboard/teams", icon: Users }
   ]
 

@@ -26,7 +26,7 @@ export function LanguageSettings() {
               key={loc}
               className={cn(
                 "relative flex cursor-pointer items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium transition select-none",
-                "active:scale-[0.97]",
+                "active:scale-[0.97] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 isActive
                   ? "border-primary/60 bg-primary/8 text-primary shadow-sm"
                   : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground"

@@ -1,8 +1,16 @@
 "use client"
 
 import { useState } from "react"
+import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
-import { MoreVertical, Pencil, FileEdit, ArrowRightFromLine, Trash2 } from "lucide-react"
+import {
+  MoreVertical,
+  Pencil,
+  FileEdit,
+  ArrowRightFromLine,
+  Trash2,
+  ListOrdered
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -28,6 +36,10 @@ import { SongEditDialog } from "../song-edit-dialog"
 import { TransferToTeamDialog } from "../transfer-to-team-dialog"
 import type { Song } from "@/features/songs/types"
 
+const SongSectionsDialog = dynamic(() =>
+  import("./song-sections-dialog").then((m) => m.SongSectionsDialog)
+)
+
 interface SongActionsMenuProps {
   song: Song
   onUpdate: (songId: string, updates: Partial<Song>) => void
@@ -35,7 +47,12 @@ interface SongActionsMenuProps {
   onTransferSuccess: () => void
 }
 
-export function SongActionsMenu({ song, onUpdate, onDelete, onTransferSuccess }: SongActionsMenuProps) {
+export function SongActionsMenu({
+  song,
+  onUpdate,
+  onDelete,
+  onTransferSuccess
+}: SongActionsMenuProps) {
   const { t } = useTranslation()
   const router = useRouter()
   const { data: teams = [] } = useTeams()
@@ -43,6 +60,7 @@ export function SongActionsMenu({ song, onUpdate, onDelete, onTransferSuccess }:
   const canTransfer = song.ownership?.type === "personal" && teams.length > 0
 
   const [isEditOpen, setIsEditOpen] = useState(false)
+  const [isSectionsOpen, setIsSectionsOpen] = useState(false)
   const [isTransferOpen, setIsTransferOpen] = useState(false)
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
 
@@ -69,6 +87,12 @@ export function SongActionsMenu({ song, onUpdate, onDelete, onTransferSuccess }:
             <FileEdit className="mr-2 h-4 w-4" />
             {t.songs.editLyrics}
           </DropdownMenuItem>
+          {song.lyrics && (
+            <DropdownMenuItem onClick={() => setIsSectionsOpen(true)}>
+              <ListOrdered className="mr-2 h-4 w-4" />
+              {t.songs.sections.action}
+            </DropdownMenuItem>
+          )}
           {canTransfer && (
             <DropdownMenuItem onClick={() => setIsTransferOpen(true)}>
               <ArrowRightFromLine className="mr-2 h-4 w-4" />
@@ -92,6 +116,10 @@ export function SongActionsMenu({ song, onUpdate, onDelete, onTransferSuccess }:
         onOpenChange={setIsEditOpen}
         onUpdate={onUpdate}
       />
+
+      {isSectionsOpen && (
+        <SongSectionsDialog lyrics={song.lyrics ?? ""} open onOpenChange={setIsSectionsOpen} />
+      )}
 
       {canTransfer && (
         <TransferToTeamDialog

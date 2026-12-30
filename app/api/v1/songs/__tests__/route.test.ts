@@ -24,6 +24,21 @@ const callArgs = (i: number) => (rpc.mock.calls[i] as [string, Record<string, un
 beforeEach(() => rpc.mockReset())
 
 describe("GET /api/v1/songs", () => {
+  it("sends each song's parts and their order beside the lyrics, with or without chords", async () => {
+    rpc.mockResolvedValue({
+      data: [{ ...row(1), lyrics: "{soc}\n[G]la\n{eoc}\n{chorus}" }, { ...row(2), lyrics: null }],
+      error: null
+    })
+    for (const qs of ["", "?chords=false"]) {
+      const { songs } = (await (await GET(req(qs))).json()) as { songs: Record<string, unknown>[] }
+      expect(songs[0]).toMatchObject({
+        sections: [{ name: "Coro", kind: "chorus", lyrics: "la" }],
+        order: ["Coro", "Coro"]
+      })
+      expect(songs[1]).toMatchObject({ sections: [], order: [] })
+    }
+  })
+
   it("401 without a bearer header", async () => {
     const res = await GET(req("", null))
     expect(res.status).toBe(401)
@@ -70,7 +85,7 @@ describe("GET /api/v1/songs", () => {
     rpc.mockResolvedValue({ data: [row(1)], error: null })
     const body = (await (await GET(req())).json()) as Body
     expect(Object.keys(body.songs[0]).sort()).toEqual(
-      ["artist", "id", "lyrics", "title", "updated_at"]
+      ["artist", "id", "lyrics", "order", "sections", "title", "updated_at"]
     )
   })
 

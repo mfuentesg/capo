@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { env } from "@/lib/env"
+import { splitSections } from "@/features/lyrics-editor/sections"
 import type { Database } from "@/lib/supabase/database.types"
 import { decodeCursor, encodeCursor, parseBearer, stripChords } from "@/features/api-tokens"
 
@@ -66,12 +67,13 @@ export async function GET(request: Request) {
 
   const songs = rows
     .filter((r) => r.valid)
-    // Listed one by one: a token exposes the song list and lyrics, nothing else.
+    // Listed one by one: a token exposes the song list and lyrics (whole and split), nothing else.
     .map(({ id, title, artist, lyrics, updated_at }) => ({
       id,
       title,
       artist,
       lyrics: chords === "false" && lyrics !== null ? stripChords(lyrics) : lyrics,
+      ...splitSections(lyrics),
       updated_at
     }))
   const last = songs[songs.length - 1]

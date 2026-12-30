@@ -286,6 +286,13 @@
         "rateLimited": "Demasiadas importaciones. Espera un minuto e inténtalo de nuevo.",
         "unknown": "Algo salió mal. Inténtalo de nuevo."
       }
+    },
+    "sections": {
+      "instrumental": "Instrumental",
+      "action": "Ver partes",
+      "title": "Partes de la canción",
+      "order": "Orden",
+      "empty": "No se detectaron partes. Revisa la letra."
     }
   },
   "playlists": {

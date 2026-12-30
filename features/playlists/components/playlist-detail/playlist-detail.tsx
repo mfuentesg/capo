@@ -193,6 +193,7 @@ function EditableField({
   allowEmpty?: boolean
   label?: string
 }) {
+  const { t } = useTranslation()
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState(value)
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
@@ -253,7 +254,7 @@ function EditableField({
           variant="ghost"
           className="h-8 w-8 shrink-0"
           onClick={handleSave}
-          aria-label={label ?? "Save"}
+          aria-label={t.common.save}
         >
           <Check className="h-5 w-5 text-green-600" />
         </Button>
@@ -683,7 +684,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
           className="h-dvh flex flex-col gap-0 p-0 overflow-hidden rounded-none will-change-transform"
         >
           <SheetTitle className="sr-only">
-            {activeSong ? `${activeSong.title} lyrics` : "Song lyrics"}
+            {activeSong
+              ? t.songs.lyricsOf.replace("{title}", activeSong.title)
+              : t.songs.lyricsTitle}
           </SheetTitle>
           <div className="relative flex h-full flex-col">
             <div className="flex-1 overflow-y-auto overflow-x-hidden">

@@ -39,7 +39,8 @@
     "saved": "Guardado",
     "saveFailed": "Error al guardar",
     "more": "Más",
-    "me": "Yo"
+    "me": "Yo",
+    "undo": "Deshacer"
   },
   "metadata": {
     "title": "Capo",
@@ -261,7 +262,9 @@
         "shorthand": "o",
         "example": "Ejemplo"
       },
-      "parts": "Partes"
+      "parts": "Partes",
+      "editTab": "Editar",
+      "editorTools": "Herramientas"
     },
     "tags": {
       "title": "Etiquetas",
@@ -310,7 +313,10 @@
     "emptyLibraryDescription": "Agrega tu primera canción pegando la letra o importándola de CifraClub.",
     "nothingMatches": "Nada coincide con «{query}»",
     "nothingMatchesFilters": "Nada coincide con estos filtros",
-    "clearSearch": "Limpiar búsqueda"
+    "clearSearch": "Limpiar búsqueda",
+    "removeTag": "Quitar la etiqueta {name}",
+    "deleteTag": "Eliminar la etiqueta {name}",
+    "lyricsOf": "Letra de {title}"
   },
   "playlists": {
     "title": "Playlists",
@@ -463,7 +469,9 @@
     "nextSong": "Siguiente canción",
     "notFoundTitle": "Playlist no encontrado",
     "notFoundDescription": "Este playlist no existe, fue eliminado o se hizo privado.",
-    "notFoundSubtext": "El enlace puede haber expirado o el propietario cambió su configuración de privacidad."
+    "notFoundSubtext": "El enlace puede haber expirado o el propietario cambió su configuración de privacidad.",
+    "openInMyLists": "Abrir en mis listas",
+    "settings": "Opciones para compartir"
   },
   "auth": {
     "welcomeToCapo": "Bienvenido a Capo",

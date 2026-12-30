@@ -185,7 +185,7 @@ export function TagSelector({
                       }}
                       // Touch has no hover: a hover-only button is invisible there but still tappable
                       className="opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-60 hover:!opacity-100 transition-opacity p-1 rounded"
-                      aria-label={`Delete ${tag.name} tag`}
+                      aria-label={t.songs.deleteTag.replace("{name}", tag.name)}
                     >
                       <Trash2 className="h-3 w-3 text-destructive" />
                     </button>

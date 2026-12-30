@@ -104,7 +104,7 @@
   --card-foreground: oklch(0.360 0.030 278);     /* Text      #4c4f69 */
   --popover: oklch(0.948 0.006 287);             /* Base      #eff1f5 */
   --popover-foreground: oklch(0.360 0.030 278);  /* Text      #4c4f69 */
-  --primary: oklch(0.638 0.205 42);              /* Peach     #fe640b */
+  --primary: oklch(0.55 0.19 42);                /* Peach, darkened to read with light text */
   --primary-foreground: oklch(0.948 0.006 287);  /* Base      #eff1f5 */
   --secondary: oklch(0.838 0.010 279);           /* Surface0  #ccd0da */
   --secondary-foreground: oklch(0.360 0.030 278);/* Text      #4c4f69 */

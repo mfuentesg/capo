@@ -15,6 +15,7 @@ import {
   Guitar,
   X,
   Eye,
+  MoreVertical,
   Pencil,
   Check,
   Columns2,
@@ -37,6 +38,12 @@ import {
   CifraClubImportDialog
 } from "@/features/songs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import { useLyricsSettings } from "../hooks"
 import { RenderedSong } from "./rendered-song"
@@ -290,6 +297,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
   const settingsPopoverIds = createOverlayIds(`lyrics-settings-${song.id}`)
   const isPanel = mode === "panel"
+  const TitleTag = isPanel ? "h2" : "h1"
   const canEdit = !readOnly
 
   // Only for people who can edit: the editor is by far the largest thing on this screen
@@ -335,11 +343,6 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const handleLyricsChange = (value: string) => {
     if (!canEdit) return
     setEditedLyrics(value)
-  }
-
-  const togglePreview = () => {
-    if (!canEdit || !isEditing) return
-    setIsPreviewing((prev) => !prev)
   }
 
   const handleBack = useCallback(() => {
@@ -651,7 +654,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
             >
               {onClose ? <X className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
             </Button>
-            <p className="text-base font-semibold truncate min-w-0">{song.title}</p>
+            <TitleTag className="text-base font-semibold truncate min-w-0">{song.title}</TitleTag>
           </div>
 
           {/* Row 2: metadata (artist · key · bpm) on left, actions on right */}
@@ -683,44 +686,46 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               {canEdit && isEditing ? (
                 <>
                   <SaveStatus status={saveStatus} className="mr-1" />
-                  <Button
-                    variant={isPreviewing ? "secondary" : "ghost"}
-                    size="icon"
-                    className="h-9 w-9"
-                    onClick={togglePreview}
-                    aria-label={isPreviewing ? t.common.edit : t.songs.preview}
-                  >
-                    {isPreviewing ? <Pencil className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9"
-                    onClick={handleParseChords}
-                    aria-label={t.songs.lyrics.parseChords}
-                    title={t.songs.lyrics.parseChords}
-                  >
-                    <Wand2 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9"
-                    onClick={() => setIsCifraImportOpen(true)}
-                    aria-label={t.songs.lyrics.importFromCifraClub}
-                    title={t.songs.lyrics.importFromCifraClub}
-                  >
-                    <Music4 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9"
-                    onClick={openReference}
-                    aria-label={t.songs.lyrics.chordproReference}
-                  >
-                    <BookOpen className="h-4 w-4" />
-                  </Button>
+                  <div className="flex rounded-md border p-0.5">
+                    {[false, true].map((preview) => (
+                      <Button
+                        key={String(preview)}
+                        variant={isPreviewing === preview ? "secondary" : "ghost"}
+                        size="sm"
+                        className="h-7 px-2"
+                        aria-pressed={isPreviewing === preview}
+                        onClick={() => setIsPreviewing(preview)}
+                      >
+                        {preview ? t.songs.preview : t.songs.lyrics.editTab}
+                      </Button>
+                    ))}
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9"
+                        aria-label={t.songs.lyrics.editorTools}
+                      >
+                        <MoreVertical className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={handleParseChords}>
+                        <Wand2 className="h-4 w-4" />
+                        {t.songs.lyrics.parseChords}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setIsCifraImportOpen(true)}>
+                        <Music4 className="h-4 w-4" />
+                        {t.songs.lyrics.importFromCifraClub}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={openReference}>
+                        <BookOpen className="h-4 w-4" />
+                        {t.songs.lyrics.chordproReference}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Button
                     variant="outline"
                     size="sm"

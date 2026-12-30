@@ -38,6 +38,7 @@ function EditableField({
   allowEmpty?: boolean
   label?: string
 }) {
+  const { t } = useTranslation()
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState(value)
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null)
@@ -98,7 +99,7 @@ function EditableField({
           variant="ghost"
           className="h-8 w-8 shrink-0"
           onClick={handleSave}
-          aria-label="Save"
+          aria-label={t.common.save}
         >
           <Check className="h-5 w-5 text-green-600" />
         </Button>

@@ -39,7 +39,8 @@
     "saved": "Saved",
     "saveFailed": "Save failed",
     "more": "More",
-    "me": "Me"
+    "me": "Me",
+    "undo": "Undo"
   },
   "metadata": {
     "title": "Capo",
@@ -261,7 +262,9 @@
         "shorthand": "or",
         "example": "Example"
       },
-      "parts": "Parts"
+      "parts": "Parts",
+      "editTab": "Edit",
+      "editorTools": "Tools"
     },
     "tags": {
       "title": "Tags",
@@ -310,7 +313,10 @@
     "emptyLibraryDescription": "Add your first song by pasting its lyrics or importing it from CifraClub.",
     "nothingMatches": "Nothing matches “{query}”",
     "nothingMatchesFilters": "Nothing matches these filters",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "removeTag": "Remove the {name} tag",
+    "deleteTag": "Delete the {name} tag",
+    "lyricsOf": "{title} lyrics"
   },
   "playlists": {
     "title": "Playlists",
@@ -463,7 +469,9 @@
     "nextSong": "Next song",
     "notFoundTitle": "Playlist not found",
     "notFoundDescription": "This playlist doesn't exist, was deleted, or was made private.",
-    "notFoundSubtext": "The link may have expired or the owner changed their sharing settings."
+    "notFoundSubtext": "The link may have expired or the owner changed their sharing settings.",
+    "openInMyLists": "Open in my playlists",
+    "settings": "Sharing options"
   },
   "auth": {
     "welcomeToCapo": "Welcome to Capo",

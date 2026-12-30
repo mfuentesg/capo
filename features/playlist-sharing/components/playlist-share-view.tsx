@@ -8,7 +8,6 @@ import {
   Settings,
   Copy,
   ExternalLink,
-  Link as LinkIcon,
   Turtle,
   Rabbit,
   Zap
@@ -16,6 +15,7 @@ import {
 import { toast } from "sonner"
 import { useEffect, useRef, useState, startTransition } from "react"
 import dynamic from "next/dynamic"
+import Link from "next/link"
 import type { DropResult } from "@hello-pangea/dnd"
 import { useLocale } from "@/features/settings"
 import { useUser } from "@/features/auth"
@@ -295,17 +295,8 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
           )}
 
           {/* Badges */}
-          <div className="flex flex-wrap items-center gap-2 mb-5">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-accent-playlists/30 bg-accent-playlists/10 px-3 py-1 text-xs font-medium text-accent-playlists">
-              <LinkIcon className="h-3 w-3" />
-              {t.playlistShare.sharedPlaylist}
-            </div>
-            {localVisibility === "public" && (
-              <Badge variant="secondary" className="gap-1 px-2.5 py-1 text-xs font-normal">
-                <Globe className="h-3 w-3" />
-                {t.filters.public}
-              </Badge>
-            )}
+          {/* Keeps its height while empty, so the offline badge can arrive without a shift */}
+          <div className="flex min-h-7 flex-wrap items-center gap-2 mb-5">
             {localGuestEditing && (
               <Badge variant="secondary" className="px-2.5 py-1 text-xs font-normal">
                 {t.playlistShare.guestEditing}
@@ -348,10 +339,23 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                 </Button>
               )}
 
+              {(isOwner || isTeamMember) && (
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/dashboard/playlists?playlist=${playlist.id}`}>
+                    {t.playlistShare.openInMyLists}
+                  </Link>
+                </Button>
+              )}
+
               {canEditSongs && (
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-10 w-10"
+                      aria-label={t.playlistShare.settings}
+                    >
                       <Settings className="h-4 w-4" />
                     </Button>
                   </PopoverTrigger>
@@ -368,6 +372,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                           </p>
                         </div>
                         <Switch
+                          aria-label={t.playlistDetail.publicVisibility}
                           checked={localVisibility === "public"}
                           onCheckedChange={handleVisibilityChange}
                         />
@@ -388,6 +393,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                               variant="ghost"
                               className="h-7 w-7 shrink-0"
                               onClick={copyShareUrl}
+                              aria-label={t.playlistDetail.copyLink}
                             >
                               <Copy className="h-3 w-3" />
                             </Button>
@@ -401,6 +407,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                                 href={`/shared/${playlist.shareCode}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                aria-label={t.playlistDetail.openLink}
                               >
                                 <ExternalLink className="h-3 w-3" />
                               </a>
@@ -420,6 +427,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                           </p>
                         </div>
                         <Switch
+                          aria-label={t.playlistDetail.guestEditing}
                           checked={localGuestEditing}
                           disabled={localVisibility !== "public"}
                           onCheckedChange={handleGuestEditingChange}
@@ -523,7 +531,9 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
           className="h-dvh flex flex-col gap-0 p-0 overflow-hidden rounded-none will-change-transform"
         >
           <SheetTitle className="sr-only">
-            {activeSong ? `${activeSong.title} lyrics` : "Song lyrics"}
+            {activeSong
+              ? t.songs.lyricsOf.replace("{title}", activeSong.title)
+              : t.songs.lyricsTitle}
           </SheetTitle>
           <div className="relative flex h-full flex-col">
             <div className="flex-1 overflow-y-auto overflow-x-hidden">

@@ -44,10 +44,13 @@ export default function SongEditorImpl({ content, onChange }: Props) {
     () => [
       ...baseExtensions,
       pasteConvertExtension({
-        onConversion: () => toast.success(t.toasts.lyricsConvertedToChordPro)
+        onConversion: (_, undo) =>
+          toast.success(t.toasts.lyricsConvertedToChordPro, {
+            action: { label: t.common.undo, onClick: undo }
+          })
       })
     ],
-    [t.toasts.lyricsConvertedToChordPro]
+    [t.toasts.lyricsConvertedToChordPro, t.common.undo]
   )
 
   const handleUpdate = useCallback((viewUpdate: ViewUpdate) => {
@@ -74,36 +77,30 @@ export default function SongEditorImpl({ content, onChange }: Props) {
     setHasSelection(false)
   }, [])
 
-  const handleWrap = useCallback(
-    (sectionType: SectionType) => {
-      const view = editorRef.current?.view
-      const sel = selectionRef.current
-      if (!view || !sel) return
+  const handleWrap = useCallback((sectionType: SectionType) => {
+    const view = editorRef.current?.view
+    const sel = selectionRef.current
+    if (!view || !sel) return
 
-      const currentContent = view.state.doc.toString()
-      const selectedText = view.state.sliceDoc(sel.from, sel.to)
-      const wrapped = wrapWithSection(selectedText, sectionType, currentContent)
-      view.dispatch({ changes: { from: sel.from, to: sel.to, insert: wrapped } })
-    },
-    []
-  )
+    const currentContent = view.state.doc.toString()
+    const selectedText = view.state.sliceDoc(sel.from, sel.to)
+    const wrapped = wrapWithSection(selectedText, sectionType, currentContent)
+    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: wrapped } })
+  }, [])
 
   // Rewrites the chords in the selection (or the whole text) in the stored lyrics.
   // Does not touch the song's key, capo or transpose settings.
-  const handleShift = useCallback(
-    (semitones: number) => {
-      const view = editorRef.current?.view
-      if (!view) return
-      const { from, to } = view.state.selection.main
-      const hasRange = from !== to
-      const start = hasRange ? from : 0
-      const end = hasRange ? to : view.state.doc.length
-      const original = view.state.sliceDoc(start, end)
-      const shifted = shiftLyricsChords(original, semitones)
-      if (shifted !== original) view.dispatch({ changes: { from: start, to: end, insert: shifted } })
-    },
-    []
-  )
+  const handleShift = useCallback((semitones: number) => {
+    const view = editorRef.current?.view
+    if (!view) return
+    const { from, to } = view.state.selection.main
+    const hasRange = from !== to
+    const start = hasRange ? from : 0
+    const end = hasRange ? to : view.state.doc.length
+    const original = view.state.sliceDoc(start, end)
+    const shifted = shiftLyricsChords(original, semitones)
+    if (shifted !== original) view.dispatch({ changes: { from: start, to: end, insert: shifted } })
+  }, [])
 
   return (
     <div onPointerUp={revealToolbar} onKeyUp={revealToolbar}>

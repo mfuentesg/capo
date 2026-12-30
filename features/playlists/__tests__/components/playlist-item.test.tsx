@@ -42,12 +42,6 @@ it("renders ownership chip when bucketColor and ownershipLabel are provided", ()
 })
 
 it("renders no chip when bucketColor is not provided", () => {
-  render(
-    <PlaylistItem
-      playlist={mockPlaylist}
-      isSelected={false}
-      onSelect={jest.fn()}
-    />
-  )
+  render(<PlaylistItem playlist={mockPlaylist} isSelected={false} onSelect={jest.fn()} />)
   expect(screen.queryByTestId("ownership-dot")).not.toBeInTheDocument()
 })

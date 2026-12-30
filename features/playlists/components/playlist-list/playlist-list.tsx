@@ -81,7 +81,10 @@ export function PlaylistList({
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon" className="bg-accent-playlists/10 text-accent-playlists ring-1 ring-accent-playlists/20">
+          <EmptyMedia
+            variant="icon"
+            className="bg-accent-playlists/10 text-accent-playlists ring-1 ring-accent-playlists/20"
+          >
             <ListMusic />
           </EmptyMedia>
           <EmptyTitle>{t.playlists.noPlaylists}</EmptyTitle>
@@ -91,42 +94,81 @@ export function PlaylistList({
     )
   }
 
-  return (
-    <div className="p-2 space-y-2">
-      {filteredPlaylists.map((playlist) => {
-        let ownershipLabel: string | undefined
-        let bucketColor: string | undefined
+  const renderItem = (playlist: Playlist) => {
+    let ownershipLabel: string | undefined
+    let bucketColor: string | undefined
 
-        let teamIcon: string | null = null
+    let teamIcon: string | null = null
 
-        if (showBucketColors && playlist.teamId) {
-          const team = teams.find((t) => t.id === playlist.teamId)
-          if (team) {
-            const ownership: SongOwnership = {
-              type: "team",
-              teamId: team.id,
-              teamName: team.name,
-              teamIcon: team.icon ?? null
-            }
-            ownershipLabel = team.name.split(" ")[0]
-            bucketColor = getBucketColor(ownership, teams)
-            teamIcon = team.icon ?? null
-          }
+    if (showBucketColors && playlist.teamId) {
+      const team = teams.find((t) => t.id === playlist.teamId)
+      if (team) {
+        const ownership: SongOwnership = {
+          type: "team",
+          teamId: team.id,
+          teamName: team.name,
+          teamIcon: team.icon ?? null
         }
+        ownershipLabel = team.name.split(" ")[0]
+        bucketColor = getBucketColor(ownership, teams)
+        teamIcon = team.icon ?? null
+      }
+    }
 
-        return (
-          <PlaylistItem
-            key={playlist.id}
-            playlist={playlist}
-            isSelected={selectedPlaylistId === playlist.id}
-            ownershipLabel={ownershipLabel}
-            bucketColor={bucketColor}
-            teamIcon={teamIcon}
-            onSelect={onSelectPlaylist}
-            onArchive={onArchivePlaylist}
-          />
-        )
-      })}
+    return (
+      <PlaylistItem
+        key={playlist.id}
+        playlist={playlist}
+        isSelected={selectedPlaylistId === playlist.id}
+        ownershipLabel={ownershipLabel}
+        bucketColor={bucketColor}
+        teamIcon={teamIcon}
+        onSelect={onSelectPlaylist}
+        onArchive={onArchivePlaylist}
+      />
+    )
+  }
+
+  // What is coming first, the nearest at the top
+  const now = new Date()
+  const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 10)
+  const dated = filteredPlaylists.filter((p) => p.date)
+  const upcoming = dated
+    .filter((p) => p.date! >= today)
+    .sort((a, b) => a.date!.localeCompare(b.date!))
+  const past = dated.filter((p) => p.date! < today).sort((a, b) => b.date!.localeCompare(a.date!))
+  const undated = filteredPlaylists.filter((p) => !p.date)
+  // With one group there is nothing to tell apart
+  const titled = [upcoming, undated, past].filter((group) => group.length > 0).length > 1
+  const heading = "px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+
+  return (
+    <div className="p-2">
+      {upcoming.length > 0 && (
+        <section className="space-y-2">
+          {titled && <h2 className={heading}>{t.playlists.upcoming}</h2>}
+          {upcoming.map(renderItem)}
+        </section>
+      )}
+      {undated.length > 0 && (
+        <section className="space-y-2">
+          {titled && <h2 className={heading}>{t.playlists.undated}</h2>}
+          {undated.map(renderItem)}
+        </section>
+      )}
+      {past.length > 0 &&
+        (titled ? (
+          <details open={past.some((p) => p.id === selectedPlaylistId) || searchQuery !== ""}>
+            <summary className={`${heading} cursor-pointer`}>
+              {t.playlists.past} ({past.length})
+            </summary>
+            <div className="space-y-2">{past.map(renderItem)}</div>
+          </details>
+        ) : (
+          <div className="space-y-2">{past.map(renderItem)}</div>
+        ))}
     </div>
   )
 }

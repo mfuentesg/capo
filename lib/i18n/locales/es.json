@@ -323,7 +323,10 @@
     "suggestName": "Sugerir un nombre",
     "archive": "Archivar",
     "unarchive": "Desarchivar",
-    "archivedBadge": "Archivado"
+    "archivedBadge": "Archivado",
+    "upcoming": "Próximas",
+    "undated": "Sin fecha",
+    "past": "Pasadas"
   },
   "playlistDetail": {
     "details": "Detalles",
@@ -355,7 +358,12 @@
     "dropToRemove": "Soltar aquí para eliminar",
     "guestEditingDisabledHint": "Solo disponible cuando el playlist es público",
     "archiveDescription": "Oculta este playlist de la vista activa",
-    "unarchiveDescription": "Restaura este playlist a la vista activa"
+    "unarchiveDescription": "Restaura este playlist a la vista activa",
+    "play": "Tocar",
+    "share": "Compartir",
+    "copyLink": "Copiar enlace",
+    "openLink": "Abrir el enlace",
+    "moreActions": "Más acciones"
   },
   "playlistItem": {
     "privatePlaylist": "Playlist privado",

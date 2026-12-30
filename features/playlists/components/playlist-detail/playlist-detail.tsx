@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect, useMemo, startTransition, useCallback } from "react"
+import { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import {
   X,
   Calendar as CalendarIcon,
@@ -14,7 +14,10 @@ import {
   ExternalLink,
   Archive,
   ArchiveRestore,
-  SlidersHorizontal
+  SlidersHorizontal,
+  MoreVertical,
+  Play,
+  Share2
 } from "lucide-react"
 import { toast } from "sonner"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -29,8 +32,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
+  AlertDialogTitle
 } from "@/components/ui/alert-dialog"
 import {
   Empty,
@@ -42,6 +44,13 @@ import {
 } from "@/components/ui/empty"
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { cn, formatLongDate, formatDateISO, parseDateValue } from "@/lib/utils"
 import { useTranslation } from "@/hooks/use-translation"
@@ -244,7 +253,7 @@ function EditableField({
           variant="ghost"
           className="h-8 w-8 shrink-0"
           onClick={handleSave}
-          aria-label="Save"
+          aria-label={label ?? "Save"}
         >
           <Check className="h-5 w-5 text-green-600" />
         </Button>
@@ -283,7 +292,8 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
   const { locale } = useLocale()
   const queryClient = useQueryClient()
   const [isCalendarOpen, setIsCalendarOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const { value: openSongId, open: openSong, close: closeSong } = useUrlParam("song")
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [slideDirection, setSlideDirection] = useState<"next" | "prev" | null>(null)
   const [isAddSongsOpen, setIsAddSongsOpen] = useState(false)
   const [isLinkCopied, setIsLinkCopied] = useState(false)
@@ -302,6 +312,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
     }),
     [playlist, songsWithPosition]
   )
+
+  const openIndex = songsWithPosition.findIndex((song) => song.id === openSongId)
+  const activeIndex = openIndex < 0 ? null : openIndex
 
   const { mutateAsync: updateSong, isPending: isSavingLyrics } = useUpdateSong()
 
@@ -373,24 +386,17 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
   const activeSong = activeIndex !== null ? songsWithPosition[activeIndex] : null
   const totalSongs = songsWithPosition.length
 
-  const handleOpenLyrics = useCallback((index: number) => {
-    setSlideDirection(null)
-    startTransition(() => setActiveIndex(index))
-  }, [])
+  const goToSong = useCallback(
+    (index: number, direction: "next" | "prev" | null) => {
+      const song = songsWithPosition[index]
+      if (!song) return
+      setSlideDirection(direction)
+      openSong(song.id)
+    },
+    [songsWithPosition, openSong]
+  )
 
-  const handlePrevSong = useCallback(() => {
-    startTransition(() => {
-      setSlideDirection("prev")
-      setActiveIndex((i) => (i !== null && i > 0 ? i - 1 : i))
-    })
-  }, [])
-
-  const handleNextSong = useCallback((total: number) => {
-    startTransition(() => {
-      setSlideDirection("next")
-      setActiveIndex((i) => (i !== null && i < total - 1 ? i + 1 : i))
-    })
-  }, [])
+  const handleOpenLyrics = useCallback((index: number) => goToSong(index, null), [goToSong])
 
   useEffect(() => {
     if (!isLinkCopied) return
@@ -407,6 +413,17 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
     })
   }
 
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/shared/${playlist.shareCode}`)
+    } catch {
+      toast.error(t.common.copyToClipboardFailed)
+      return
+    }
+    setIsLinkCopied(true)
+    toast.success(t.playlistDetail.copied, { id: "playlist-link-copied" })
+  }
+
   const handleVisibilityChange = (checked: boolean) => {
     if (!checked && playlist.allowGuestEditing) {
       onUpdate(playlist.id, { visibility: "private", allowGuestEditing: false })
@@ -416,250 +433,207 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
   }
 
   return (
-    <div className="flex flex-1 flex-col bg-muted/30 border-t-2 border-accent-playlists">
-      <div className="shrink-0 flex flex-col border-b bg-card p-4 lg:p-6">
-        <div className="flex items-center justify-between">
+    <div className="flex min-w-0 flex-1 flex-col bg-muted/30 border-t-2 border-accent-playlists">
+      <div className="shrink-0 flex flex-col gap-2 border-b bg-card p-4 lg:p-6">
+        <div className="flex items-center gap-1">
           <div className="flex-1 min-w-0">
             <EditableField
               value={playlist.name}
               onSave={(value) => onUpdate(playlist.id, { name: value })}
-              className="text-lg font-bold tracking-tight"
+              className="max-w-full text-lg font-bold tracking-tight"
               inputClassName="text-base md:text-sm"
               label={t.common.clickToAdd}
             />
           </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={t.playlistDetail.moreActions}>
+                <MoreVertical className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onSelect={() =>
+                  playlist.archivedAt
+                    ? unarchiveMutation.mutate(playlist.id)
+                    : archiveMutation.mutate(playlist.id)
+                }
+              >
+                {playlist.archivedAt ? (
+                  <ArchiveRestore className="h-4 w-4" />
+                ) : (
+                  <Archive className="h-4 w-4" />
+                )}
+                {playlist.archivedAt ? t.playlists.unarchive : t.playlists.archive}
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => setIsDeleteOpen(true)}>
+                <Trash2 className="h-4 w-4" />
+                {t.playlistDetail.deletePlaylist}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label={t.common.close}>
             <X className="h-5 w-5" />
           </Button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                id={calendarPopoverIds.triggerId}
+                aria-controls={calendarPopoverIds.contentId}
+                className="gap-1.5 rounded-full font-normal"
+              >
+                <CalendarIcon className="h-3.5 w-3.5" />
+                {playlist.date ? formatLongDate(playlist.date, locale) : t.playlistDetail.pickDate}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-auto p-0"
+              align="start"
+              id={calendarPopoverIds.contentId}
+              aria-labelledby={calendarPopoverIds.triggerId}
+            >
+              <Calendar
+                mode="single"
+                selected={playlist.date ? parseDateValue(playlist.date) : undefined}
+                onSelect={(date) => {
+                  if (date) {
+                    onUpdate(playlist.id, { date: formatDateISO(date) })
+                    setIsCalendarOpen(false)
+                  }
+                }}
+                autoFocus
+              />
+            </PopoverContent>
+          </Popover>
+          <span>
+            {playlist.songs.length}{" "}
+            {playlist.songs.length === 1 ? t.playlistDetail.song : t.playlistDetail.songsPlural}
+          </span>
+        </div>
+
         <EditableField
           value={playlist.description || ""}
           onSave={(value) => onUpdate(playlist.id, { description: value })}
-          className="text-sm text-muted-foreground mt-1"
+          className="self-start text-sm text-muted-foreground"
           inputClassName="text-base md:text-sm"
           multiline
           allowEmpty
           label={t.playlistDetail.addDescription}
         />
+
+        <div className="flex gap-2 pt-1">
+          <Button
+            className="flex-1 gap-2 sm:flex-initial"
+            disabled={totalSongs === 0}
+            onClick={() => handleOpenLyrics(0)}
+          >
+            <Play className="h-4 w-4" />
+            {t.playlistDetail.play}
+          </Button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="flex-1 gap-2 sm:flex-initial">
+                {playlist.visibility === "public" ? (
+                  <Globe className="h-4 w-4" />
+                ) : (
+                  <Share2 className="h-4 w-4" />
+                )}
+                {t.playlistDetail.share}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-80 space-y-4">
+              <label className="flex items-center justify-between gap-4">
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">
+                    {t.playlistDetail.publicVisibility}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t.playlistDetail.anyoneWithLink}
+                  </span>
+                </span>
+                <Switch
+                  aria-label={t.playlistDetail.publicVisibility}
+                  checked={playlist.visibility === "public"}
+                  onCheckedChange={handleVisibilityChange}
+                />
+              </label>
+              {playlist.visibility === "public" && playlist.shareCode && (
+                <div className="space-y-2">
+                  <code className="block truncate rounded bg-muted px-2 py-1.5 text-xs">
+                    /shared/{playlist.shareCode}
+                  </code>
+                  <div className="flex gap-2">
+                    {/* Touch has no hover state: without the press style a tap shows nothing */}
+                    <Button size="sm" className="flex-1 gap-1.5 active:scale-95" onClick={copyLink}>
+                      {isLinkCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                      {t.playlistDetail.copyLink}
+                    </Button>
+                    <Button size="sm" variant="outline" asChild>
+                      <a
+                        href={`/shared/${playlist.shareCode}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t.playlistDetail.openLink}
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <label className="flex items-center justify-between gap-4">
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">{t.playlistDetail.guestEditing}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {playlist.visibility !== "public"
+                      ? t.playlistDetail.guestEditingDisabledHint
+                      : t.playlistDetail.guestsCanReorder}
+                  </span>
+                </span>
+                <Switch
+                  aria-label={t.playlistDetail.guestEditing}
+                  checked={playlist.allowGuestEditing || false}
+                  disabled={playlist.visibility !== "public"}
+                  onCheckedChange={(checked) =>
+                    onUpdate(playlist.id, { allowGuestEditing: checked })
+                  }
+                />
+              </label>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6">
-        {/* Details Section */}
-        <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            {t.playlistDetail.details}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  id={calendarPopoverIds.triggerId}
-                  aria-controls={calendarPopoverIds.contentId}
-                  className={cn(
-                    "flex items-center gap-2 rounded-full bg-background border px-3 py-1.5 h-auto font-normal",
-                    !playlist.date && "text-muted-foreground"
-                  )}
-                >
-                  <CalendarIcon className="h-3.5 w-3.5" />
-                  {playlist.date
-                    ? formatLongDate(playlist.date, locale)
-                    : t.playlistDetail.pickDate}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-auto p-0"
-                align="start"
-                id={calendarPopoverIds.contentId}
-                aria-labelledby={calendarPopoverIds.triggerId}
-              >
-                <Calendar
-                  mode="single"
-                  selected={playlist.date ? parseDateValue(playlist.date) : undefined}
-                  onSelect={(date) => {
-                    if (date) {
-                      onUpdate(playlist.id, { date: formatDateISO(date) })
-                      setIsCalendarOpen(false)
-                    }
-                  }}
-                  autoFocus
-                />
-              </PopoverContent>
-            </Popover>
-            <div className="flex items-center gap-2 rounded-full bg-background border px-3 py-1.5">
-              <ListMusic className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-sm font-medium">{playlist.songs.length}</span>
-              <span className="text-xs text-muted-foreground">
-                {playlist.songs.length === 1 ? t.playlistDetail.song : t.playlistDetail.songsPlural}
-              </span>
-            </div>
+      <div className="min-w-0 flex-1 overflow-y-auto p-4 lg:p-6">
+        {isLoading ? (
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <SongSkeleton key={i} />
+            ))}
           </div>
-        </div>
-
-        {/* Privacy Settings Section */}
-        <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            {t.playlistDetail.privacySharing}
-          </h3>
-          <div className="rounded-xl border bg-card shadow-sm p-4 space-y-4 max-w-md">
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5 flex-1">
-                <label className="text-sm font-medium">{t.playlistDetail.publicVisibility}</label>
-                <p className="text-xs text-muted-foreground">
-                  <Globe className="h-3 w-3 inline mr-1" />
-                  {t.playlistDetail.anyoneWithLink}
-                </p>
-              </div>
-              <Switch
-                checked={playlist.visibility === "public"}
-                onCheckedChange={handleVisibilityChange}
-              />
-            </div>
-            {playlist.visibility === "public" && playlist.shareCode && (
-              <div className="space-y-2">
-                <p className="text-xs font-medium">{t.playlistDetail.publicUrl}</p>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 bg-muted px-2 py-1.5 rounded text-xs font-mono">
-                    {playlist.shareCode}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    // Touch has no hover state: without this a tap shows nothing until the toast
-                    className="gap-1.5 active:scale-95 active:bg-accent"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(
-                          `${window.location.origin}/shared/${playlist.shareCode}`
-                        )
-                      } catch {
-                        toast.error(t.common.copyToClipboardFailed)
-                        return
-                      }
-                      setIsLinkCopied(true)
-                      toast.success(t.playlistDetail.copied, { id: "playlist-link-copied" })
-                    }}
-                  >
-                    {isLinkCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    {t.playlistDetail.copy}
-                  </Button>
-                  <Button size="sm" variant="outline" asChild>
-                    <a
-                      href={`/shared/${playlist.shareCode}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <label className="text-sm font-medium">{t.playlistDetail.guestEditing}</label>
-                <p className="text-xs text-muted-foreground">
-                  {playlist.visibility !== "public"
-                    ? t.playlistDetail.guestEditingDisabledHint
-                    : t.playlistDetail.guestsCanReorder}
-                </p>
-              </div>
-              <Switch
-                checked={playlist.allowGuestEditing || false}
-                disabled={playlist.visibility !== "public"}
-                onCheckedChange={(checked) => {
-                  onUpdate(playlist.id, { allowGuestEditing: checked })
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Archive Section */}
-        <div className="rounded-2xl border bg-card shadow-sm p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">
-                {playlist.archivedAt ? t.playlists.unarchive : t.playlists.archive}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {playlist.archivedAt
-                  ? t.playlistDetail.unarchiveDescription
-                  : t.playlistDetail.archiveDescription}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 gap-1.5"
-              onClick={() => {
-                if (playlist.archivedAt) {
-                  unarchiveMutation.mutate(playlist.id)
-                } else {
-                  archiveMutation.mutate(playlist.id)
-                }
-              }}
-            >
-              {playlist.archivedAt ? (
-                <>
-                  <ArchiveRestore className="h-3.5 w-3.5" />
-                  {t.playlists.unarchive}
-                </>
-              ) : (
-                <>
-                  <Archive className="h-3.5 w-3.5" />
-                  {t.playlists.archive}
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-
-        {/* Songs Section */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-              {t.playlistDetail.songs}
-            </h3>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2"
-              onClick={() => setIsAddSongsOpen(true)}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {t.playlistDetail.addSongsButton}
-            </Button>
-          </div>
-          {isLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <SongSkeleton key={i} />
-              ))}
-            </div>
-          ) : playlist.songs.length === 0 ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ListMusic />
-                </EmptyMedia>
-                <EmptyTitle>{t.playlistDetail.noSongsInPlaylist}</EmptyTitle>
-                <EmptyDescription>{t.playlistDetail.addSongsDescription}</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={() => setIsAddSongsOpen(true)}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t.playlistDetail.addSongsButton}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : (
+        ) : playlist.songs.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ListMusic />
+              </EmptyMedia>
+              <EmptyTitle>{t.playlistDetail.noSongsInPlaylist}</EmptyTitle>
+              <EmptyDescription>{t.playlistDetail.addSongsDescription}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button size="sm" className="gap-2" onClick={() => setIsAddSongsOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t.playlistDetail.addSongsButton}
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <>
             <DraggablePlaylist
               playlist={playlistWithSongs}
               songs={songsWithPosition}
@@ -667,59 +641,40 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
               onSongClick={handleOpenLyrics}
               onRemoveSong={(songId) => removeSongMutation.mutate(songId)}
             />
-          )}
-        </div>
-
-        {/* Danger Zone */}
-        <div className="rounded-2xl border border-destructive/30 bg-destructive/[0.02] p-4">
-          <h3 className="text-sm font-bold text-destructive mb-3">{t.playlistDetail.dangerZone}</h3>
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">{t.playlistDetail.deletePlaylist}</p>
-              <p className="text-xs text-muted-foreground">
-                {t.playlistDetail.deletePlaylistDescription}
-              </p>
-            </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  className="shrink-0 gap-1.5 transition active:scale-[0.98]"
-                  id={deleteDialogIds.triggerId}
-                  aria-controls={deleteDialogIds.contentId}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {t.playlistDetail.deletePlaylist}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent id={deleteDialogIds.contentId}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t.playlistDetail.deletePlaylistConfirmTitle}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t.playlistDetail.deletePlaylistConfirmDescription.replace(
-                      "{name}",
-                      playlist.name
-                    )}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={() => onDelete(playlist.id)}>
-                    {t.playlistDetail.deletePlaylist}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        </div>
+            <Button
+              variant="ghost"
+              className="mt-3 w-full gap-2 border border-dashed"
+              onClick={() => setIsAddSongsOpen(true)}
+            >
+              <Plus className="h-4 w-4" />
+              {t.playlistDetail.addSongsButton}
+            </Button>
+          </>
+        )}
       </div>
+
+      <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+        <AlertDialogContent id={deleteDialogIds.contentId}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.playlistDetail.deletePlaylistConfirmTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.playlistDetail.deletePlaylistConfirmDescription.replace("{name}", playlist.name)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => onDelete(playlist.id)}>
+              {t.playlistDetail.deletePlaylist}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Lyrics Sheet */}
       <Sheet
         open={activeIndex !== null}
         onOpenChange={(open) => {
-          if (!open) setActiveIndex(null)
+          if (!open) closeSong()
         }}
       >
         <SheetContent
@@ -737,9 +692,9 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                   key={activeSong.id}
                   canEdit={canEditSongs}
                   song={activeSong}
-                  onClose={() => setActiveIndex(null)}
-                  onPrevSong={handlePrevSong}
-                  onNextSong={() => handleNextSong(totalSongs)}
+                  onClose={closeSong}
+                  onPrevSong={() => goToSong((activeIndex ?? 0) - 1, "prev")}
+                  onNextSong={() => goToSong((activeIndex ?? 0) + 1, "next")}
                   hasPrevSong={activeIndex !== null && activeIndex > 0}
                   hasNextSong={activeIndex !== null && activeIndex < totalSongs - 1}
                   songPosition={

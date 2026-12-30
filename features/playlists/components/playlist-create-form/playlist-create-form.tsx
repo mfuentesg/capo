@@ -44,12 +44,32 @@ export function PlaylistCreateForm({
 
   const suggestPlaylistName = () => {
     const adjectives = [
-      "Sunday", "Midnight", "Golden", "Electric", "Acoustic", "Sacred",
-      "Morning", "Twilight", "Revival", "Worship", "Vibrant", "Eternal"
+      "Sunday",
+      "Midnight",
+      "Golden",
+      "Electric",
+      "Acoustic",
+      "Sacred",
+      "Morning",
+      "Twilight",
+      "Revival",
+      "Worship",
+      "Vibrant",
+      "Eternal"
     ]
     const nouns = [
-      "Setlist", "Sessions", "Worship", "Gathering", "Anthems", "Melodies",
-      "Journey", "Voices", "Moments", "Reflections", "Praise", "Songs"
+      "Setlist",
+      "Sessions",
+      "Worship",
+      "Gathering",
+      "Anthems",
+      "Melodies",
+      "Journey",
+      "Voices",
+      "Moments",
+      "Reflections",
+      "Praise",
+      "Songs"
     ]
     const adj = adjectives[Math.floor(Math.random() * adjectives.length)]
     const noun = nouns[Math.floor(Math.random() * nouns.length)]

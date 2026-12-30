@@ -75,9 +75,7 @@ export function AddSongsSheet({
     const q = search.trim().toLowerCase()
     return addableSongs.filter((s) => {
       const matchesSearch =
-        q.length === 0 ||
-        s.title.toLowerCase().includes(q) ||
-        s.artist.toLowerCase().includes(q)
+        q.length === 0 || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q)
 
       const matchesKey = filterKey === "all" || s.key === filterKey
 
@@ -317,11 +315,7 @@ export function AddSongsSheet({
                       }`}
                     >
                       {isSelected && (
-                        <svg
-                          viewBox="0 0 10 8"
-                          className="h-3 w-3 fill-current"
-                          aria-hidden="true"
-                        >
+                        <svg viewBox="0 0 10 8" className="h-3 w-3 fill-current" aria-hidden="true">
                           <path
                             d="M1 4l3 3L9 1"
                             stroke="currentColor"

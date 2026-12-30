@@ -29,7 +29,10 @@ export function PlaylistSongItem({ song, index, className }: PlaylistSongItemPro
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}>
+          <Badge
+            variant="outline"
+            className={cn("gap-1 font-mono text-xs", getKeyColorClasses(song.key))}
+          >
             <Music2 className="h-3 w-3" />
             {song.key}
           </Badge>

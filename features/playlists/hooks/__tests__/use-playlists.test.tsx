@@ -150,7 +150,11 @@ describe("usePlaylists mutations", () => {
       })
     })
 
-    expect(mockAddSongsToPlaylistAction).toHaveBeenCalledWith("playlist-1", ["song-a", "song-b", "song-c"])
+    expect(mockAddSongsToPlaylistAction).toHaveBeenCalledWith("playlist-1", [
+      "song-a",
+      "song-b",
+      "song-c"
+    ])
   })
 
   it("invalidates playlist cache after adding songs to an existing playlist", async () => {

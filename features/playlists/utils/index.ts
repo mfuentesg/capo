@@ -5,4 +5,8 @@ export {
   getFrequencyBadgeInfo,
   SONG_REPETITION_WINDOW_DAYS
 } from "./song-frequency"
-export type { SongFrequency, SongFrequencySourceRow, SongFrequencyBadgeInfo } from "./song-frequency"
+export type {
+  SongFrequency,
+  SongFrequencySourceRow,
+  SongFrequencyBadgeInfo
+} from "./song-frequency"

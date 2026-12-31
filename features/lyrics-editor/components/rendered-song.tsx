@@ -63,9 +63,26 @@ interface SectionHeaderProps {
   onToggle?: () => void
   icon?: ReactNode
   flags?: SectionFlag[]
+  /** First line of the section, shown while it is folded */
+  preview?: string
 }
 
-function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHeaderProps) {
+/** The first sung line, or the chords of a section with nothing to sing. */
+function sectionPreview(html: string, showLyrics: boolean): string {
+  const doc = new DOMParser().parseFromString(html, "text/html")
+  const chords = Array.from(doc.querySelectorAll(".chord"), (el) => el.textContent?.trim())
+    .filter(Boolean)
+    .join(" ")
+  if (!showLyrics) return chords
+  doc.querySelectorAll(".clp-chords").forEach((el) => el.remove())
+  const line = (doc.body.textContent ?? "")
+    .split("\n")
+    .map((text) => text.replace(/\s+/g, " ").trim())
+    .find((text) => /\p{L}/u.test(text))
+  return line ?? chords
+}
+
+function SectionHeader({ name, isCollapsed, onToggle, icon, flags, preview }: SectionHeaderProps) {
   const dot = (
     <div
       className="w-1.5 h-1.5 rounded-full shrink-0"
@@ -97,7 +114,10 @@ function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHead
     ) : null
 
   const label = (
-    <span className="flex items-center gap-1.5 flex-1 min-w-0">
+    <span
+      // Folded, the name keeps its width and the preview is what gets cut
+      className={`flex items-center gap-1.5 ${isCollapsed ? "shrink-0 max-w-[70%]" : "min-w-0"}`}
+    >
       <span
         className="text-[12px] font-bold uppercase tracking-[0.18em]"
         style={{ color: "var(--section-accent)" }}
@@ -108,8 +128,9 @@ function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHead
     </span>
   )
 
+  // Always visible: phones have no hover to reveal it
   const chevron = onToggle ? (
-    <span className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+    <span className="ml-auto shrink-0 text-muted-foreground">
       <ChevronDown
         className={`section-repeat-chevron w-3.5 h-3.5${isCollapsed ? " is-collapsed" : ""}`}
       />
@@ -127,12 +148,18 @@ function SectionHeader({ name, isCollapsed, onToggle, icon, flags }: SectionHead
 
   return (
     <button
-      className="flex items-center gap-2.5 mb-3 group cursor-pointer select-none w-full text-left bg-transparent border-0 p-0"
+      type="button"
+      className={`flex items-center gap-2.5 cursor-pointer select-none w-full text-left ${
+        isCollapsed ? "section-repeat-collapsed" : "mb-3 bg-transparent border-0 p-0"
+      }`}
       onClick={onToggle}
       aria-expanded={!isCollapsed}
     >
       {icon ?? dot}
       {label}
+      {isCollapsed && preview && (
+        <span className="min-w-0 flex-1 truncate text-[0.85em] text-muted-foreground">{preview}</span>
+      )}
       {chevron}
     </button>
   )
@@ -356,6 +383,7 @@ export function RenderedSong({
                   name={sectionLabel}
                   isCollapsed={isCollapsed}
                   onToggle={() => toggleCollapse(index)}
+                  preview={isCollapsed ? sectionPreview(segment.html, showLyrics) : undefined}
                   flags={segment.flags}
                 />
                 {!isCollapsed && (
@@ -397,6 +425,7 @@ export function RenderedSong({
                   name={extendLabel}
                   isCollapsed={isCollapsed}
                   onToggle={() => toggleCollapse(index)}
+                  preview={isCollapsed ? sectionPreview(segment.html, showLyrics) : undefined}
                   icon={
                     <Layers
                       className="w-3 h-3 shrink-0"
@@ -440,6 +469,7 @@ export function RenderedSong({
                 name={repeatLabel}
                 isCollapsed={isCollapsed}
                 onToggle={() => toggleCollapse(index)}
+                preview={isCollapsed ? sectionPreview(segment.html, showLyrics) : undefined}
                 icon={
                   <Repeat2
                     className="w-3 h-3 shrink-0"

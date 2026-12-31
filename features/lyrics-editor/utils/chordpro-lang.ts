@@ -275,8 +275,3 @@ export function chordProExtensions(): Extension[] {
     Prec.high(keymap.of([{ key: "Enter", run: closeSectionOnEnter }])),
   ]
 }
-
-/** Syntax highlighting only — no autocomplete. Used by the reference panel code blocks. */
-export function chordProDisplayExtensions(): Extension[] {
-  return [chordProLang.extension, syntaxHighlighting(chordHighlight)]
-}

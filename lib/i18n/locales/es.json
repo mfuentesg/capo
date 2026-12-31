@@ -285,7 +285,15 @@
         "performanceFlags": "Indicadores de interpretación",
         "performanceFlagsDescription": "Añade indicadores tras el nombre (o el número de repeticiones) en cualquier directiva de sección.",
         "shorthand": "o",
-        "example": "Ejemplo"
+        "example": "Ejemplo",
+        "searchPlaceholder": "Buscar directivas, p. ej. soc o bridge",
+        "noResults": "Ninguna directiva coincide con tu búsqueda.",
+        "loadFailed": "No se pudo cargar la referencia, normalmente porque Capo se acaba de actualizar. Guarda tus cambios y recarga la página.",
+        "reload": "Recargar página",
+        "fullSong": "Canción completa",
+        "youWrite": "Escribes",
+        "youSee": "Se ve así",
+        "copy": "Copiar"
       },
       "parts": "Partes",
       "editTab": "Editar",

@@ -285,7 +285,15 @@
         "performanceFlags": "Performance Flags",
         "performanceFlagsDescription": "Add flags after the name (or count) on any section directive.",
         "shorthand": "or",
-        "example": "Example"
+        "example": "Example",
+        "searchPlaceholder": "Search directives, e.g. soc or bridge",
+        "noResults": "No directive matches your search.",
+        "loadFailed": "The reference could not load, usually because Capo was just updated. Save your changes, then reload the page.",
+        "reload": "Reload page",
+        "fullSong": "Complete song",
+        "youWrite": "You write",
+        "youSee": "You see",
+        "copy": "Copy"
       },
       "parts": "Parts",
       "editTab": "Edit",

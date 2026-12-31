@@ -1,16 +1,18 @@
 "use client"
 
-import { useState, useCallback } from "react"
-import { Check, Copy } from "lucide-react"
-import CodeMirror from "@uiw/react-codemirror"
-import { EditorView } from "@codemirror/view"
-import { EditorState } from "@codemirror/state"
-import { useTheme } from "next-themes"
-import { catppuccinLatte, catppuccinMocha } from "@catppuccin/codemirror"
+import { useState, type ReactNode } from "react"
+import { Check, ChevronRight, Copy, Search } from "lucide-react"
+import { Input } from "@/components/ui/input"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useLocale } from "@/features/settings"
-import { chordProDisplayExtensions } from "../utils/chordpro-lang"
-import { CHORDPRO_DIRECTIVES, SECTION_FLAG_DOCS, type ChordProDirective } from "../data/chordpro-directives"
+import {
+  CHORDPRO_DIRECTIVES,
+  FULL_SONG_EXAMPLE,
+  SECTION_FLAG_DOCS,
+  type ChordProDirective,
+  type ExampleVariant
+} from "../data/chordpro-directives"
+import { RenderedSong } from "./rendered-song"
 
 interface ChordProReferenceProps {
   open: boolean
@@ -19,211 +21,269 @@ interface ChordProReferenceProps {
 
 type Category = ChordProDirective["category"]
 
-const CATEGORY_ORDER: Category[] = ["metadata", "section", "comment", "chord", "formatting"]
+// What someone reaches for while writing a song comes first
+const CATEGORY_ORDER: Category[] = ["section", "formatting", "comment", "metadata", "chord"]
 
-// Module-level: created once, shared across all code block instances.
-const miniEditorStyle = EditorView.theme({
-  "&": { fontSize: "12px" },
-  ".cm-content": {
-    padding: "10px 0",
-    fontFamily: "var(--font-geist-mono), ui-monospace, monospace",
-    lineHeight: "1.7"
-  },
-  ".cm-line": { padding: "0 12px" },
-  ".cm-editor": { outline: "none" },
-  ".cm-scroller": { overflow: "auto" }
-})
+// These only describe the song or the editor, so there is nothing to draw
+const UNPREVIEWED: Category[] = ["metadata", "chord"]
 
-const readOnlyExtensions = [
-  ...chordProDisplayExtensions(),
-  EditorView.editable.of(false),
-  EditorState.readOnly.of(true),
-  EditorView.lineWrapping,
-  miniEditorStyle
-]
-
-const miniBasicSetup = {
-  lineNumbers: false,
-  foldGutter: false,
-  highlightActiveLine: false,
-  autocompletion: false,
-  highlightActiveLineGutter: false,
-  indentOnInput: false,
-  searchKeymap: false
+/** Sections take the colour they have in the rendered song. */
+function sectionType(name: string) {
+  return /^start_of_(\w+)$/.exec(name)?.[1] ?? (name === "repeat" ? "repeat" : "comment")
 }
 
-// ─── Copy button ─────────────────────────────────────────────────────────────
+/** Chords in the chord colour, directives in the section's colour. */
+function Source({ code }: { code: string }) {
+  return (
+    <pre className="whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">
+      {code.split(/(\[[^\]\n]*\]|\{[^}\n]*\})/).map((part, i) =>
+        part.startsWith("[") ? (
+          <span key={i} className="font-semibold text-(--chord)">
+            {part}
+          </span>
+        ) : part.startsWith("{") ? (
+          <span key={i} className="font-semibold text-(--section-accent)">
+            {part}
+          </span>
+        ) : (
+          part
+        )
+      )}
+    </pre>
+  )
+}
 
 function CopyButton({ text }: { text: string }) {
+  const { t } = useLocale()
   const [copied, setCopied] = useState(false)
 
-  const handleCopy = useCallback(() => {
-    // Strip ← annotation comments so only clean ChordPro is copied
-    const clean = text
-      .split("\n")
-      .map((line) => {
-        const idx = line.indexOf("←")
-        return idx >= 0 ? line.slice(0, idx).trimEnd() : line
-      })
-      .join("\n")
-      .trim()
-
-    navigator.clipboard.writeText(clean).then(() => {
+  const handleCopy = () => {
+    navigator.clipboard.writeText(text).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     })
-  }, [text])
+  }
 
   return (
     <button
+      type="button"
       onClick={handleCopy}
-      className="flex items-center justify-center h-6 w-6 rounded bg-muted/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors border border-border/40"
-      aria-label="Copy"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      aria-label={t.songs.lyrics.reference.copy}
     >
-      {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+      {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
     </button>
   )
 }
 
-// ─── Code block ──────────────────────────────────────────────────────────────
-
-function CodeBlock({ code }: { code: string }) {
-  const { resolvedTheme } = useTheme()
-
-  return (
-    <div className="relative mt-2">
-      <div className="rounded-md overflow-hidden border border-border/50 text-[12px]">
-        <CodeMirror
-          value={code}
-          theme={resolvedTheme === "dark" ? catppuccinMocha : catppuccinLatte}
-          extensions={readOnlyExtensions}
-          basicSetup={miniBasicSetup}
-        />
-      </div>
-      {/* Copy button always visible, top-right corner */}
-      <div className="absolute top-1.5 right-1.5">
-        <CopyButton text={code} />
-      </div>
-    </div>
-  )
+interface EntryProps {
+  type: string
+  title: ReactNode
+  summary?: string
+  description?: string
+  example: string
+  variants?: ExampleVariant[]
+  preview?: boolean
 }
 
-// ─── Category heading ─────────────────────────────────────────────────────────
+function Entry({
+  type,
+  title,
+  summary,
+  description,
+  example,
+  variants,
+  preview = true
+}: EntryProps) {
+  const { t } = useLocale()
+  // The rendered preview is only built for entries someone opens
+  const [isOpen, setIsOpen] = useState(false)
 
-function CategoryHeading({ label }: { label: string }) {
   return (
-    <div className="flex items-center gap-3 mt-7 mb-0.5 first:mt-4">
-      <span className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground/70 shrink-0">
-        {label}
-      </span>
-      <div className="flex-1 h-px bg-border" />
-    </div>
-  )
-}
+    <details
+      className="section-repeat group border-b last:border-0"
+      data-section-type={type}
+      onToggle={(e) => setIsOpen(e.currentTarget.open)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex flex-wrap items-baseline gap-x-2">{title}</span>
+          {summary && (
+            <span className="truncate text-xs text-muted-foreground group-open:hidden">
+              {summary}
+            </span>
+          )}
+        </span>
+      </summary>
 
-// ─── Directive entry ──────────────────────────────────────────────────────────
+      <div className="space-y-3 pb-4 pl-6">
+        {description && (
+          <p className="text-xs leading-relaxed text-muted-foreground">{description}</p>
+        )}
 
-function DirectiveEntry({
-  directive,
-  shorthandLabel
-}: {
-  directive: ChordProDirective
-  shorthandLabel: string
-}) {
-  return (
-    <div className="py-3.5 border-b last:border-0">
-      <div className="flex items-center gap-2 flex-wrap mb-1.5">
-        <code className="text-[12px] font-mono font-semibold bg-muted/80 border border-border/50 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-300">
-          {"{"}
-          {directive.name}
-          {"}"}
-        </code>
-        {directive.shorthand && (
-          <>
-            <span className="text-xs text-muted-foreground/60">{shorthandLabel}</span>
-            <code className="text-[12px] font-mono font-semibold bg-muted/80 border border-border/50 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-300">
-              {"{"}
-              {directive.shorthand}
-              {"}"}
-            </code>
-          </>
+        <figure>
+          <figcaption className="mb-1 text-xs font-medium">
+            {t.songs.lyrics.reference.youWrite}
+          </figcaption>
+          <div className="flex items-start gap-1 rounded-md bg-muted/60 py-1 pl-3 pr-1">
+            <div className="min-w-0 flex-1 py-2">
+              <Source code={example} />
+            </div>
+            <CopyButton text={example} />
+          </div>
+        </figure>
+
+        {preview && isOpen && (
+          <figure>
+            <figcaption className="mb-1 text-xs font-medium">
+              {t.songs.lyrics.reference.youSee}
+            </figcaption>
+            <div className="overflow-x-auto rounded-md border bg-card p-3">
+              <RenderedSong lyrics={example} transpose={0} capo={0} fontSize={0.8} columns={1} />
+            </div>
+          </figure>
+        )}
+
+        {variants && (
+          <ul className="space-y-1.5">
+            {variants.map(({ code, note }) => (
+              <li key={code} className="flex flex-wrap items-baseline gap-x-2">
+                <Source code={code} />
+                <span className="text-xs text-muted-foreground">{note}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-      <p className="text-[12px] text-muted-foreground leading-relaxed">{directive.description}</p>
-      <CodeBlock code={directive.example} />
-    </div>
+    </details>
   )
 }
 
-// ─── Flag entry ───────────────────────────────────────────────────────────────
-
-function FlagEntry({ flag, description, example }: { flag: string; description: string; example: string }) {
+function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="py-3.5 border-b last:border-0">
-      <div className="flex items-center gap-2 mb-1.5">
-        <code className="text-[12px] font-mono font-semibold bg-muted/80 border border-border/50 px-1.5 py-0.5 rounded text-green-700 dark:text-green-400">
-          {flag}
-        </code>
-      </div>
-      <p className="text-[12px] text-muted-foreground leading-relaxed">{description}</p>
-      <CodeBlock code={example} />
-    </div>
+    <section className="mt-6 first:mt-3">
+      <h3 className="border-b pb-1.5 text-sm font-semibold">{label}</h3>
+      {children}
+    </section>
   )
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
+function normalize(value: string) {
+  return value.toLowerCase().replace(/[{}]/g, "").trim()
+}
 
 export function ChordProReference({ open, onOpenChange }: ChordProReferenceProps) {
   const { t } = useLocale()
+  const reference = t.songs.lyrics.reference
+  const [query, setQuery] = useState("")
 
-  const categoryLabel: Record<Category, string> = {
-    metadata: t.songs.lyrics.reference.metadata,
-    section: t.songs.lyrics.reference.section,
-    comment: t.songs.lyrics.reference.comment,
-    chord: t.songs.lyrics.reference.chord,
-    formatting: t.songs.lyrics.reference.formatting
-  }
+  const needle = normalize(query)
+  // Names only: descriptions mention other directives, which would drown the one asked for
+  const matches = (...names: (string | undefined)[]) =>
+    !needle || names.some((name) => name && normalize(name).includes(needle))
 
-  const grouped = CATEGORY_ORDER.map((cat) => ({
-    category: cat,
-    label: categoryLabel[cat],
-    directives: CHORDPRO_DIRECTIVES.filter((d) => d.category === cat)
-  }))
+  const groups = CATEGORY_ORDER.map((category) => ({
+    category,
+    directives: CHORDPRO_DIRECTIVES.filter(
+      (d) => d.category === category && matches(d.name, d.shorthand)
+    )
+  })).filter((group) => group.directives.length > 0)
+
+  const flags = SECTION_FLAG_DOCS.filter((f) => matches(f.flag))
+  const showFullSong = !needle
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-[440px] flex flex-col p-0">
-        <SheetHeader className="px-4 pt-4 pb-3 border-b shrink-0">
-          <SheetTitle className="text-sm font-semibold">{t.songs.lyrics.chordproReference}</SheetTitle>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
+        // Focusing the search box would open the phone keyboard over the reference
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <SheetHeader className="shrink-0 gap-3 border-b p-4">
+          <SheetTitle className="text-sm font-semibold">
+            {t.songs.lyrics.chordproReference}
+          </SheetTitle>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={reference.searchPlaceholder}
+              aria-label={reference.searchPlaceholder}
+              className="pl-9"
+            />
+          </div>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-4 pb-10">
-          {grouped.map(({ category, label, directives }) => (
-            <section key={category}>
-              <CategoryHeading label={label} />
-              <div>
-                {directives.map((directive) => (
-                  <DirectiveEntry
-                    key={directive.name}
-                    directive={directive}
-                    shorthandLabel={t.songs.lyrics.reference.shorthand}
-                  />
-                ))}
-              </div>
-            </section>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10">
+          {showFullSong && (
+            <div className="mt-2">
+              <Entry
+                type="chorus"
+                title={<span className="text-sm font-semibold">{reference.fullSong}</span>}
+                example={FULL_SONG_EXAMPLE}
+              />
+            </div>
+          )}
+
+          {groups.map(({ category, directives }) => (
+            <Group key={category} label={reference[category]}>
+              {directives.map((d) => (
+                <Entry
+                  key={d.name}
+                  type={sectionType(d.name)}
+                  title={
+                    <>
+                      <code className="font-mono text-sm font-semibold text-(--section-accent)">
+                        {`{${d.shorthand ?? d.name}}`}
+                      </code>
+                      {d.shorthand && (
+                        <span className="font-mono text-xs text-muted-foreground">{d.name}</span>
+                      )}
+                    </>
+                  }
+                  summary={d.description}
+                  description={d.description}
+                  example={d.example}
+                  variants={d.variants}
+                  preview={!UNPREVIEWED.includes(category)}
+                />
+              ))}
+            </Group>
           ))}
 
-          <section>
-            <CategoryHeading label={t.songs.lyrics.reference.performanceFlags} />
-            <p className="text-[12px] text-muted-foreground mb-2 mt-1">
-              {t.songs.lyrics.reference.performanceFlagsDescription}
-            </p>
-            <div>
-              {SECTION_FLAG_DOCS.map(({ flag, description, example }) => (
-                <FlagEntry key={flag} flag={flag} description={description} example={example} />
+          {flags.length > 0 && (
+            <Group label={reference.performanceFlags}>
+              <p className="pt-2 text-xs text-muted-foreground">
+                {reference.performanceFlagsDescription}
+              </p>
+              {flags.map(({ flag, description, example, variants }) => (
+                <Entry
+                  key={flag}
+                  type="comment"
+                  title={
+                    <code className="font-mono text-sm font-semibold text-(--section-accent)">
+                      {flag}
+                    </code>
+                  }
+                  summary={description}
+                  description={description}
+                  example={example}
+                  variants={variants}
+                />
               ))}
-            </div>
-          </section>
+            </Group>
+          )}
+
+          {groups.length === 0 && flags.length === 0 && (
+            <p className="py-10 text-center text-sm text-muted-foreground">{reference.noResults}</p>
+          )}
         </div>
       </SheetContent>
     </Sheet>

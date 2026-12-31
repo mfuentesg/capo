@@ -1,7 +1,9 @@
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language"
 import { autocompletion, type CompletionContext } from "@codemirror/autocomplete"
 import { tags } from "@lezer/highlight"
-import type { Extension } from "@codemirror/state"
+import { Prec, type Extension } from "@codemirror/state"
+import { keymap } from "@codemirror/view"
+import { applySectionDirective, closeSectionOnEnter } from "./auto-close"
 
 interface ChordProState {
   inDirective: boolean
@@ -255,7 +257,10 @@ export function chordProCompletions(context: CompletionContext) {
     options: SUPPORTED_DIRECTIVES.map((d) => ({
       label: d.label,
       detail: d.detail,
-      apply: d.apply,
+      // Sections insert their closing directive too
+      apply: /^(start_of_|end_of_|so|eo|sbox|ebox)/.test(d.label)
+        ? applySectionDirective(d.label)
+        : d.apply,
       type: "keyword" as const,
     })),
     filter: true,
@@ -267,6 +272,7 @@ export function chordProExtensions(): Extension[] {
     chordProLang.extension,
     syntaxHighlighting(chordHighlight),
     autocompletion({ override: [chordProCompletions] }),
+    Prec.high(keymap.of([{ key: "Enter", run: closeSectionOnEnter }])),
   ]
 }
 

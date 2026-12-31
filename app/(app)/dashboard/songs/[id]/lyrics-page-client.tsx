@@ -9,7 +9,8 @@ import {
   useEffectiveSongSettings,
   useUpsertUserSongSettings,
   useSongRealtime,
-  SongActionsMenu
+  SongActionsMenu,
+  SongDetailsFields
 } from "@/features/songs"
 import { LyricsView } from "@/features/lyrics-editor"
 import type { Song, UserSongSettings } from "@/features/songs"
@@ -26,6 +27,9 @@ export function LyricsPageClient({
   initialLyricsColumns = 2
 }: LyricsPageClientProps) {
   const router = useRouter()
+  // The song comes from the server render, which does not see edits made here
+  const [details, setDetails] = useState<Partial<Song>>({})
+  const current = { ...song, ...details }
   const [remoteLyrics, setRemoteLyrics] = useState<string>()
   useSongRealtime(song.id, setRemoteLyrics)
   const canEdit = useCanEditTeamContent(song.teamId)
@@ -38,7 +42,18 @@ export function LyricsPageClient({
 
   return (
     <LyricsView
-      song={{ ...song, lyrics: remoteLyrics ?? song.lyrics }}
+      song={{ ...current, lyrics: remoteLyrics ?? current.lyrics }}
+      detailsSlot={
+        canEdit && (
+          <SongDetailsFields
+            song={current}
+            onSave={(updates) => {
+              setDetails((previous) => ({ ...previous, ...updates }))
+              updateSong({ songId: song.id, updates })
+            }}
+          />
+        )
+      }
       readOnly={!canEdit}
       onSaveLyrics={(lyrics) => saveSong({ songId: song.id, updates: { lyrics } })}
       isSaving={isSaving}
@@ -49,7 +64,8 @@ export function LyricsPageClient({
       actionsSlot={
         canEdit && (
           <SongActionsMenu
-            song={song}
+            song={current}
+            showEditDetails={false}
             onUpdate={(songId, updates) => updateSong({ songId, updates })}
             onDelete={() => router.push("/dashboard/songs")}
             onTransferSuccess={() => router.push("/dashboard/songs")}

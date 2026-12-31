@@ -45,13 +45,16 @@ interface SongActionsMenuProps {
   onUpdate: (songId: string, updates: Partial<Song>) => void
   onDelete: (songId: string) => void
   onTransferSuccess: () => void
+  /** Off where the details are edited in place */
+  showEditDetails?: boolean
 }
 
 export function SongActionsMenu({
   song,
   onUpdate,
   onDelete,
-  onTransferSuccess
+  onTransferSuccess,
+  showEditDetails = true
 }: SongActionsMenuProps) {
   const { t } = useTranslation()
   const router = useRouter()
@@ -79,10 +82,12 @@ export function SongActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setIsEditOpen(true)}>
-            <Pencil className="mr-2 h-4 w-4" />
-            {t.songs.editDetails}
-          </DropdownMenuItem>
+          {showEditDetails && (
+            <DropdownMenuItem onClick={() => setIsEditOpen(true)}>
+              <Pencil className="mr-2 h-4 w-4" />
+              {t.songs.editDetails}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => router.push(`/dashboard/songs/${song.id}?edit=true`)}>
             <FileEdit className="mr-2 h-4 w-4" />
             {t.songs.editLyrics}

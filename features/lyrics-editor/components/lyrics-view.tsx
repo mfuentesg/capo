@@ -123,6 +123,8 @@ interface LyricsViewProps {
   songPosition?: { current: number; total: number }
   slideDirection?: "next" | "prev"
   actionsSlot?: React.ReactNode
+  /** Fields for the song's title, key and so on, shown while editing */
+  detailsSlot?: React.ReactNode
   initialEditing?: boolean
   /** For read-only surfaces that can send the user to the editor */
   onAddLyrics?: () => void
@@ -146,6 +148,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     songPosition,
     slideDirection,
     actionsSlot,
+    detailsSlot,
     initialEditing = false,
     onAddLyrics
   }: LyricsViewProps,
@@ -842,6 +845,10 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       >
         <div className="w-full">
           <div className="max-w-5xl mx-auto">
+            {isEditing && !isPreviewing && detailsSlot && (
+              <div className="mb-4">{detailsSlot}</div>
+            )}
+
             {isEditing && remoteLyrics !== null && (
               <div
                 role="alert"

@@ -7,6 +7,15 @@ const SITE_URL = Deno.env.get("SITE_URL") || "https://capo.mfuentesg.dev"
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
 
+// Local development: deliver to Resend's test inbox instead of the invited address
+const RESEND_SIMULATE = Deno.env.get("RESEND_SIMULATE") === "true"
+
+/** Keeps `@resend.dev` addresses (bounced@, complained@…) so each event can still be triggered. */
+const simulatedRecipient = (email: string) =>
+  email.endsWith("@resend.dev")
+    ? email
+    : `delivered+${email.split("@")[0].replace(/[^a-z0-9._-]/gi, "-")}@resend.dev`
+
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
@@ -100,7 +109,8 @@ const handler = async (request: Request): Promise<Response> => {
       })
     }
 
-    const to = invitation.email
+    const to = RESEND_SIMULATE ? simulatedRecipient(invitation.email) : invitation.email
+    if (RESEND_SIMULATE) console.log(`Simulated email: ${invitation.email} -> ${to}`)
     const teamName = invitation.teams.name
     const inviterName =
       invitation.profiles?.full_name ?? invitation.profiles?.email ?? "A team member"

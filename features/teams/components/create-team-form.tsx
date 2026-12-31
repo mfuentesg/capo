@@ -17,7 +17,7 @@ import {
   FormDescription
 } from "@/components/ui/form"
 import { IconPicker } from "@/components/ui/icon-picker"
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import { Input } from "@/components/ui/input"
 import { createTeamAction } from "../api/actions"
 import { teamsKeys } from "../hooks/query-keys"
 import { toast } from "sonner"
@@ -80,54 +80,59 @@ export function CreateTeamForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="rounded-lg border bg-card p-6 space-y-6">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel htmlFor="team-name">{t.teams.teamName}</FormLabel>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem className="gap-3">
+              <FormLabel htmlFor="team-name" className="text-muted-foreground">
+                {t.teams.teamName}
+              </FormLabel>
+              {/* Set like the title it will become on the team page */}
+              <div className="flex items-center gap-2 border-b border-input transition-colors focus-within:border-ring has-[[aria-invalid=true]]:border-destructive sm:gap-3">
+                <FormField
+                  control={form.control}
+                  name="icon"
+                  render={({ field: iconField }) => (
+                    <IconPicker
+                      value={iconField.value}
+                      onChange={iconField.onChange}
+                      iconClassName="size-7 sm:size-9"
+                      triggerClassName="-ml-2 shrink-0 rounded-lg border-0 bg-transparent hover:bg-foreground/10"
+                      idBase="create-team-form-icon-picker"
+                    />
+                  )}
+                />
                 <FormControl>
-                  <InputGroup>
-                    <FormField
-                      control={form.control}
-                      name="icon"
-                      render={({ field: iconField }) => (
-                        <InputGroupAddon className="pl-2 pr-2 [&>button]:ml-0">
-                          <IconPicker
-                            value={iconField.value}
-                            onChange={iconField.onChange}
-                            iconClassName="h-5 w-5"
-                            triggerClassName="h-8 w-8 rounded-md border-border/60 bg-muted/60 hover:bg-muted"
-                            idBase="create-team-form-icon-picker"
-                          />
-                        </InputGroupAddon>
-                      )}
-                    />
-                    <InputGroupInput
-                      id="team-name"
-                      placeholder={t.teams.teamNamePlaceholder}
-                      {...field}
-                    />
-                  </InputGroup>
+                  <Input
+                    id="team-name"
+                    placeholder={t.teams.teamNamePlaceholder}
+                    className="h-14 border-0 bg-transparent px-0 text-2xl font-bold tracking-tight shadow-none placeholder:font-normal placeholder:text-muted-foreground/60 focus-visible:ring-0 sm:h-18 sm:text-4xl md:text-4xl dark:bg-transparent"
+                    {...field}
+                  />
                 </FormControl>
-                <FormDescription>
-                  {t.teams.teamNameDescription}
-                  {t.teams.clickIconToChange}
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
+              </div>
+              <FormDescription>
+                {t.teams.teamNameDescription}
+                {t.teams.clickIconToChange}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
-        <div className="flex items-center justify-end gap-4">
-          <Button type="button" variant="outline" asChild>
-            <Link href="/dashboard/teams">{t.common.cancel}</Link>
-          </Button>
-          <Button type="submit" disabled={form.formState.isSubmitting}>
+        <div className="mt-8 flex items-center gap-2">
+          <Button
+            type="submit"
+            size="lg"
+            className="rounded-full"
+            disabled={form.formState.isSubmitting}
+          >
             {form.formState.isSubmitting ? t.teams.creating : t.teams.createTeam}
+          </Button>
+          <Button type="button" size="lg" variant="ghost" className="rounded-full" asChild>
+            <Link href="/dashboard/teams">{t.common.cancel}</Link>
           </Button>
         </div>
       </form>

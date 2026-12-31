@@ -4,7 +4,6 @@ import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { ArrowLeft, Pencil, Check } from "lucide-react"
 import { cn, formatDate } from "@/lib/utils"
@@ -73,7 +72,7 @@ function EditableField({
 
   if (isEditing) {
     return (
-      <div className="flex items-start gap-1.5">
+      <div className="flex items-center gap-1.5">
         {multiline ? (
           <textarea
             ref={inputRef as React.RefObject<HTMLTextAreaElement>}
@@ -81,7 +80,7 @@ function EditableField({
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={handleSave}
-            className={cn("min-h-20 px-2 py-1 border rounded resize-none", inputClassName)}
+            className={cn("min-h-20 resize-none rounded px-2 py-1", inputClassName)}
             rows={3}
           />
         ) : (
@@ -91,17 +90,21 @@ function EditableField({
             onChange={(e) => setEditValue(e.target.value)}
             onKeyDown={handleKeyDown}
             onBlur={handleSave}
-            className={cn("h-8 px-2", inputClassName)}
+            className={cn(
+              "h-auto rounded-none border-0 border-b border-ring bg-transparent p-0 shadow-none focus-visible:ring-0 dark:bg-transparent",
+              inputClassName
+            )}
+            aria-label={label}
           />
         )}
         <Button
           size="icon"
           variant="ghost"
-          className="h-8 w-8 shrink-0"
+          className="shrink-0"
           onClick={handleSave}
           aria-label={t.common.save}
         >
-          <Check className="h-5 w-5 text-green-600" />
+          <Check className="size-5 text-primary" />
         </Button>
       </div>
     )
@@ -111,12 +114,18 @@ function EditableField({
     <button
       onClick={() => setIsEditing(true)}
       className={cn(
-        "group inline-flex max-w-full items-center gap-1.5 rounded px-1 -ml-1 hover:bg-muted transition-colors text-left",
+        "group -mx-2 inline-flex max-w-full items-baseline gap-3 rounded-lg px-2 text-left transition-colors hover:bg-foreground/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className
       )}
     >
-      <span className={multiline ? "whitespace-pre-wrap" : "truncate"}>{value || label}</span>
-      <Pencil className="h-3 w-3 opacity-0 group-hover:opacity-50 transition-opacity shrink-0" />
+      <span className={multiline ? "whitespace-pre-wrap" : "min-w-0 wrap-anywhere"}>
+        {value || label}
+      </span>
+      {/* Always visible: phones have no hover to reveal it */}
+      <Pencil
+        className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+        aria-hidden
+      />
     </button>
   )
 }
@@ -140,92 +149,59 @@ export function TeamDetailHeader({
   }
 
   return (
-    <div>
-      {/* Back button */}
-      <Button
-        variant="ghost"
-        asChild
-        aria-label={t.invitations.backToTeams}
-        className="mb-4 gap-1.5"
-      >
+    <header>
+      <Button variant="ghost" size="sm" asChild className="-ml-2.5 text-muted-foreground">
         <Link href="/dashboard/teams">
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft />
           {t.invitations.backToTeams}
         </Link>
       </Button>
 
-      {/* Header: icon + info side by side */}
-      <div className="flex items-start gap-4">
-        {/* Team icon */}
-        <div className="relative shrink-0">
-          <div className="h-14 w-14 rounded-xl border-2 border-border bg-muted flex items-center justify-center overflow-hidden">
-            {isOwner ? (
-              <IconPicker
-                value={editingIcon}
-                onChange={handleIconChange}
-                iconClassName="h-7 w-7"
-                triggerClassName="h-14 w-14 rounded-xl bg-transparent border-0 hover:bg-foreground/5 p-0"
-                idBase={`team-detail-${team.id}-icon-picker`}
-              />
-            ) : (
-              <Avatar className="h-14 w-14 rounded-xl">
-                {team.avatar_url && <AvatarImage src={team.avatar_url} alt={team.name} />}
-                <AvatarFallback className="rounded-xl bg-transparent">
-                  <TeamIcon icon={editingIcon} className="h-7 w-7" />
-                </AvatarFallback>
-              </Avatar>
-            )}
-          </div>
-          {/* Edit indicator for owners */}
-          {isOwner && (
-            <div className="absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-full bg-background border border-border flex items-center justify-center pointer-events-none">
-              <Pencil className="h-2.5 w-2.5 text-muted-foreground" />
-            </div>
+      <div className="mt-6 sm:mt-10">
+        {isOwner ? (
+          <IconPicker
+            value={editingIcon}
+            onChange={handleIconChange}
+            iconClassName="size-9 sm:size-10"
+            triggerClassName="-ml-2 rounded-lg border-0 bg-transparent p-2 text-primary hover:bg-foreground/10"
+            idBase={`team-detail-${team.id}-icon-picker`}
+          />
+        ) : (
+          <Avatar className="size-13 rounded-lg sm:size-14">
+            {team.avatar_url && <AvatarImage src={team.avatar_url} alt="" />}
+            <AvatarFallback className="justify-start rounded-lg bg-transparent text-primary">
+              <TeamIcon icon={editingIcon} className="size-9 sm:size-10" />
+            </AvatarFallback>
+          </Avatar>
+        )}
+
+        <h1 className="mt-2 text-3xl leading-tight font-bold tracking-tight sm:text-5xl">
+          {isOwner && onUpdate ? (
+            <EditableField
+              value={team.name}
+              onSave={(value) => onUpdate({ name: value })}
+              inputClassName="text-3xl leading-tight font-bold tracking-tight sm:text-5xl md:text-5xl"
+              label={t.teams.teamName}
+            />
+          ) : (
+            <span className="wrap-anywhere">{team.name}</span>
           )}
-        </div>
+        </h1>
 
-        {/* Info */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              {isOwner && onUpdate ? (
-                <EditableField
-                  value={team.name}
-                  onSave={(value) => onUpdate({ name: value })}
-                  className="max-w-full text-2xl font-bold tracking-tight leading-none"
-                />
-              ) : (
-                <h1 className="truncate text-2xl font-bold tracking-tight leading-none">
-                  {team.name}
-                </h1>
-              )}
-            </div>
-            {/* Active badge — desktop only */}
-            {isCurrentTeam && (
-              <Badge variant="default" className="shrink-0 gap-1.5 hidden sm:flex">
-                <Check className="h-3 w-3" />
-                {t.teams.active}
-              </Badge>
-            )}
-          </div>
-
-          <p className="text-xs text-muted-foreground mt-0.5">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          {isCurrentTeam && (
+            <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+              <Check className="size-3.5" aria-hidden />
+              {t.teams.active}
+            </span>
+          )}
+          {currentUserRole && <RoleBadge role={currentUserRole} />}
+          {team.is_public && <span>{t.filters.public}</span>}
+          <span>
             {t.teams.created} {formatDate(team.created_at, locale)}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            {currentUserRole && <RoleBadge role={currentUserRole} />}
-            {team.is_public && <Badge variant="secondary">{t.filters.public}</Badge>}
-            {/* Active badge — mobile only */}
-            {isCurrentTeam && (
-              <Badge variant="default" className="gap-1.5 sm:hidden">
-                <Check className="h-3 w-3" />
-                {t.teams.active}
-              </Badge>
-            )}
-          </div>
+          </span>
         </div>
       </div>
-    </div>
+    </header>
   )
 }

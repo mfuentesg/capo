@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -12,9 +11,8 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Users as UsersIcon, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { useDeleteTeam, useUpdateTeam } from "@/features/teams"
 import { useAppContext } from "@/features/app-context"
 import { useUser } from "@/features/auth"
@@ -22,27 +20,6 @@ import { useTranslation } from "@/hooks/use-translation"
 import type { TeamWithMemberCount } from "@/features/teams"
 import { TeamIcon, IconPicker } from "@/components/ui/icon-picker"
 import { RoleBadge } from "./role-badge"
-import { cn } from "@/lib/utils"
-
-function getRoleAccentStyles(role: string | undefined) {
-  switch (role) {
-    case "owner":
-      return {
-        barStyle: { background: "var(--primary)" },
-        iconBg: "bg-primary/10 border-primary/20"
-      }
-    case "admin":
-      return {
-        barStyle: { background: "var(--accent-songs)" },
-        iconBg: "bg-accent-songs/10 border-accent-songs/20"
-      }
-    default:
-      return {
-        barStyle: { background: "var(--accent-activity)" },
-        iconBg: "bg-accent-activity/10 border-accent-activity/20"
-      }
-  }
-}
 
 interface TeamCardProps {
   team: TeamWithMemberCount
@@ -68,7 +45,6 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
   const isCurrentTeam = context?.type === "team" && context.teamId === team.id
   const isOwner = user?.id === team.created_by
   const isOnlyMember = memberCount <= 1
-  const roleClasses = getRoleAccentStyles(team.role)
 
   const handleIconChange = (newIcon: string) => {
     setEditingIcon(newIcon)
@@ -76,106 +52,82 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
   }
 
   return (
-    <>
-      <Card
-        className={cn(
-          "hover:shadow-md transition-shadow overflow-hidden",
-          isCurrentTeam ? "border-2 border-primary" : ""
+    <li className="relative -mx-3 flex items-start gap-3 rounded-xl px-3 py-4 transition-colors hover:bg-foreground/6 sm:gap-5">
+      {isOwner ? (
+        <IconPicker
+          value={editingIcon}
+          onChange={handleIconChange}
+          iconClassName="size-6 sm:size-7"
+          triggerClassName="relative z-10 -mt-1 size-10 shrink-0 sm:mt-0 rounded-lg border-0 bg-transparent p-0 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+          idBase={`team-card-${team.id}-icon-picker`}
+        />
+      ) : (
+        <Avatar className="-mt-1 size-10 rounded-lg sm:mt-0">
+          {team.avatar_url && <AvatarImage src={team.avatar_url} alt="" />}
+          <AvatarFallback className="rounded-lg bg-transparent text-muted-foreground">
+            <TeamIcon icon={editingIcon} className="size-6 sm:size-7" />
+          </AvatarFallback>
+        </Avatar>
+      )}
+
+      <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_7rem] sm:items-baseline sm:gap-x-4">
+        <div className="flex flex-wrap items-baseline gap-x-3">
+          <h2 className="min-w-0 text-2xl font-bold tracking-tight wrap-anywhere sm:text-4xl">
+            {/* The stretched pseudo-element makes the whole row the link's target */}
+            <Link
+              href={`/dashboard/teams/${team.id}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {team.name}
+            </Link>
+          </h2>
+          {isCurrentTeam && (
+            <span className="text-sm font-medium text-primary">{t.teams.active}</span>
+          )}
+          {team.is_public && (
+            <span className="text-sm text-muted-foreground">{t.teams.publicTeam}</span>
+          )}
+        </div>
+        {/* One line under the name on phones, aligned columns from sm up */}
+        <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground sm:contents">
+          <span>{team.role && <RoleBadge role={team.role} />}</span>
+          <span className="tabular-nums">
+            {(memberCount === 1 ? t.teams.memberCountOne : t.teams.memberCountOther).replace(
+              "{count}",
+              String(memberCount)
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="relative z-10 shrink-0 empty:hidden sm:w-10 sm:empty:block">
+        {isOwner && isOnlyMember && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            onClick={() => setIsDeleteDialogOpen(true)}
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
+            title={t.teams.deleteTeam}
+            aria-label={t.teams.deleteTeam}
+          >
+            <Trash2 />
+          </Button>
         )}
-      >
-        {/* Role-colored accent bar — h-1 (4px), rounded top corners only */}
-        <div className="h-1 rounded-t-lg" style={roleClasses.barStyle} />
-
-        <CardHeader className="pb-2">
-          {/* Row 1: icon + name + Active badge */}
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              {isOwner ? (
-                <div
-                  className={cn(
-                    "h-9 w-9 rounded-lg border flex items-center justify-center shrink-0",
-                    roleClasses.iconBg
-                  )}
-                >
-                  <IconPicker
-                    value={editingIcon}
-                    onChange={handleIconChange}
-                    iconClassName="h-5 w-5"
-                    idBase={`team-card-${team.id}-icon-picker`}
-                  />
-                </div>
-              ) : (
-                <Avatar className={cn("h-9 w-9 rounded-lg border", roleClasses.iconBg)}>
-                  {team.avatar_url && <AvatarImage src={team.avatar_url} alt={team.name} />}
-                  <AvatarFallback className="rounded-lg bg-transparent">
-                    <TeamIcon icon={editingIcon} className="h-5 w-5" />
-                  </AvatarFallback>
-                </Avatar>
-              )}
-              <div className="flex-1 min-w-0">
-                <Link href={`/dashboard/teams/${team.id}`}>
-                  <CardTitle className="text-base font-bold tracking-tight truncate hover:underline cursor-pointer">
-                    {team.name}
-                  </CardTitle>
-                </Link>
-              </div>
-            </div>
-            {isCurrentTeam && (
-              <Badge variant="default" className="shrink-0">
-                {t.teams.active}
-              </Badge>
-            )}
-          </div>
-
-          {/* Row 2: role badge + public badge */}
-          <div className="flex items-center gap-2 mt-1">
-            {team.role && <RoleBadge role={team.role} className="text-xs" />}
-            {team.is_public && (
-              <Badge variant="secondary" className="text-xs">
-                {t.teams.publicTeam}
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
-
-        <CardContent className="pt-0">
-          <div className="border-t border-border my-2" />
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              <UsersIcon className="h-4 w-4" />
-              <span>
-                {memberCount} {t.teams.members}
-              </span>
-            </div>
-            {isOwner && isOnlyMember && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsDeleteDialogOpen(true)}
-                className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                title={t.teams.deleteTeam}
-                aria-label={t.teams.deleteTeam}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Delete Team Dialog (for owners with no other members) */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="border-0">
           <DialogHeader>
             <DialogTitle>{t.teams.deleteTeamConfirmTitle}</DialogTitle>
             <DialogDescription>
               {t.teams.deleteTeamConfirmDescription.replace("{name}", team.name)}
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:space-x-0">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={() => setIsDeleteDialogOpen(false)}
               disabled={deleteTeamMutation.isPending}
             >
@@ -196,6 +148,6 @@ export function TeamCard({ team, memberCount = 1 }: TeamCardProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </li>
   )
 }

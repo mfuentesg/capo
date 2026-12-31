@@ -2,36 +2,20 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function TeamsLoading() {
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-28" />
-            <Skeleton className="h-5 w-48" />
-          </div>
-          <Skeleton className="h-10 w-32" />
+    <div className="min-h-screen bg-background px-4 pt-6 pb-16 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="flex h-8 items-center justify-between">
+          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-8 w-32 rounded-full" />
         </div>
-
-        {/* Search */}
-        <Skeleton className="h-10 w-full" />
-
-        {/* Teams grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-lg border bg-card p-6 shadow-sm space-y-4">
-              <div className="flex items-center gap-3">
-                <Skeleton className="h-12 w-12 rounded-full" />
-                <div className="space-y-2">
-                  <Skeleton className="h-5 w-28" />
-                  <Skeleton className="h-4 w-20" />
-                </div>
-              </div>
-              <Skeleton className="h-4 w-full" />
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-6 w-6 rounded-full" />
-                <Skeleton className="h-6 w-6 rounded-full" />
-                <Skeleton className="h-4 w-16" />
+        <Skeleton className="mt-5 h-10 w-full rounded-full sm:max-w-xs" />
+        <div className="mt-6 sm:mt-8">
+          {["w-3/5", "w-2/5", "w-1/2"].map((width) => (
+            <div key={width} className="flex items-center gap-3 py-4 sm:gap-5">
+              <Skeleton className="size-10 shrink-0 rounded-lg" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className={`h-7 sm:h-9 ${width}`} />
+                <Skeleton className="h-4 w-36 sm:hidden" />
               </div>
             </div>
           ))}

@@ -13,7 +13,6 @@ import { useHydrated } from "@/hooks/use-hydrated"
 import { TeamWithMemberCount } from "@/features/teams"
 
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
 import { useTeams, usePendingInvitations } from "../hooks/use-teams"
 import type { Translations } from "@/lib/i18n/translations"
 
@@ -60,31 +59,34 @@ export function TeamsClient({ initialTeams = [], t }: TeamsClientProps) {
   )
 
   return (
-    <div className="relative min-h-screen bg-background overflow-hidden p-4 sm:p-6 lg:p-8">
-      <div className="pointer-events-none absolute inset-0 -z-10 hidden md:block" aria-hidden>
-        <div className="absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full bg-green-500/5 blur-[100px]" />
-        <div className="absolute -bottom-32 -left-32 h-[500px] w-[500px] rounded-full bg-primary/5 blur-[100px]" />
-      </div>
-      <div className="mx-auto max-w-7xl space-y-6">
+    <div className="min-h-screen bg-background px-4 pt-6 pb-16 sm:px-6 sm:pt-10 lg:px-8">
+      <div className="mx-auto max-w-4xl">
         <TeamsHeader />
         {invitations.length > 0 && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
-            <p className="text-sm font-medium">
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 text-sm">
+            <span className="font-medium">
               {t.invitations.pendingBanner.replace("{count}", String(invitations.length))}
-            </p>
-            <Button size="sm" asChild>
-              <Link href="/dashboard/invitations">{t.invitations.view}</Link>
-            </Button>
+            </span>
+            <Link
+              href="/dashboard/invitations"
+              className="py-2 font-medium text-primary underline underline-offset-4"
+            >
+              {t.invitations.view}
+            </Link>
+          </p>
+        )}
+        {teams.length > 0 && (
+          <div className="mt-5">
+            <TeamsSearch value={searchQuery} onChange={setSearchQuery} />
           </div>
         )}
-        <TeamsSearch value={searchQuery} onChange={setSearchQuery} />
 
         {filteredTeams.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <ul className="mt-6 sm:mt-8">
             {filteredTeams.map((team) => (
               <TeamCard key={team.id} team={team} memberCount={team.member_count} />
             ))}
-          </div>
+          </ul>
         ) : (
           <TeamsEmptyState searchQuery={searchQuery} />
         )}

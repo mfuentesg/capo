@@ -1141,6 +1141,17 @@ html[data-font="manrope"] {
   background: color-mix(in oklch, var(--section-accent) 12%, transparent);
 }
 
+/* A folded section keeps the shape of its block, so it reads as one that can be opened */
+.section-repeat-collapsed {
+  @apply min-h-11 border-0 border-l-4 py-2 pl-3 pr-3 transition-colors [border-color:var(--section-accent)];
+  background: color-mix(in oklch, var(--section-accent) 14%, transparent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.section-repeat-collapsed:hover {
+  background: color-mix(in oklch, var(--section-accent) 22%, transparent);
+}
+
 .section-label {
   @apply text-[1em] font-bold uppercase tracking-[0.08em] text-muted-foreground;
 }

@@ -48,6 +48,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { useLyricsSettings } from "../hooks"
 import { RenderedSong } from "./rendered-song"
+import { CapoStepper } from "./capo-stepper"
 import { spellForKey } from "../utils/chord-spelling"
 import { LazyChordProReference } from "./chordpro-reference-lazy"
 import { LazySongEditor, preloadSongEditor } from "./song-editor"
@@ -949,33 +950,11 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
             </div>
           )}
 
-          {/* What is touched while playing: key, capo, text and scroll */}
+          {/* What is touched while playing: capo, scroll and settings */}
           <div className="fixed bottom-[calc(var(--bottom-nav,0px)+0.75rem)] sm:bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
             {!isScrolling && (
               <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10"
-                  onClick={transpose.decrease}
-                  disabled={transpose.isAtMin()}
-                  aria-label={`${t.songs.transpose} −1`}
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <span className="min-w-8 text-center text-sm font-semibold tabular-nums">
-                  {soundingKey || transpose.display()}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10"
-                  onClick={transpose.increase}
-                  disabled={transpose.isAtMax()}
-                  aria-label={`${t.songs.transpose} +1`}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
+                <CapoStepper capo={capo} shapeKey={keyAt(transpose.value - capo.value)} />
                 <Separator orientation="vertical" className="mx-0.5 h-4" />
               </>
             )}

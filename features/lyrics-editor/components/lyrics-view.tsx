@@ -173,6 +173,9 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const [editedLyrics, setEditedLyrics] = useState(song.lyrics || "")
   const [savedLyrics, setSavedLyrics] = useState(song.lyrics || "")
   const [editorResetKey, setEditorResetKey] = useState(0)
+  // What the editor is loaded with. It must not follow saves: a finished save is older than
+  // what is being typed, and giving it back replaces the text and moves the caret to the start
+  const [editorContent, setEditorContent] = useState(song.lyrics || "")
   const [lyricsColumns, setLyricsColumnsState] = useState<1 | 2>(initialLyricsColumns)
   const [showChords, setShowChords] = useState(true)
   const [showLyrics, setShowLyrics] = useState(true)
@@ -270,6 +273,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     lastSentRef.current = lyrics
     setSavedLyrics(lyrics)
     setEditedLyrics(lyrics)
+    setEditorContent(lyrics)
     setEditorResetKey((k) => k + 1)
     setRemoteLyrics(null)
   }, [])
@@ -329,6 +333,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     setIsEditing(true)
     setIsPreviewing(false)
     setEditedLyrics(savedLyrics)
+    setEditorContent(savedLyrics)
     setEditorResetKey((k) => k + 1)
   }
 
@@ -381,6 +386,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     const { converted, output } = convertChordAboveLyricsBlocks(editedLyrics)
     if (converted) {
       setEditedLyrics(output)
+      setEditorContent(output)
       setEditorResetKey((k) => k + 1)
       toast.success(t.toasts.lyricsConvertedToChordPro)
     } else {
@@ -391,6 +397,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
   const handleCifraClubImport = useCallback(
     (result: CifraClubParsedSong) => {
       setEditedLyrics(result.lyrics)
+      setEditorContent(result.lyrics)
       setEditorResetKey((k) => k + 1)
       toast.success(t.toasts.cifraImportSuccess)
     },
@@ -914,7 +921,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               >
                 <LazySongEditor
                   key={editorResetKey}
-                  content={savedLyrics}
+                  content={editorContent}
                   onChange={handleLyricsChange}
                 />
               </div>

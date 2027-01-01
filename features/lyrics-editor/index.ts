@@ -8,6 +8,7 @@ export { ChordDiagram } from "./components/chord-diagram-lazy"
 export { LazySongEditor } from "./components/song-editor"
 
 export { useLyricsSettings } from "./hooks"
+export { soundingKeyOf } from "./utils/chord-spelling"
 
 export type { LyricsEditorState } from "./types"
 export type { ChordProDirective } from "./data/chordpro-directives"

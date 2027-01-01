@@ -19,8 +19,8 @@ import {
   Pencil,
   Check,
   Columns2,
-  ChevronUp,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Turtle,
   Rabbit,
   Zap,
@@ -49,14 +49,13 @@ import { Separator } from "@/components/ui/separator"
 import { useLyricsSettings } from "../hooks"
 import { RenderedSong } from "./rendered-song"
 import { CapoStepper } from "./capo-stepper"
-import { spellForKey } from "../utils/chord-spelling"
+import { soundingKeyOf } from "../utils/chord-spelling"
 import { LazyChordProReference } from "./chordpro-reference-lazy"
 import { LazySongEditor, preloadSongEditor } from "./song-editor"
 import { useTranslation } from "@/hooks/use-translation"
 import { useAutoSave } from "@/hooks/use-auto-save"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
 import { useWakeLock } from "@/hooks/use-wake-lock"
-import { transposeKey } from "@/lib/music-theory"
 import { AutoScrollControls } from "./auto-scroll-controls"
 import { SaveStatus } from "@/components/ui/save-status"
 import { createOverlayIds } from "@/lib/ui/stable-overlay-ids"
@@ -121,6 +120,8 @@ interface LyricsViewProps {
   hasPrevSong?: boolean
   hasNextSong?: boolean
   songPosition?: { current: number; total: number }
+  /** Offered at the end of the lyrics, where the hands are free again */
+  nextSong?: Pick<Song, "title" | "artist" | "key" | "transpose">
   slideDirection?: "next" | "prev"
   actionsSlot?: React.ReactNode
   /** Fields for the song's title, key and so on, shown while editing */
@@ -146,6 +147,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     hasPrevSong = false,
     hasNextSong = false,
     songPosition,
+    nextSong,
     slideDirection,
     actionsSlot,
     detailsSlot,
@@ -322,8 +324,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     onSettingsChange
   })
 
-  const keyAt = (shift: number) =>
-    song.key ? spellForKey(transposeKey(song.key, shift), transposeKey(song.key, shift)) : ""
+  const keyAt = (shift: number) => (song.key ? soundingKeyOf(song.key, shift) : "")
   const soundingKey = keyAt(transpose.value)
 
   const handleEdit = () => {
@@ -846,15 +847,16 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
 
       {/* Lyrics Content */}
       <div
-        className={cn("px-4 py-8", !isPanel && "container mx-auto")}
+        className={cn(
+          "px-4 pt-6 pb-[calc(var(--bottom-nav,0px)+6rem)] sm:pt-8",
+          !isPanel && "container mx-auto"
+        )}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         <div className="w-full">
           <div className="max-w-5xl mx-auto">
-            {isEditing && !isPreviewing && detailsSlot && (
-              <div className="mb-4">{detailsSlot}</div>
-            )}
+            {isEditing && !isPreviewing && detailsSlot && <div className="mb-4">{detailsSlot}</div>}
 
             {isEditing && remoteLyrics !== null && (
               <div
@@ -912,6 +914,32 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               </div>
             )}
 
+            {!isEditing && hasNextSong && nextSong && onNextSong && (
+              <button
+                type="button"
+                onClick={onNextSong}
+                className="mt-10 flex min-h-16 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-muted/50 active:bg-muted"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs text-muted-foreground">
+                    {t.playlistShare.nextSong}
+                  </span>
+                  <span className="block truncate text-base font-semibold">{nextSong.title}</span>
+                  {nextSong.artist && (
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {nextSong.artist}
+                    </span>
+                  )}
+                </span>
+                {nextSong.key && (
+                  <Badge variant="secondary" className="shrink-0 text-sm">
+                    {soundingKeyOf(nextSong.key, nextSong.transpose ?? 0)}
+                  </Badge>
+                )}
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+              </button>
+            )}
+
             {canEdit && hasInitializedEditor && (
               <div
                 className={cn(
@@ -930,46 +958,51 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
         </div>
       </div>
 
-      {/* Floating controls — song navigation (left) + auto-scroll/settings (right) */}
+      {/* Floating controls: one bar, so a phone keeps as many lines of lyrics in view as it can */}
       {!isEditing && (
-        <>
-          {/* Song navigation — left, above the playing bar on phones */}
-          {(onPrevSong || onNextSong) && (
-            <div className="fixed bottom-[calc(var(--bottom-nav,0px)+4.75rem)] sm:bottom-6 left-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={onPrevSong}
-                disabled={!hasPrevSong}
-                aria-label={t.common.previous}
-              >
-                <ChevronUp className="h-4 w-4" />
-              </Button>
-              {songPosition && (
-                <span className="min-w-8 text-center text-xs tabular-nums text-muted-foreground">
-                  {songPosition.current}/{songPosition.total}
-                </span>
-              )}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={onNextSong}
-                disabled={!hasNextSong}
-                aria-label={t.common.next}
-              >
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </div>
+        <div
+          className={cn(
+            "fixed bottom-[calc(var(--bottom-nav,0px)+0.5rem)] right-2 z-20 flex flex-wrap items-center rounded-2xl border bg-background px-1.5 py-1 shadow-lg sm:bottom-6 sm:right-4 sm:gap-1 sm:px-2 sm:py-1.5",
+            (onPrevSong || onNextSong) && "left-2 justify-between sm:left-auto"
           )}
-
-          {/* What is touched while playing: capo, scroll and settings */}
-          <div className="fixed bottom-[calc(var(--bottom-nav,0px)+0.75rem)] sm:bottom-6 right-4 z-20 flex items-center gap-1 rounded-2xl border bg-background px-2 py-1.5 shadow-lg">
+        >
+          {(onPrevSong || onNextSong) && (
+            <>
+              <div className="flex items-center">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-11 w-10"
+                  onClick={onPrevSong}
+                  disabled={!hasPrevSong}
+                  aria-label={t.playlistShare.previousSong}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+                {songPosition && (
+                  <span className="min-w-7 text-center text-xs tabular-nums text-muted-foreground">
+                    {songPosition.current}/{songPosition.total}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-11 w-10"
+                  onClick={onNextSong}
+                  disabled={!hasNextSong}
+                  aria-label={t.playlistShare.nextSong}
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </div>
+              <Separator orientation="vertical" className="h-4! max-[343px]:hidden" />
+            </>
+          )}
+          <div className="flex items-center sm:gap-1">
             {!isScrolling && (
               <>
                 <CapoStepper capo={capo} shapeKey={keyAt(transpose.value - capo.value)} />
-                <Separator orientation="vertical" className="mx-0.5 h-4" />
+                <Separator orientation="vertical" className="mx-0.5 hidden h-4 sm:block" />
               </>
             )}
             <AutoScrollControls
@@ -985,7 +1018,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               isAtMin={scrollSpeed <= MIN_SCROLL_SPEED}
               isAtMax={scrollSpeed >= MAX_SCROLL_SPEED}
             />
-            <Separator orientation="vertical" className="mx-0.5 h-4" />
+            <Separator orientation="vertical" className="mx-0.5 hidden h-4 sm:block" />
             <Popover>
               <PopoverTrigger asChild>
                 <Button
@@ -1016,7 +1049,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
               </PopoverContent>
             </Popover>
           </div>
-        </>
+        </div>
       )}
       {hasOpenedReference && (
         <LazyChordProReference open={isReferenceOpen} onOpenChange={setIsReferenceOpen} />

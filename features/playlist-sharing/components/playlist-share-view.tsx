@@ -4,16 +4,16 @@ import {
   Globe,
   Share2,
   CalendarDays,
+  CloudCheck,
+  GripVertical,
   Music2,
+  Play,
   Settings,
   Copy,
-  ExternalLink,
-  Turtle,
-  Rabbit,
-  Zap
+  ExternalLink
 } from "lucide-react"
 import { toast } from "sonner"
-import { useEffect, useRef, useState, startTransition } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import type { DropResult } from "@hello-pangea/dnd"
@@ -35,11 +35,12 @@ import {
   useEffectiveSongSettings,
   useUpsertUserSongSettings,
   useUserPreferences,
-  useUpdateSong,
-  TagBadge
+  useUpdateSong
 } from "@/features/songs/lite"
+import { useUrlParam } from "@/hooks/use-url-param"
 import { usePublicPlaylistRealtime } from "../hooks"
-import { formatLongDate } from "@/lib/utils"
+import { SharedSongRow } from "./shared-song-row"
+import { cn, formatLongDate } from "@/lib/utils"
 
 // Loaded on demand: pulls in @hello-pangea/dnd (~24 KB gzip), which read-only visitors never need
 const ReorderableSongList = dynamic(() => import("./reorderable-song-list"))
@@ -56,6 +57,7 @@ interface ActiveSongLyricsForShareProps {
   hasPrevSong?: boolean
   hasNextSong?: boolean
   songPosition?: { current: number; total: number }
+  nextSong?: Song
   slideDirection?: "next" | "prev"
 }
 
@@ -71,6 +73,7 @@ function ActiveSongLyricsForShare({
   hasPrevSong,
   hasNextSong,
   songPosition,
+  nextSong,
   slideDirection
 }: ActiveSongLyricsForShareProps) {
   const effectiveSettings = useEffectiveSongSettings(song)
@@ -99,6 +102,7 @@ function ActiveSongLyricsForShare({
       hasPrevSong={hasPrevSong}
       hasNextSong={hasNextSong}
       songPosition={songPosition}
+      nextSong={nextSong}
       slideDirection={slideDirection}
     />
   )
@@ -113,8 +117,15 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
   const { data: user } = useUser()
   const { data: teams = [] } = useTeams()
   // Pre-populate individual song settings caches so the lyrics drawer has warm data on open.
-  useAllUserSongSettings()
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const { data: userSongSettings, isLoading: isLoadingSettings } = useAllUserSongSettings()
+  const settingsBySong = useMemo(
+    () => new Map(userSongSettings?.map((settings) => [settings.songId, settings])),
+    [userSongSettings]
+  )
+  // In the address, so Back returns to the setlist instead of leaving the page. By id, so a
+  // setlist reordered by someone else does not change the song being played.
+  const { value: openSongId, open: openSong, close: closeSong } = useUrlParam("song")
+  const [lastOpenedSongId, setLastOpenedSongId] = useState(openSongId)
   const [slideDirection, setSlideDirection] = useState<"next" | "prev" | null>(null)
   const [songs, setSongs] = useState<Song[]>(playlist.songs)
   const [localVisibility, setLocalVisibility] = useState(playlist.visibility)
@@ -194,6 +205,9 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
     void saveOrder(songs, reordered, source.index, destination.index)
   }
 
+  const openIndex = songs.findIndex((song) => song.id === openSongId)
+  const activeIndex = openIndex < 0 ? null : openIndex
+
   // Not the index: changing songs must not unlock, scroll and relock the page
   const isLyricsOpen = activeIndex !== null
   useEffect(() => {
@@ -209,6 +223,11 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
       document.body.style.top = ""
       document.body.style.width = ""
       window.scrollTo(0, scrollY)
+      // After moving through the setlist, the place to return to may be further down. In the next
+      // frame, because the browser puts back its own scroll position after Back.
+      requestAnimationFrame(() => {
+        document.querySelector("[data-last-opened]")?.scrollIntoView?.({ block: "nearest" })
+      })
     }
   }, [isLyricsOpen])
 
@@ -230,6 +249,11 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   const activeSong = activeIndex !== null ? songs[activeIndex] : null
   const totalSongs = songs.length
+  const following = activeIndex !== null ? songs[activeIndex + 1] : undefined
+  const nextSong = following && {
+    ...following,
+    transpose: settingsBySong.get(following.id)?.transpose ?? following.transpose
+  }
 
   const { mutateAsync: updateSong, isPending: isSavingLyrics } = useUpdateSong()
 
@@ -238,20 +262,28 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
   const canEditTeam = useCanEditTeamContent(playlist.teamId)
   const canEditSongs = !!(isOwner || (isTeamMember && canEditTeam))
 
-  const handleCloseDrawer = () => startTransition(() => setActiveIndex(null))
-  const handlePrevSong = () => {
-    if (activeIndex === null || activeIndex === 0) return
-    startTransition(() => {
-      setSlideDirection("prev")
-      setActiveIndex(activeIndex - 1)
-    })
+  const goToSong = (index: number, direction: "next" | "prev" | null) => {
+    const song = songs[index]
+    if (!song) return
+    setSlideDirection(direction)
+    setLastOpenedSongId(song.id)
+    openSong(song.id)
   }
-  const handleNextSong = () => {
-    if (activeIndex === null || activeIndex >= totalSongs - 1) return
-    startTransition(() => {
-      setSlideDirection("next")
-      setActiveIndex(activeIndex + 1)
-    })
+
+  /** Phones get the system sheet (WhatsApp and so on); with a mouse, copying is what is wanted */
+  const shareLink = async () => {
+    const canUseSheet =
+      typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches
+    if (!canUseSheet) return copyShareUrl()
+    try {
+      await navigator.share({
+        title: playlist.name,
+        url: `${window.location.origin}/shared/${playlist.shareCode}`
+      })
+    } catch (error) {
+      // Closing the sheet is not a failure
+      if (error instanceof Error && error.name !== "AbortError") await copyShareUrl()
+    }
   }
 
   const copyShareUrl = async () => {
@@ -285,169 +317,170 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-background pb-[var(--bottom-nav,0px)]">
-      <main className="mx-auto max-w-2xl px-4 pb-20 pt-8">
+      <main className="mx-auto max-w-2xl px-4 pb-20 pt-4 sm:pt-8">
         {/* Playlist header */}
-        <div className="rounded-2xl border border-border/50 bg-linear-to-br from-accent-playlists/10 via-accent-playlists/5 to-transparent p-7 mb-8">
-          {/* Title */}
-          <h1 className="text-2xl font-bold tracking-tight leading-snug mb-3">{playlist.name}</h1>
-          {playlist.description && (
-            <p className="text-sm text-muted-foreground mb-3">{playlist.description}</p>
-          )}
+        <div className="rounded-2xl border border-border/50 bg-linear-to-br from-accent-playlists/10 via-accent-playlists/5 to-transparent p-5 mb-5 sm:p-7 sm:mb-6">
+          <h1 className="text-2xl font-bold tracking-tight leading-snug text-balance">
+            {playlist.name}
+          </h1>
 
-          {/* Badges */}
-          {/* Keeps its height while empty, so the offline badge can arrive without a shift */}
-          <div className="flex min-h-7 flex-wrap items-center gap-2 mb-5">
-            {localGuestEditing && (
+          {/* Date, size and state */}
+          <div className="mt-1.5 flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
+            {playlist.date && (
+              <span className="flex items-center gap-1.5">
+                <CalendarDays className="h-4 w-4" />
+                {formatLongDate(playlist.date, locale)}
+              </span>
+            )}
+            <span>
+              {totalSongs} {songsCountLabel}
+            </span>
+            {canEditSongs && localGuestEditing && (
               <Badge variant="secondary" className="px-2.5 py-1 text-xs font-normal">
                 {t.playlistShare.guestEditing}
               </Badge>
             )}
-            {/* In this row, so it arrives late without moving anything below */}
-            {isSavedOffline && (
-              <Badge
-                variant="outline"
-                className="px-2.5 py-1 text-xs font-normal text-muted-foreground"
-                title={t.playlistShare.savedOffline}
-              >
-                {t.playlistShare.availableOffline}
-              </Badge>
-            )}
+            {/* Holds its place from the start: it arrives late and must not push the songs down */}
+            <span
+              role="img"
+              aria-label={t.playlistShare.availableOffline}
+              title={t.playlistShare.savedOffline}
+              className={cn(!isSavedOffline && "invisible")}
+            >
+              <CloudCheck className="h-4 w-4" />
+            </span>
           </div>
 
-          {/* Date and actions share a row while they fit */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              {playlist.date && (
-                <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <CalendarDays className="h-4 w-4" />
-                  {formatLongDate(playlist.date, locale)}
-                </span>
-              )}
-            </div>
+          {playlist.description && (
+            <p className="mt-2 whitespace-pre-line text-sm text-foreground/80">
+              {playlist.description}
+            </p>
+          )}
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {playlist.shareCode && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5 border-accent-playlists/40 text-accent-playlists hover:bg-accent-playlists/10 hover:text-accent-playlists dark:text-white dark:border-white/20 dark:hover:bg-white/10 dark:hover:text-white"
-                  onClick={copyShareUrl}
-                  aria-label={t.playlistShare.share}
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  {t.playlistShare.share}
-                </Button>
-              )}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {totalSongs > 0 && (
+              <Button
+                className="h-11 flex-1 gap-2 sm:h-10 sm:flex-initial"
+                onClick={() => goToSong(0, null)}
+              >
+                <Play className="h-4 w-4" />
+                {t.playlistDetail.play}
+              </Button>
+            )}
 
-              {(isOwner || isTeamMember) && (
-                <Button variant="ghost" size="sm" asChild>
-                  <Link href={`/dashboard/playlists?playlist=${playlist.id}`}>
-                    {t.playlistShare.openInMyLists}
-                  </Link>
-                </Button>
-              )}
+            {playlist.shareCode && (
+              <Button
+                variant="outline"
+                className="h-11 flex-1 gap-2 sm:h-10 sm:flex-initial"
+                onClick={shareLink}
+              >
+                <Share2 className="h-4 w-4" />
+                {t.playlistShare.share}
+              </Button>
+            )}
 
-              {canEditSongs && (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-10 w-10"
-                      aria-label={t.playlistShare.settings}
-                    >
-                      <Settings className="h-4 w-4" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-72" align="end">
-                    <h3 className="text-sm font-medium mb-4">{t.playlistDetail.privacySharing}</h3>
-                    <div className="space-y-4">
-                      {/* Public visibility */}
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <p className="text-sm font-medium">{t.playlistDetail.publicVisibility}</p>
-                          <p className="text-xs text-muted-foreground">
-                            <Globe className="h-3 w-3 inline mr-1" />
-                            {t.playlistDetail.anyoneWithLink}
-                          </p>
-                        </div>
-                        <Switch
-                          aria-label={t.playlistDetail.publicVisibility}
-                          checked={localVisibility === "public"}
-                          onCheckedChange={handleVisibilityChange}
-                        />
+            {(isOwner || isTeamMember) && (
+              <Button variant="ghost" className="h-11 sm:h-10" asChild>
+                <Link href={`/dashboard/playlists?playlist=${playlist.id}`}>
+                  {t.playlistShare.openInMyLists}
+                </Link>
+              </Button>
+            )}
+
+            {canEditSongs && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="ml-auto h-11 w-11 sm:h-10 sm:w-10"
+                    aria-label={t.playlistShare.settings}
+                  >
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-72" align="end">
+                  <h3 className="text-sm font-medium mb-4">{t.playlistDetail.privacySharing}</h3>
+                  <div className="space-y-4">
+                    {/* Public visibility */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">{t.playlistDetail.publicVisibility}</p>
+                        <p className="text-xs text-muted-foreground">
+                          <Globe className="h-3 w-3 inline mr-1" />
+                          {t.playlistDetail.anyoneWithLink}
+                        </p>
                       </div>
-
-                      {/* Share URL */}
-                      {localVisibility === "public" && playlist.shareCode && (
-                        <div className="space-y-1.5">
-                          <p className="text-xs font-medium text-muted-foreground">
-                            {t.playlistDetail.publicUrl}
-                          </p>
-                          <div className="flex items-center gap-1.5">
-                            <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs font-mono">
-                              {playlist.shareCode}
-                            </code>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-7 w-7 shrink-0"
-                              onClick={copyShareUrl}
-                              aria-label={t.playlistDetail.copyLink}
-                            >
-                              <Copy className="h-3 w-3" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-7 w-7 shrink-0"
-                              asChild
-                            >
-                              <a
-                                href={`/shared/${playlist.shareCode}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={t.playlistDetail.openLink}
-                              >
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Guest editing */}
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <p className="text-sm font-medium">{t.playlistDetail.guestEditing}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {localVisibility !== "public"
-                              ? t.playlistDetail.guestEditingDisabledHint
-                              : t.playlistDetail.guestsCanReorder}
-                          </p>
-                        </div>
-                        <Switch
-                          aria-label={t.playlistDetail.guestEditing}
-                          checked={localGuestEditing}
-                          disabled={localVisibility !== "public"}
-                          onCheckedChange={handleGuestEditingChange}
-                        />
-                      </div>
+                      <Switch
+                        aria-label={t.playlistDetail.publicVisibility}
+                        checked={localVisibility === "public"}
+                        onCheckedChange={handleVisibilityChange}
+                      />
                     </div>
-                  </PopoverContent>
-                </Popover>
-              )}
-            </div>
+
+                    {/* Share URL */}
+                    {localVisibility === "public" && playlist.shareCode && (
+                      <div className="space-y-1.5">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {t.playlistDetail.publicUrl}
+                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs font-mono">
+                            {playlist.shareCode}
+                          </code>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 shrink-0"
+                            onClick={copyShareUrl}
+                            aria-label={t.playlistDetail.copyLink}
+                          >
+                            <Copy className="h-3 w-3" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" asChild>
+                            <a
+                              href={`/shared/${playlist.shareCode}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={t.playlistDetail.openLink}
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Guest editing */}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium">{t.playlistDetail.guestEditing}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {localVisibility !== "public"
+                            ? t.playlistDetail.guestEditingDisabledHint
+                            : t.playlistDetail.guestsCanReorder}
+                        </p>
+                      </div>
+                      <Switch
+                        aria-label={t.playlistDetail.guestEditing}
+                        checked={localGuestEditing}
+                        disabled={localVisibility !== "public"}
+                        onCheckedChange={handleGuestEditingChange}
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
         </div>
 
         {/* Songs list */}
-        {songs.length > 0 && (
-          <div className="flex items-center gap-2 mb-3 px-1">
-            <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              {songs.length} {songsCountLabel}
-            </span>
-          </div>
+        {canReorder && totalSongs > 1 && (
+          <p className="mb-2 px-1 text-xs text-muted-foreground">
+            <GripVertical aria-hidden className="mr-0.5 inline h-3.5 w-3.5 align-text-bottom" />
+            {t.playlistShare.reorderHint}
+          </p>
         )}
         {songs.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -460,75 +493,47 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
           <ReorderableSongList
             playlistId={playlist.id}
             songs={songs}
+            lastOpenedSongId={lastOpenedSongId}
+            settingsBySong={settingsBySong}
             onDragEnd={handleDragEnd}
-            onOpenSong={(index) => {
-              setSlideDirection(null)
-              startTransition(() => setActiveIndex(index))
-            }}
+            onOpenSong={(index) => goToSong(index, null)}
           />
         ) : (
-          <div className="divide-y rounded-xl border bg-card">
+          <ol className="divide-y overflow-hidden rounded-xl border bg-card">
             {songs.map((song, index) => (
-              <button
-                key={song.id}
-                type="button"
-                className="group flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-muted/50 first:rounded-t-xl last:rounded-b-xl active:bg-muted"
-                onClick={() => {
-                  setSlideDirection(null)
-                  startTransition(() => setActiveIndex(index))
-                }}
-                aria-label={`${song.title} ${song.artist}`}
-              >
-                <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground transition-colors group-hover:text-accent-playlists">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-medium">{song.title}</p>
-                  {song.artist && (
-                    <p className="truncate text-sm text-muted-foreground">{song.artist}</p>
-                  )}
-                  {song.tags && song.tags.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {song.tags.map((tag) => (
-                        <TagBadge key={tag.id} tag={tag} />
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {song.key && (
-                    <Badge variant="outline" className="h-6 min-w-[24px] px-2 text-xs font-medium">
-                      {song.key}
-                    </Badge>
-                  )}
-                  {song.bpm > 0 && (
-                    <Badge
-                      variant="outline"
-                      className="hidden h-6 items-center gap-0.5 px-2 text-xs font-normal sm:flex"
-                    >
-                      {song.bpm < 90 ? (
-                        <Turtle className="h-3 w-3" />
-                      ) : song.bpm <= 120 ? (
-                        <Rabbit className="h-3 w-3" />
-                      ) : (
-                        <Zap className="h-3 w-3" />
-                      )}
-                      {song.bpm}
-                    </Badge>
-                  )}
-                </div>
-              </button>
+              <li key={song.id}>
+                <SharedSongRow
+                  song={song}
+                  position={index + 1}
+                  settings={settingsBySong.get(song.id)}
+                  isLastOpened={song.id === lastOpenedSongId}
+                  onOpen={() => goToSong(index, null)}
+                />
+              </li>
             ))}
-          </div>
+          </ol>
+        )}
+        {/* Last, so it can arrive late without moving anything */}
+        {isSavedOffline && totalSongs > 0 && (
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            {t.playlistShare.savedOffline}
+          </p>
         )}
       </main>
 
       {/* Lyrics Sheet */}
-      <Sheet open={activeIndex !== null} onOpenChange={(open) => !open && handleCloseDrawer()}>
+      <Sheet open={activeIndex !== null} onOpenChange={(open) => !open && closeSong()}>
         <SheetContent
           side="top"
           hideClose
-          className="h-dvh flex flex-col gap-0 p-0 overflow-hidden rounded-none will-change-transform"
+          // It covers the bottom navigation, so its controls need not stay clear of it
+          className="h-dvh flex flex-col gap-0 p-0 overflow-hidden rounded-none will-change-transform [--bottom-nav:env(safe-area-inset-bottom,0px)]"
+          onCloseAutoFocus={(event) => {
+            const lastOpened = document.querySelector<HTMLElement>("[data-last-opened]")
+            if (!lastOpened) return
+            event.preventDefault()
+            lastOpened.focus({ preventScroll: true })
+          }}
         >
           <SheetTitle className="sr-only">
             {activeSong
@@ -537,11 +542,15 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
           </SheetTitle>
           <div className="relative flex h-full flex-col">
             <div className="flex-1 overflow-y-auto overflow-x-hidden">
-              {activeSong && (
+              {/* The view reads its settings once: a link straight to a song waits for them */}
+              {activeSong && user && isLoadingSettings && (
+                <div aria-busy="true" className="min-h-[50vh]" />
+              )}
+              {activeSong && !(user && isLoadingSettings) && (
                 <ActiveSongLyricsForShare
                   key={activeSong.id}
                   song={activeSong}
-                  onClose={handleCloseDrawer}
+                  onClose={closeSong}
                   isAuthenticated={!!user}
                   canEdit={canEditSongs}
                   onSaveLyrics={(lyrics) => {
@@ -550,8 +559,8 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                     return updateSong({ songId, updates: { lyrics } })
                   }}
                   isSaving={isSavingLyrics}
-                  onPrevSong={handlePrevSong}
-                  onNextSong={handleNextSong}
+                  onPrevSong={() => goToSong((activeIndex ?? 0) - 1, "prev")}
+                  onNextSong={() => goToSong((activeIndex ?? 0) + 1, "next")}
                   hasPrevSong={activeIndex !== null && activeIndex > 0}
                   hasNextSong={activeIndex !== null && activeIndex < totalSongs - 1}
                   songPosition={
@@ -559,6 +568,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                       ? { current: activeIndex + 1, total: totalSongs }
                       : undefined
                   }
+                  nextSong={nextSong}
                   slideDirection={slideDirection ?? undefined}
                 />
               )}

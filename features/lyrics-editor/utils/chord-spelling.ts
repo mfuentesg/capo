@@ -1,3 +1,5 @@
+import { transposeKey } from "@/lib/music-theory"
+
 // Transposing by semitones can spell a chord against its key (A# in a song that lands in F).
 // These pick sharps or flats from the key being played.
 
@@ -33,4 +35,10 @@ export function spellChordsInHtml(html: string, key: string): string {
     /(<span class="chord">)([^<]*)(<\/span>)/g,
     (_, open: string, chord: string, close: string) => open + spellForKey(chord, key) + close
   )
+}
+
+/** The key a song sounds in once transposed, spelled as its chords are. */
+export function soundingKeyOf(key: string, transpose: number): string {
+  const sounding = transposeKey(key, transpose)
+  return spellForKey(sounding, sounding)
 }

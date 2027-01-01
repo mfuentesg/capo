@@ -198,9 +198,12 @@ export function useUpdateSong() {
       }
       // Confirm right away: the cache already shows the change, so waiting for the server
       // round trip only delays feedback. onError swaps this toast for the error (same id).
-      const toastId = toast.success(t.toasts?.songUpdated || "Song updated", {
-        id: `song-write-${songId}`
-      })
+      // Lyrics save themselves on every pause in typing and the editor shows their state, so
+      // a toast for each would be noise. The id is still needed for the error.
+      const toastId = `song-write-${songId}`
+      if (Object.keys(updates).some((field) => field !== "lyrics")) {
+        toast.success(t.toasts?.songUpdated || "Song updated", { id: toastId })
+      }
       return { snapshots, previousDetail, toastId }
     },
     onError: (_err, { songId }, rollbackContext) => {

@@ -18,7 +18,14 @@ jest.mock("next/dynamic", () => () => {
 })
 jest.mock("@/features/settings", () => ({
   useLocale: () => ({
-    t: { songs: { searchPlaceholder: "Search songs", recentlyAdded: "Recently added" } }
+    t: {
+      common: { close: "Close", loading: "Loading", tryDifferentSearch: "Try again" },
+      songs: {
+        searchPlaceholder: "Search songs",
+        recentlyAdded: "Recently added",
+        nothingMatches: "Nothing matches {query}"
+      }
+    }
   })
 }))
 jest.mock("../../hooks/use-songs", () => ({ useAllSongs: jest.fn() }))
@@ -102,6 +109,34 @@ describe("SongSearchDialog", () => {
 
     expect(replace).toHaveBeenCalledWith("/dashboard/songs/b")
     expect(push).not.toHaveBeenCalled()
+  })
+
+  it("has the first result ready for Enter once a search comes back", () => {
+    jest.useFakeTimers()
+    ;(useAllSongs as jest.Mock).mockImplementation((query?: string) => ({
+      data: query ? [{ id: "c", title: "Found", artist: "z", key: "E", bpm: 0 }] : songs
+    }))
+    render(<SongSearchDialog onClose={jest.fn()} />)
+
+    const input = screen.getByRole("combobox")
+    fireEvent.change(input, { target: { value: "fou" } })
+    act(() => void jest.advanceTimersByTime(300))
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(push).toHaveBeenCalledWith("/dashboard/songs/c")
+    jest.useRealTimers()
+  })
+
+  it("closes, without opening a song, on Enter over the close button", () => {
+    const onClose = jest.fn()
+    render(<SongSearchDialog onClose={onClose} />)
+
+    const close = screen.getByRole("button", { name: "Close" })
+    fireEvent.keyDown(close, { key: "Enter" })
+    fireEvent.click(close)
+
+    expect(push).not.toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
   })
 
   it("does not open an old result for a query still being searched", () => {

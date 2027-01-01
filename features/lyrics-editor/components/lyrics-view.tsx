@@ -25,7 +25,8 @@ import {
   Rabbit,
   Zap,
   Share2,
-  Wand2
+  Wand2,
+  SlidersHorizontal
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import type { Song } from "@/types"
@@ -1034,7 +1035,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
                   aria-controls={settingsPopoverIds.contentId}
                   aria-label={t.songs.lyrics.settings}
                 >
-                  <Type className="h-4 w-4" />
+                  <SlidersHorizontal className="h-4 w-4" />
                   {(hasModifications() || !showChords || !showLyrics) && (
                     <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>

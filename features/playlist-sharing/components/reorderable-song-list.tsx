@@ -5,7 +5,7 @@ import { GripVertical } from "lucide-react"
 import { useLocale } from "@/features/settings"
 import type { Song } from "@/features/songs/lite"
 import { cn } from "@/lib/utils"
-import { SharedSongRow } from "./shared-song-row"
+import { SharedSongRow, SHARED_SONG_ROW_SURFACE } from "./shared-song-row"
 
 interface ReorderableSongListProps {
   playlistId: string
@@ -52,7 +52,8 @@ export default function ReorderableSongList({
                     ref={provided.innerRef}
                     {...provided.draggableProps}
                     className={cn(
-                      "flex items-stretch bg-card",
+                      "flex items-stretch",
+                      SHARED_SONG_ROW_SURFACE,
                       snapshot.isDragging && "opacity-90 shadow-md"
                     )}
                   >

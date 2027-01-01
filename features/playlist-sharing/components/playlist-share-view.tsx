@@ -39,7 +39,7 @@ import {
 } from "@/features/songs/lite"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { usePublicPlaylistRealtime } from "../hooks"
-import { SharedSongRow } from "./shared-song-row"
+import { SharedSongRow, SHARED_SONG_ROW_SURFACE } from "./shared-song-row"
 import { cn, formatLongDate } from "@/lib/utils"
 
 // Loaded on demand: pulls in @hello-pangea/dnd (~24 KB gzip), which read-only visitors never need
@@ -501,7 +501,7 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
         ) : (
           <ol className="divide-y overflow-hidden rounded-xl border bg-card">
             {songs.map((song, index) => (
-              <li key={song.id}>
+              <li key={song.id} className={SHARED_SONG_ROW_SURFACE}>
                 <SharedSongRow
                   song={song}
                   position={index + 1}

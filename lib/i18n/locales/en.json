@@ -346,6 +346,7 @@
     "details": "Details (optional)",
     "emptyLibraryTitle": "Your library is empty",
     "emptyLibraryDescription": "Add your first song by pasting its lyrics and chords.",
+    "recentlyAdded": "Recently added",
     "nothingMatches": "Nothing matches “{query}”",
     "nothingMatchesFilters": "Nothing matches these filters",
     "clearSearch": "Clear search",

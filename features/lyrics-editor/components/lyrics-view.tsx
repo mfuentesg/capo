@@ -110,7 +110,7 @@ interface LyricsViewProps {
   readOnly?: boolean
   onClose?: () => void
   /** Return a promise that rejects on failure so "Saved" is only shown once it is true */
-  onSaveLyrics?: (lyrics: string) => void | Promise<unknown>
+  onSaveLyrics?: (lyrics: string, onSaved?: () => void) => void | Promise<unknown>
   isSaving?: boolean
   initialSettings?: { capo?: number; transpose?: number; fontSize?: number }
   onSettingsChange?: (settings: { capo: number; transpose: number; fontSize: number }) => void
@@ -228,7 +228,8 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
       lastSentRef.current = lyrics
       sentRef.current.add(lyrics)
       try {
-        await onSaveLyrics(lyrics)
+        // The callback also covers a retry made from the error message
+        await onSaveLyrics(lyrics, () => setSavedLyrics(lyrics))
       } catch (error) {
         lastSentRef.current = ""
         throw error
@@ -303,6 +304,10 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
     },
     { enabled: isEditing && editedLyrics !== savedLyrics && remoteLyrics === null }
   )
+
+  // A retry can store the text after auto-save has given up on it
+  const shownSaveStatus =
+    saveStatus === "error" && editedLyrics === savedLyrics ? "saved" : saveStatus
 
   useImperativeHandle(ref, () => ({ requestClose: handleClose }), [handleClose])
 
@@ -698,7 +703,7 @@ export const LyricsView = forwardRef<LyricsViewHandle, LyricsViewProps>(function
             <div className="flex items-center gap-0.5 shrink-0">
               {canEdit && isEditing ? (
                 <>
-                  <SaveStatus status={saveStatus} className="mr-1" />
+                  <SaveStatus status={shownSaveStatus} className="mr-1" />
                   <div className="flex rounded-md border p-0.5">
                     {[false, true].map((preview) => (
                       <Button

@@ -49,6 +49,8 @@ export default async function SongLyricsPage({ params }: { params: Promise<{ id:
 
   return (
     <LyricsPageClient
+      // Another song is another screen: nothing typed or chosen on the last one carries over
+      key={song.id}
       song={{ ...song, tags: songTags }}
       initialUserSettings={initialUserSettings}
       initialLyricsColumns={profileData?.preferences.lyricsColumns ?? 2}

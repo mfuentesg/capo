@@ -55,7 +55,9 @@ export function LyricsPageClient({
         )
       }
       readOnly={!canEdit}
-      onSaveLyrics={(lyrics) => saveSong({ songId: song.id, updates: { lyrics } })}
+      onSaveLyrics={(lyrics, onSaved) =>
+        saveSong({ songId: song.id, updates: { lyrics }, onSaved })
+      }
       isSaving={isSaving}
       initialSettings={effectiveSettings}
       onSettingsChange={upsertSettings}

@@ -7,6 +7,7 @@ import { NavLinks } from "@/components/layout/nav-links"
 import { ContextPill } from "@/components/layout/context-pill"
 import { UserProfileMenu } from "@/components/layout/user-profile-menu"
 import { useLocale } from "@/features/settings"
+import { SongSearch } from "@/features/songs/lite"
 import { Music, ListMusic, Users } from "lucide-react"
 
 export function Navbar() {
@@ -40,6 +41,7 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <SongSearch />
           {filtered && <ContextPill />}
           <UserProfileMenu />
         </div>

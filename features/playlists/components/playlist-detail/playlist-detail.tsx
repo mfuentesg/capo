@@ -86,7 +86,7 @@ import { AddSongsSheet } from "./add-songs-sheet"
 interface ActiveSongLyricsProps {
   song: SongWithPosition
   onClose: () => void
-  onSaveLyrics: (lyrics: string) => Promise<unknown>
+  onSaveLyrics: (lyrics: string, onSaved?: () => void) => Promise<unknown>
   onUpdate: (songId: string, updates: Partial<Song>) => void
   isSaving: boolean
   onPrevSong?: () => void
@@ -706,7 +706,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                       : undefined
                   }
                   slideDirection={slideDirection ?? undefined}
-                  onSaveLyrics={(lyrics) => {
+                  onSaveLyrics={(lyrics, onSaved) => {
                     const songId = activeSong.id
                     const queryKey = playlistsKeys.detail(playlist.id)
                     queryClient.setQueryData(
@@ -719,7 +719,7 @@ export function PlaylistDetail({ playlist, onClose, onUpdate, onDelete }: Playli
                         }
                       }
                     )
-                    return updateSong({ songId, updates: { lyrics } }).finally(() =>
+                    return updateSong({ songId, updates: { lyrics }, onSaved }).finally(() =>
                       queryClient.invalidateQueries({ queryKey })
                     )
                   }}

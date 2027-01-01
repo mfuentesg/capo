@@ -3,25 +3,13 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import dynamic from "next/dynamic"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
-import {
-  Plus,
-  Search,
-  Music,
-  LayoutList,
-  Music2,
-  Settings2,
-  X,
-  Turtle,
-  Rabbit,
-  Zap
-} from "lucide-react"
+import { Plus, Music, LayoutList, Music2, Settings2, Turtle, Rabbit, Zap } from "lucide-react"
 import { SongList, TagBadge } from "@/features/songs"
 import type { SongFrequency } from "@/features/playlists/lite"
 import { useSongs, useCreateSong } from "../hooks/use-songs"
@@ -131,8 +119,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   const { context } = useAppContext()
 
   const [isMobile, setIsMobile] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [debouncedQuery, setDebouncedQuery] = useState("")
   // What is open lives in the address (?song=), so Back closes it
   const { value: openId, open: openUrl, close: closeUrl } = useUrlParam("song")
   const [pickedSong, setSelectedSong] = useState<Song | null>(null)
@@ -146,10 +132,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
   const resizeHandleIds = createOverlayIds("songs-layout-resize")
   const mobileDrawerIds = createOverlayIds("songs-mobile-drawer")
 
-  const { data: songs = initialSongs, isLoading } = useSongs(
-    debouncedQuery || undefined,
-    initialSongs
-  )
+  const { data: songs = initialSongs, isLoading } = useSongs(undefined, initialSongs)
   const { data: availableTags = [] } = useTags()
   const createSongMutation = useCreateSong()
 
@@ -177,14 +160,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
       void import("@/features/song-draft")
     }
   }, [isMobile])
-
-  // Debounce search query before sending to server
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchQuery)
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [searchQuery])
 
   const handleSelectSong = useCallback(
     (song: Song) => {
@@ -222,7 +197,8 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
       const savedSong = await createSongMutation.mutateAsync({
         song,
         userId: user.id,
-        context: creationBucket ?? undefined
+        context: creationBucket ?? undefined,
+        onRetry: () => void handleSaveSong(song)
       })
       setSelectedSong(savedSong)
       openUrl(savedSong.id)
@@ -258,6 +234,168 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
             <span className="text-sm text-muted-foreground tabular-nums">· {songs.length}</span>
           </div>
           <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="relative gap-2 shrink-0"
+                  id={filterPopoverIds.triggerId}
+                  aria-controls={filterPopoverIds.contentId}
+                >
+                  <Settings2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t.songs.filters}</span>
+                  {activeFilterCount > 0 && (
+                    <Badge variant="default" className="ml-1 h-5 w-5 rounded-full p-0 text-xs">
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                </Button>
+              </PopoverTrigger>
+
+              <PopoverContent
+                className="w-80 max-h-125 overflow-y-auto"
+                align="end"
+                id={filterPopoverIds.contentId}
+                aria-labelledby={filterPopoverIds.triggerId}
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1">
+                      <h4 className="font-medium leading-none">{t.songs.filters}</h4>
+                      <p className="text-xs text-muted-foreground">{t.songs.filtersDescription}</p>
+                    </div>
+                    {activeFilterCount > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={clearAllFilters}
+                      >
+                        {t.filters.clearAll}
+                      </Button>
+                    )}
+                  </div>
+
+                  <Separator />
+
+                  {/* BPM Range Filter */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Music2 className="h-4 w-4" />
+                      <span className="text-sm font-medium">{t.songs.bpmRange}</span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2">
+                      <Button
+                        onClick={() => setBpmRange("all")}
+                        variant={bpmRange === "all" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center"
+                      >
+                        {t.songs.all}
+                      </Button>
+                      <Button
+                        onClick={() => setBpmRange("slow")}
+                        variant={bpmRange === "slow" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center gap-1.5"
+                      >
+                        <Turtle className="h-3.5 w-3.5" />
+                        {t.songs.slow}
+                      </Button>
+                      <Button
+                        onClick={() => setBpmRange("medium")}
+                        variant={bpmRange === "medium" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center gap-1.5"
+                      >
+                        <Rabbit className="h-3.5 w-3.5" />
+                        {t.songs.medium}
+                      </Button>
+                      <Button
+                        onClick={() => setBpmRange("fast")}
+                        variant={bpmRange === "fast" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center gap-1.5"
+                      >
+                        <Zap className="h-3.5 w-3.5" />
+                        {t.songs.fast}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t.songs.bpmDescription}</p>
+                  </div>
+
+                  <Separator />
+
+                  {/* Group By */}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <LayoutList className="h-4 w-4" />
+                      <span className="text-sm font-medium">{t.songs.groupBy}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <Button
+                        onClick={() => setGroupBy("none")}
+                        variant={groupBy === "none" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center"
+                      >
+                        {t.songs.none}
+                      </Button>
+                      <Button
+                        onClick={() => setGroupBy("key")}
+                        variant={groupBy === "key" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center"
+                      >
+                        {t.songs.byKey}
+                      </Button>
+                      <Button
+                        onClick={() => setGroupBy("artist")}
+                        variant={groupBy === "artist" ? "default" : "outline"}
+                        size="sm"
+                        className="justify-center"
+                      >
+                        {t.songs.byArtist}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {availableTags.length > 0 && (
+                    <>
+                      <Separator />
+                      <div className="space-y-2">
+                        <span className="text-sm font-medium">{t.songs.tags.title}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {availableTags.map((tag) => (
+                            <button
+                              key={tag.id}
+                              onClick={() =>
+                                setFilterTags((prev) =>
+                                  prev.includes(tag.id)
+                                    ? prev.filter((id) => id !== tag.id)
+                                    : [...prev, tag.id]
+                                )
+                              }
+                              className="focus:outline-none"
+                            >
+                              <TagBadge
+                                tag={tag}
+                                className={
+                                  filterTags.includes(tag.id)
+                                    ? "ring-2 ring-ring ring-offset-1"
+                                    : ""
+                                }
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             <Button
               size="sm"
               className="flex-1 gap-1.5 rounded-full sm:flex-initial"
@@ -268,188 +406,6 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
               {t.songs.addSong}
             </Button>
           </div>
-        </div>
-
-        <div className="relative mt-4 flex items-center gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <Input
-              placeholder={t.songs.searchPlaceholder}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className={`pl-9 h-9 bg-muted/50 ${searchQuery ? "pr-9" : "pr-3"}`}
-              suppressHydrationWarning
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="relative gap-2 shrink-0"
-                id={filterPopoverIds.triggerId}
-                aria-controls={filterPopoverIds.contentId}
-              >
-                <Settings2 className="h-4 w-4" />
-                <span className="hidden sm:inline">{t.songs.filters}</span>
-                {activeFilterCount > 0 && (
-                  <Badge variant="default" className="ml-1 h-5 w-5 rounded-full p-0 text-xs">
-                    {activeFilterCount}
-                  </Badge>
-                )}
-              </Button>
-            </PopoverTrigger>
-
-            <PopoverContent
-              className="w-80 max-h-125 overflow-y-auto"
-              align="end"
-              id={filterPopoverIds.contentId}
-              aria-labelledby={filterPopoverIds.triggerId}
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <h4 className="font-medium leading-none">{t.songs.filters}</h4>
-                    <p className="text-xs text-muted-foreground">{t.songs.filtersDescription}</p>
-                  </div>
-                  {activeFilterCount > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-xs"
-                      onClick={clearAllFilters}
-                    >
-                      {t.filters.clearAll}
-                    </Button>
-                  )}
-                </div>
-
-                <Separator />
-
-                {/* BPM Range Filter */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Music2 className="h-4 w-4" />
-                    <span className="text-sm font-medium">{t.songs.bpmRange}</span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-2">
-                    <Button
-                      onClick={() => setBpmRange("all")}
-                      variant={bpmRange === "all" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center"
-                    >
-                      {t.songs.all}
-                    </Button>
-                    <Button
-                      onClick={() => setBpmRange("slow")}
-                      variant={bpmRange === "slow" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center gap-1.5"
-                    >
-                      <Turtle className="h-3.5 w-3.5" />
-                      {t.songs.slow}
-                    </Button>
-                    <Button
-                      onClick={() => setBpmRange("medium")}
-                      variant={bpmRange === "medium" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center gap-1.5"
-                    >
-                      <Rabbit className="h-3.5 w-3.5" />
-                      {t.songs.medium}
-                    </Button>
-                    <Button
-                      onClick={() => setBpmRange("fast")}
-                      variant={bpmRange === "fast" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center gap-1.5"
-                    >
-                      <Zap className="h-3.5 w-3.5" />
-                      {t.songs.fast}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">{t.songs.bpmDescription}</p>
-                </div>
-
-                <Separator />
-
-                {/* Group By */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <LayoutList className="h-4 w-4" />
-                    <span className="text-sm font-medium">{t.songs.groupBy}</span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <Button
-                      onClick={() => setGroupBy("none")}
-                      variant={groupBy === "none" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center"
-                    >
-                      {t.songs.none}
-                    </Button>
-                    <Button
-                      onClick={() => setGroupBy("key")}
-                      variant={groupBy === "key" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center"
-                    >
-                      {t.songs.byKey}
-                    </Button>
-                    <Button
-                      onClick={() => setGroupBy("artist")}
-                      variant={groupBy === "artist" ? "default" : "outline"}
-                      size="sm"
-                      className="justify-center"
-                    >
-                      {t.songs.byArtist}
-                    </Button>
-                  </div>
-                </div>
-
-                {availableTags.length > 0 && (
-                  <>
-                    <Separator />
-                    <div className="space-y-2">
-                      <span className="text-sm font-medium">{t.songs.tags.title}</span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {availableTags.map((tag) => (
-                          <button
-                            key={tag.id}
-                            onClick={() =>
-                              setFilterTags((prev) =>
-                                prev.includes(tag.id)
-                                  ? prev.filter((id) => id !== tag.id)
-                                  : [...prev, tag.id]
-                              )
-                            }
-                            className="focus:outline-none"
-                          >
-                            <TagBadge
-                              tag={tag}
-                              className={
-                                filterTags.includes(tag.id) ? "ring-2 ring-ring ring-offset-1" : ""
-                              }
-                            />
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
         </div>
       </div>
 
@@ -465,11 +421,7 @@ export function SongsClient({ initialSongs = [], initialFrequencies, t }: SongsC
           isLoading={isLoading && songs.length === 0}
           initialFrequencies={initialFrequencies}
           onSelectSong={handleSelectSong}
-          searchQuery={searchQuery}
-          onClearSearch={() => {
-            setSearchQuery("")
-            clearAllFilters()
-          }}
+          onClearFilters={clearAllFilters}
           onCreate={handleCreateNewSong}
         />
       </div>

@@ -45,7 +45,7 @@ it("does not reload the editor when a save finishes while typing", async () => {
   await act(async () => {
     jest.advanceTimersByTime(1500)
   })
-  expect(onSaveLyrics).toHaveBeenCalledWith("uno dos")
+  expect(onSaveLyrics).toHaveBeenCalledWith("uno dos", expect.any(Function))
 
   type("uno dos tres")
   await act(async () => finishSave())

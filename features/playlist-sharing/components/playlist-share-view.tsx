@@ -50,7 +50,7 @@ interface ActiveSongLyricsForShareProps {
   onClose: () => void
   isAuthenticated: boolean
   canEdit?: boolean
-  onSaveLyrics?: (lyrics: string) => Promise<unknown>
+  onSaveLyrics?: (lyrics: string, onSaved?: () => void) => Promise<unknown>
   isSaving?: boolean
   onPrevSong?: () => void
   onNextSong?: () => void
@@ -553,10 +553,10 @@ export function PlaylistShareView({ playlist }: PlaylistShareViewProps) {
                   onClose={closeSong}
                   isAuthenticated={!!user}
                   canEdit={canEditSongs}
-                  onSaveLyrics={(lyrics) => {
+                  onSaveLyrics={(lyrics, onSaved) => {
                     const songId = activeSong.id
                     setSongs((prev) => prev.map((s) => (s.id === songId ? { ...s, lyrics } : s)))
-                    return updateSong({ songId, updates: { lyrics } })
+                    return updateSong({ songId, updates: { lyrics }, onSaved })
                   }}
                   isSaving={isSavingLyrics}
                   onPrevSong={() => goToSong((activeIndex ?? 0) - 1, "prev")}

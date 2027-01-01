@@ -47,12 +47,10 @@ export const SongList = memo(function SongList({
   isLoading = false,
   initialFrequencies,
   onSelectSong,
-  searchQuery = "",
-  onClearSearch,
+  onClearFilters,
   onCreate
 }: SongListProps & {
-  searchQuery?: string
-  onClearSearch?: () => void
+  onClearFilters?: () => void
   onCreate?: () => void
   isLoading?: boolean
   initialFrequencies?: Map<string, SongFrequency>
@@ -132,7 +130,7 @@ export const SongList = memo(function SongList({
   }
 
   if (!hasAnySongs) {
-    const isNarrowed = searchQuery !== "" || bpmRange !== "all" || filterTags.length > 0
+    const isNarrowed = bpmRange !== "all" || filterTags.length > 0
     return (
       <Empty>
         <EmptyHeader>
@@ -143,20 +141,16 @@ export const SongList = memo(function SongList({
             <Music />
           </EmptyMedia>
           <EmptyTitle>
-            {!isNarrowed
-              ? t.songs.emptyLibraryTitle
-              : searchQuery
-                ? t.songs.nothingMatches.replace("{query}", searchQuery)
-                : t.songs.nothingMatchesFilters}
+            {isNarrowed ? t.songs.nothingMatchesFilters : t.songs.emptyLibraryTitle}
           </EmptyTitle>
           <EmptyDescription>
             {isNarrowed ? t.common.tryDifferentSearch : t.songs.emptyLibraryDescription}
           </EmptyDescription>
         </EmptyHeader>
         {isNarrowed
-          ? onClearSearch && (
-              <Button variant="outline" size="sm" onClick={onClearSearch}>
-                {t.songs.clearSearch}
+          ? onClearFilters && (
+              <Button variant="outline" size="sm" onClick={onClearFilters}>
+                {t.filters.clearAll}
               </Button>
             )
           : onCreate && (

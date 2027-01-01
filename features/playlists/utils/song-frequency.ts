@@ -74,7 +74,7 @@ export function isRecentlyPlayed(
   return diffDays >= 0 && diffDays <= windowDays
 }
 
-/** What a song's badge warns about. */
+/** What a song's badge shows. */
 export interface SongFrequencyBadgeInfo {
   count: number
   isRecentlyPlayed: boolean
@@ -83,7 +83,8 @@ export interface SongFrequencyBadgeInfo {
 }
 
 /**
- * A song's badge, only when it is worth a warning: played lately or already scheduled.
+ * A song's badge: when it was last played, or when it is scheduled. Only songs that are in no
+ * playlist have none.
  */
 export function getFrequencyBadgeInfo(
   songId: string,
@@ -94,7 +95,6 @@ export function getFrequencyBadgeInfo(
   if (!frequency) return undefined
 
   const recent = isRecentlyPlayed(frequency.lastPlayedDate, referenceDate)
-  if (!recent && !frequency.upcomingDate) return undefined
 
   return { ...frequency, isRecentlyPlayed: recent }
 }

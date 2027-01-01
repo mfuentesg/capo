@@ -82,10 +82,14 @@ describe("getFrequencyBadgeInfo", () => {
     })
   })
 
-  it("says nothing about a song played long ago and not scheduled", () => {
+  it("keeps the last play of a song played long ago", () => {
     const frequencies = new Map([["song-1", { count: 1, lastPlayedDate: "2026-01-01" }]])
 
-    expect(getFrequencyBadgeInfo("song-1", frequencies, reference)).toBeUndefined()
+    expect(getFrequencyBadgeInfo("song-1", frequencies, reference)).toEqual({
+      count: 1,
+      isRecentlyPlayed: false,
+      lastPlayedDate: "2026-01-01"
+    })
   })
 
   it("does not count a playlist that has not happened yet", () => {

@@ -151,3 +151,43 @@ describe("transpose clamping and inline", () => {
     expect(chords(segs[0].html)[0]).toBe("D")
   })
 })
+
+describe("sections nested inside another section", () => {
+  const nested = [
+    "{soc: Estribillo}",
+    "",
+    "{start_of_bridge: Puente}",
+    "[F]uno",
+    "{end_of_bridge}",
+    "",
+    "{start_of_bridge: Puente 2}",
+    "[G]dos",
+    "{end_of_bridge}",
+    "",
+    "{repeat: Puente}",
+    "{eoc}"
+  ].join("\n")
+
+  it("can repeat the first block inside an outer one", () => {
+    const repeat = render(nested).find((s) => s.type === "repeat")
+    expect(repeat).toMatchObject({ name: "Puente", found: true, sectionType: "bridge" })
+    expect(repeat && "html" in repeat && chords(repeat.html)).toEqual(["F"])
+  })
+})
+
+describe("spelling of shifted chords", () => {
+  const shifted = (lyrics: string, transpose: number, capo: number) =>
+    chords((render(lyrics, transpose, capo)[0] as { html: string }).html)
+
+  it("writes C and F instead of B# and E# with a capo", () => {
+    expect(shifted("[Cm]a [D#]b [A#]c [G#/D#]d", 0, 3)).toEqual(["Am", "C", "G", "F/C"])
+  })
+
+  it("writes B and E instead of Cb and Fb", () => {
+    expect(shifted("[Bb]a [Eb]b", 1, 0)).toEqual(["B", "E"])
+  })
+
+  it("leaves the author's spelling alone when nothing is shifted", () => {
+    expect(shifted("[B#]a [Fb]b", 0, 0)).toEqual(["B#", "Fb"])
+  })
+})

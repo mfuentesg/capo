@@ -4,13 +4,19 @@ const PAGES = "capo-shared-pages"
 const ASSETS = "capo-assets"
 
 const isSharedPage = (url) => url.pathname.startsWith("/shared/")
+// The address also says which song is open; the page behind it is the same
+const pageKey = (url) => {
+  const { origin, pathname } = new URL(url)
+  return origin + pathname
+}
 const isBuildFile = (url) => url.pathname.startsWith("/_next/static/")
 
 self.addEventListener("install", () => self.skipWaiting())
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))
 
 // The page streams, so a missing or private playlist still answers 200: look for Next's marker
-async function store(url, response) {
+async function store(pageUrl, response) {
+  const url = pageKey(pageUrl)
   const cache = await caches.open(PAGES)
   const isGone =
     response.status === 404 ||
@@ -28,7 +34,7 @@ async function page(request, keepAlive) {
     keepAlive(store(request.url, response.clone()).catch(() => {}))
     return response
   } catch (error) {
-    const saved = await (await caches.open(PAGES)).match(request.url)
+    const saved = await (await caches.open(PAGES)).match(pageKey(request.url))
     if (saved) return saved
     throw error
   }

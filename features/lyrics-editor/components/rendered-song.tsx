@@ -332,17 +332,7 @@ export function RenderedSong({
       )
     }
 
-    const parts = segments.flatMap((segment, index) => {
-      if (segment.type === "normal" || segment.sectionType.startsWith("comment")) return []
-      const name = segment.type === "section" ? segment.name : (segment.displayLabel ?? segment.name)
-      return [{ index, name }]
-    })
-    const jumpTo = (index: number) =>
-      wrapperRef.current
-        ?.querySelector(`[data-part="${index}"]`)
-        ?.scrollIntoView({ behavior: "smooth", block: "center" })
-
-    const body = (
+    return (
       <div
         ref={wrapperRef}
         className={`multi-column-lyrics space-y-6${visibilityClass ? ` ${visibilityClass}` : ""}`}
@@ -378,7 +368,7 @@ export function RenderedSong({
             const sectionLabel =
               segment.count > 1 ? `${segment.name} × ${segment.count}` : segment.name
             return (
-              <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
+              <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
                 <SectionHeader
                   name={sectionLabel}
                   isCollapsed={isCollapsed}
@@ -420,7 +410,7 @@ export function RenderedSong({
 
             const isCollapsed = collapsedSet.has(index)
             return (
-              <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
+              <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
                 <SectionHeader
                   name={extendLabel}
                   isCollapsed={isCollapsed}
@@ -464,7 +454,7 @@ export function RenderedSong({
 
           const isCollapsed = collapsedSet.has(index)
           return (
-            <div key={index} className="section-repeat" data-section-type={segment.sectionType} data-part={index}>
+            <div key={index} className="section-repeat" data-section-type={segment.sectionType}>
               <SectionHeader
                 name={repeatLabel}
                 isCollapsed={isCollapsed}
@@ -497,24 +487,6 @@ export function RenderedSong({
       </div>
     )
 
-    if (parts.length < 2) return body
-    return (
-      <>
-        <nav aria-label={t.songs.lyrics.parts} className="mb-4 flex gap-2 overflow-x-auto pb-1">
-          {parts.map((part) => (
-            <button
-              key={part.index}
-              type="button"
-              onClick={() => jumpTo(part.index)}
-              className="shrink-0 rounded-full border bg-card px-3 py-1.5 text-xs font-medium hover:bg-muted transition-colors"
-            >
-              {part.name}
-            </button>
-          ))}
-        </nav>
-        {body}
-      </>
-    )
   }
 
   return (

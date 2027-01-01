@@ -16,7 +16,7 @@ global.ResizeObserver = class ResizeObserver {
 jest.mock("@/features/settings", () => ({
   useLocale: () => ({
     t: {
-      songs: { noLyrics: "No lyrics", addLyricsDescription: "", lyrics: { parts: "Parts" } },
+      songs: { noLyrics: "No lyrics", addLyricsDescription: "" },
       songSections: {
         chorus: "Chorus",
         verse: "Verse",
@@ -140,5 +140,15 @@ describe("RenderedSong — {repeat} inline flag", () => {
     const repeatHeader = repeatBlocks[1].querySelector(".section-repeat > button, .section-repeat > div")
     expect(repeatHeader?.textContent).toContain("My Intro")
     expect(repeatHeader?.textContent).not.toContain('"')
+  })
+})
+
+describe("RenderedSong — above the lyrics", () => {
+  it("shows no row of section buttons before the first section", () => {
+    const { container } = render(
+      <RenderedSong lyrics={INLINE_REPEAT_LYRICS} transpose={0} capo={0} fontSize={1} />
+    )
+
+    expect(container.querySelector("nav")).toBeNull()
   })
 })

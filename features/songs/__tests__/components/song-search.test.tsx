@@ -28,6 +28,16 @@ const songs = [
   { id: "b", title: "Second", artist: "y", key: "D", bpm: 0 }
 ]
 
+// cmdk measures its list and scrolls to the selection; jsdom does neither
+beforeAll(() => {
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  Element.prototype.scrollIntoView = () => {}
+})
+
 beforeEach(() => {
   jest.clearAllMocks()
   pathname = "/dashboard/playlists"

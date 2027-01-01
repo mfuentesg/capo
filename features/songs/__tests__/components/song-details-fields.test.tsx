@@ -3,7 +3,17 @@ import { SongDetailsFields } from "@/features/songs/components/song-details-fiel
 
 jest.mock("@/hooks/use-translation", () => ({
   useTranslation: () => ({
-    t: { songs: { songTitle: "Title", artist: "Artist", key: "Key", bpm: "BPM" } }
+    t: {
+      songs: {
+        songTitle: "Title",
+        artist: "Artist",
+        key: "Key",
+        bpm: "BPM",
+        youtubeUrl: "YouTube video",
+        openVideo: "Open video"
+      },
+      validation: { youtubeUrl: "Not a YouTube video" }
+    }
   })
 }))
 
@@ -62,5 +72,33 @@ describe("SongDetailsFields", () => {
     const onSave = renderFields()
     expect(type(label, value)).toHaveValue(label === "BPM" ? Number(previous) : previous)
     expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+describe("SongDetailsFields YouTube link", () => {
+  const url = "https://youtu.be/dQw4w9WgXcQ"
+
+  it("saves the link with its scheme", () => {
+    const onSave = renderFields()
+    type("YouTube video", "youtu.be/dQw4w9WgXcQ")
+    expect(onSave).toHaveBeenCalledWith({ youtubeUrl: url })
+    expect(screen.getByLabelText("YouTube video")).toHaveValue(url)
+  })
+
+  it("keeps what was typed and says why when it is not a YouTube video", () => {
+    const onSave = renderFields()
+    const input = type("YouTube video", "https://vimeo.com/1")
+    expect(onSave).not.toHaveBeenCalled()
+    expect(input).toHaveValue("https://vimeo.com/1")
+    expect(input).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByText("Not a YouTube video")).toBeInTheDocument()
+  })
+
+  it("removes the link when the field is emptied, and links to a saved one", () => {
+    const onSave = jest.fn()
+    render(<SongDetailsFields song={{ ...song, youtubeUrl: url }} onSave={onSave} />)
+    expect(screen.getByRole("link", { name: "Open video" })).toHaveAttribute("href", url)
+    type("YouTube video", "")
+    expect(onSave).toHaveBeenCalledWith({ youtubeUrl: "" })
   })
 })

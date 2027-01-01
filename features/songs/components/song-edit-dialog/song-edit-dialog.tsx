@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input"
 import { KeySelect } from "@/features/songs/components/key-select"
 import { TagSelector } from "../tag-selector"
 import { useTranslation } from "@/hooks/use-translation"
+import { normalizeYouTubeUrl } from "@/lib/youtube"
 import { Tag } from "lucide-react"
 import type { Song, SongTag } from "../../types"
 import { useTags, useCreateTag, useDeleteTag, useSetSongTags } from "../../hooks/use-tags"
@@ -36,6 +37,7 @@ type SongEditFormValues = {
   artist: string
   key: string
   bpm: number
+  youtubeUrl: string
 }
 
 interface SongEditDialogProps {
@@ -91,7 +93,11 @@ function SongEditForm({ song, onOpenChange, onUpdate }: Omit<SongEditDialogProps
       .number()
       .int()
       .min(40, t.validation.minBpm.replace("{min}", "40"))
-      .max(300, t.validation.maxBpm.replace("{max}", "300"))
+      .max(300, t.validation.maxBpm.replace("{max}", "300")),
+    youtubeUrl: z
+      .string()
+      .trim()
+      .refine((v) => !v || normalizeYouTubeUrl(v) !== null, t.validation.youtubeUrl)
   })
 
   const form = useForm<SongEditFormValues>({
@@ -100,12 +106,17 @@ function SongEditForm({ song, onOpenChange, onUpdate }: Omit<SongEditDialogProps
       title: song.title,
       artist: song.artist,
       key: song.key,
-      bpm: song.bpm ?? 120
+      bpm: song.bpm ?? 120,
+      youtubeUrl: song.youtubeUrl ?? ""
     }
   })
 
   const onSubmit = (values: SongEditFormValues) => {
-    onUpdate(song.id, values)
+    const { youtubeUrl, ...details } = values
+    const link = normalizeYouTubeUrl(youtubeUrl) ?? ""
+    // Sent only when it changed, so a list that lacks the link can never erase it
+    const isSameLink = link === (song.youtubeUrl ?? "")
+    onUpdate(song.id, isSameLink ? details : { ...details, youtubeUrl: link })
     const tagIds = localTags.map((t) => t.id)
     const isSameTags =
       tagIds.length === initialTags.length && initialTags.every((t) => tagIds.includes(t.id))
@@ -115,7 +126,7 @@ function SongEditForm({ song, onOpenChange, onUpdate }: Omit<SongEditDialogProps
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <div className="space-y-4 py-2">
           <FormField
             control={form.control}
@@ -188,6 +199,19 @@ function SongEditForm({ song, onOpenChange, onUpdate }: Omit<SongEditDialogProps
               )}
             />
           </div>
+          <FormField
+            control={form.control}
+            name="youtubeUrl"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t.songs.youtubeUrl}</FormLabel>
+                <FormControl>
+                  <Input inputMode="url" placeholder={t.songs.youtubeUrlPlaceholder} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           <div className="space-y-1.5">
             <span className="flex items-center gap-1.5 text-sm font-medium">
               <Tag className="h-3.5 w-3.5" />

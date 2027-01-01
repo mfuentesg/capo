@@ -116,6 +116,26 @@ describe("song actions", () => {
     expect(updateSongApi).toHaveBeenCalledWith(mockSupabase, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", { title: "Updated Song" })
   })
 
+  it("saves a YouTube link with its scheme, and an empty one as removal", async () => {
+    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    await updateSongAction(id, { youtubeUrl: " youtu.be/dQw4w9WgXcQ " })
+    expect(updateSongApi).toHaveBeenLastCalledWith(mockSupabase, id, {
+      youtubeUrl: "https://youtu.be/dQw4w9WgXcQ"
+    })
+    await updateSongAction(id, { youtubeUrl: "" })
+    expect(updateSongApi).toHaveBeenLastCalledWith(mockSupabase, id, { youtubeUrl: "" })
+  })
+
+  it("rejects a link that is not a YouTube video", async () => {
+    ;(updateSongApi as jest.Mock).mockClear()
+    await expect(
+      updateSongAction("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", {
+        youtubeUrl: "https://vimeo.com/1"
+      })
+    ).rejects.toThrow()
+    expect(updateSongApi).not.toHaveBeenCalled()
+  })
+
   it("deletes a song", async () => {
     await deleteSongAction("77777777-7777-4777-8777-777777777777")
 

@@ -85,8 +85,15 @@ describe("GET /api/v1/songs", () => {
     rpc.mockResolvedValue({ data: [row(1)], error: null })
     const body = (await (await GET(req())).json()) as Body
     expect(Object.keys(body.songs[0]).sort()).toEqual(
-      ["artist", "id", "lyrics", "order", "sections", "title", "updated_at"]
+      ["artist", "id", "lyrics", "order", "sections", "title", "updated_at", "youtube_url"]
     )
+  })
+
+  it("sends each song's YouTube link, null when it has none", async () => {
+    const url = "https://youtu.be/dQw4w9WgXcQ"
+    rpc.mockResolvedValue({ data: [{ ...row(1), youtube_url: url }, row(2)], error: null })
+    const { songs } = (await (await GET(req())).json()) as { songs: { youtube_url: unknown }[] }
+    expect(songs.map((s) => s.youtube_url)).toEqual([url, null])
   })
 
   it("strips chords from lyrics only when asked with chords=false", async () => {

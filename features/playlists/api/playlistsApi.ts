@@ -28,7 +28,8 @@ type PlaylistWithSongs = Omit<Playlist, "songs"> & {
 const SHARE_CODE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 // Only the columns actually consumed by the Song frontend type
-const SONG_FIELDS = "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status"
+const SONG_FIELDS =
+  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, youtube_url"
 
 // Nested select for playlist_songs joined with the minimal song columns and tags
 const PLAYLIST_SONGS_WITH_SONG_AND_TAGS = `
@@ -44,6 +45,8 @@ type NestedSongRow = Pick<
   Tables<"songs">,
   "id" | "title" | "artist" | "key" | "bpm" | "lyrics" | "notes" | "transpose" | "capo" | "status"
 > & {
+  /** Absent from shared playlists: the link is not handed to whoever has the code */
+  youtube_url?: string | null
   song_tag_assignments?: Array<{ song_tags: TagJoinRow | TagJoinRow[] | null }> | null
 }
 
@@ -220,6 +223,7 @@ export async function getPlaylistWithSongs(
           bpm: song.bpm || 0,
           lyrics: song.lyrics || undefined,
           notes: song.notes || undefined,
+          youtubeUrl: song.youtube_url || undefined,
           transpose: song.transpose ?? undefined,
           capo: song.capo ?? undefined,
           tags: mapAssignedTags(song.song_tag_assignments)

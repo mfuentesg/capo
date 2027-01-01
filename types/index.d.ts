@@ -12,6 +12,8 @@ export interface Song {
   bpm: number
   lyrics?: string
   notes?: string
+  /** Recording of the song; "" removes it */
+  youtubeUrl?: string
   tags?: SongTag[]
   fontSize?: number
   transpose?: number

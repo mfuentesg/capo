@@ -12,6 +12,7 @@ import { convertChordAboveLyricsBlocks } from "@/features/lyrics-editor/convert"
 import { Textarea } from "@/components/ui/textarea"
 import { MUSICAL_KEYS } from "@/lib/constants"
 import { BPM_MAX, BPM_MIN } from "@/lib/bpm"
+import { normalizeYouTubeUrl } from "@/lib/youtube"
 import { Music4, X } from "lucide-react"
 import {
   Form,
@@ -32,6 +33,7 @@ type SongFormValues = {
   key: string
   bpm: number
   lyrics: string
+  youtubeUrl: string
 }
 
 /** The first chord of a song is usually its key. */
@@ -78,7 +80,11 @@ export function SongDraftForm({
       .int()
       .refine((n) => n === 0 || n >= BPM_MIN, t.validation.minBpm.replace("{min}", String(BPM_MIN)))
       .max(BPM_MAX, t.validation.maxBpm.replace("{max}", String(BPM_MAX))),
-    lyrics: z.string()
+    lyrics: z.string(),
+    youtubeUrl: z
+      .string()
+      .trim()
+      .refine((v) => !v || normalizeYouTubeUrl(v) !== null, t.validation.youtubeUrl)
   })
 
   const form = useForm<SongFormValues>({
@@ -88,7 +94,8 @@ export function SongDraftForm({
       artist: song?.artist || "",
       key: song?.key || "",
       bpm: song?.bpm || 0,
-      lyrics: song?.lyrics || ""
+      lyrics: song?.lyrics || "",
+      youtubeUrl: song?.youtubeUrl || ""
     }
   })
 
@@ -134,7 +141,8 @@ export function SongDraftForm({
         artist: values.artist,
         key: values.key || guessKey(lyrics),
         bpm: values.bpm,
-        lyrics: lyrics.trim() ? lyrics : undefined
+        lyrics: lyrics.trim() ? lyrics : undefined,
+        youtubeUrl: normalizeYouTubeUrl(values.youtubeUrl) ?? undefined
       }
     },
     [song?.id]
@@ -222,7 +230,7 @@ export function SongDraftForm({
                 )}
               />
 
-              <details className="space-y-4" open={Boolean(song?.artist)}>
+              <details className="space-y-4" open={Boolean(song?.artist || song?.youtubeUrl)}>
                 <summary className="cursor-pointer py-2 text-sm font-medium text-muted-foreground">
                   {t.songs.details}
                 </summary>
@@ -291,6 +299,29 @@ export function SongDraftForm({
                     )}
                   />
                 </div>
+                <FormField
+                  control={form.control}
+                  name="youtubeUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t.songs.youtubeUrl}</FormLabel>
+                      <FormControl>
+                        <Input
+                          inputMode="url"
+                          placeholder={t.songs.youtubeUrlPlaceholder}
+                          {...field}
+                          // Save is disabled while invalid, so say why on leaving the field
+                          onBlur={() => {
+                            field.onBlur()
+                            void form.trigger("youtubeUrl")
+                          }}
+                          className="shadow-none"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </details>
 
               {onBucketChange !== undefined && (

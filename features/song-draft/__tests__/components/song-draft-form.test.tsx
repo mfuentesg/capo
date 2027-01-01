@@ -11,7 +11,8 @@ jest.mock("@/hooks/use-translation", () => ({
         artistName: "Artist name",
         key: "Key",
         minBpm: "BPM must be at least {min}",
-        maxBpm: "BPM must be at most {max}"
+        maxBpm: "BPM must be at most {max}",
+        youtubeUrl: "Not a YouTube video"
       },
       songs: {
         createSong: "Create song",
@@ -23,6 +24,7 @@ jest.mock("@/hooks/use-translation", () => ({
         key: "Key",
         selectKey: "Select key",
         bpm: "BPM",
+        youtubeUrl: "YouTube video",
         bucket: "Bucket",
         songSettingsInfo: "You can adjust settings later",
         lyricsTitle: "Lyrics",
@@ -189,5 +191,34 @@ describe("SongDraftForm", () => {
 
     rerender(<SongDraftForm onClose={jest.fn()} onSave={jest.fn()} onBucketChange={jest.fn()} />)
     expect(screen.getByTestId("bucket-selector")).toBeInTheDocument()
+  })
+})
+
+describe("SongDraftForm YouTube link", () => {
+  const typeLink = (value: string) =>
+    fireEvent.change(screen.getByLabelText("YouTube video"), { target: { value } })
+
+  it("creates the song with the link", async () => {
+    const onSave = jest.fn()
+    render(<SongDraftForm onClose={jest.fn()} onSave={onSave} />)
+    fillValidForm()
+    typeLink("youtu.be/dQw4w9WgXcQ")
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled())
+    fireEvent.click(screen.getByRole("button", { name: "Save" }))
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ youtubeUrl: "https://youtu.be/dQw4w9WgXcQ" })
+      )
+    )
+  })
+
+  it("rejects a link that is not a YouTube video", async () => {
+    const onSave = jest.fn()
+    render(<SongDraftForm onClose={jest.fn()} onSave={onSave} />)
+    fillValidForm()
+    typeLink("https://vimeo.com/1")
+    fireEvent.blur(screen.getByLabelText("YouTube video"))
+    expect(await screen.findByText("Not a YouTube video")).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
   })
 })

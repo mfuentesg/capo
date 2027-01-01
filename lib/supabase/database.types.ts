@@ -373,6 +373,7 @@ export type Database = {
           transpose: number
           updated_at: string
           user_id: string | null
+          youtube_url: string | null
         }
         Insert: {
           artist?: string | null
@@ -391,6 +392,7 @@ export type Database = {
           transpose?: number
           updated_at?: string
           user_id?: string | null
+          youtube_url?: string | null
         }
         Update: {
           artist?: string | null
@@ -409,6 +411,7 @@ export type Database = {
           transpose?: number
           updated_at?: string
           user_id?: string | null
+          youtube_url?: string | null
         }
         Relationships: [
           {
@@ -675,6 +678,7 @@ export type Database = {
           title: string
           updated_at: string
           valid: boolean
+          youtube_url: string
         }[]
       }
       get_shared_playlist: { Args: { p_share_code: string }; Returns: Json }

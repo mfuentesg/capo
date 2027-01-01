@@ -82,6 +82,16 @@ const SECTION_START_RE =
 
 // Processes a plain ChordPro text block (no volta markers) through the parser
 // and returns an HTML string. Handles {comment}, {note}, and section-start tokens.
+// Transposing keeps the original sharps or flats, which can name a natural note as B#, E#,
+// Cb or Fb (a D# down three semitones). Nobody plays from those, so write the natural.
+const NATURAL_SPELLING: Record<string, string> = { "B#": "C", "E#": "F", Cb: "B", Fb: "E" }
+
+function respellNaturals(chord: string): string {
+  return chord.replace(/(^|\/)(B#|E#|Cb|Fb)/g, (_, lead: string, note: string) => {
+    return lead + NATURAL_SPELLING[note]
+  })
+}
+
 // inline=true uses the side-by-side chord/lyric layout instead of stacked.
 function processChordProContent(
   text: string,
@@ -130,6 +140,8 @@ function processChordProContent(
     parsedSong = parsedSong.transpose(-capo, { normalizeChordSuffix: false })
   }
 
+  const shifted = transpose !== 0 || capo > 0
+
   return parsedSong.lines
     .map((line) => {
       // line.toString() returns "[object Object]" in chordsheetjs v12 — read from items instead.
@@ -174,7 +186,8 @@ function processChordProContent(
         const chordPair = item as { chords?: string; lyrics?: string | null }
         const contentItem = item as { content?: string }
 
-        const chord = chordPair.chords || ""
+        const written = chordPair.chords || ""
+        const chord = shifted ? respellNaturals(written) : written
         const lyrics = chordPair.lyrics || ""
 
         if (chord || lyrics) {
@@ -431,18 +444,25 @@ export function buildSectionMap(rawLyrics: string): Map<string, SectionEntry> {
   const map = new Map<string, SectionEntry>()
 
   // 1. Named explicit blocks: {soc/sov/sob/soi/soo/sopc/sot/sog: Name}...{end}
-  // Capture group 1 = directive name, group 2 = label, group 3 = content.
-  const blockRe =
-    /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|start_of_prechorus|sopc|start_of_tab|sot|start_of_grid|sog)(?::\s*([^}]+))?\}([\s\S]*?)\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|end_of_prechorus|eopc|end_of_tab|eot|end_of_grid|eog)\}/gi
+  // The end is searched from each opening, so a block nested inside another one
+  // (e.g. a bridge inside a chorus) is still found by its own name.
+  const openRe =
+    /\{(start_of_chorus|soc|start_of_verse|sov|start_of_bridge|sob|start_of_intro|soi|start_of_outro|soo|start_of_pre_chorus|start_of_prechorus|sopc|start_of_tab|sot|start_of_grid|sog)(?::\s*([^}]+))?\}/gi
+  const endRe =
+    /\{(?:end_of_chorus|eoc|end_of_verse|eov|end_of_bridge|eob|end_of_intro|eoi|end_of_outro|eoo|end_of_pre_chorus|end_of_prechorus|eopc|end_of_tab|eot|end_of_grid|eog)\}/gi
   let match: RegExpExecArray | null
-  while ((match = blockRe.exec(lyrics)) !== null) {
+  while ((match = openRe.exec(lyrics)) !== null) {
     const directive = match[1].toLowerCase()
-    const sectionType = SECTION_DIRECTIVE_MAP[directive] ?? "section"
     const name = match[2]?.trim()
-    if (name) {
-      const { name: cleanName } = parseSectionValue(name)
-      map.set(cleanName.toLowerCase(), { content: match[3].trim(), sectionType })
-    }
+    if (!name) continue
+    endRe.lastIndex = openRe.lastIndex
+    const end = endRe.exec(lyrics)
+    if (!end) continue
+    const { name: cleanName } = parseSectionValue(name)
+    map.set(cleanName.toLowerCase(), {
+      content: lyrics.slice(openRe.lastIndex, end.index).trim(),
+      sectionType: SECTION_DIRECTIVE_MAP[directive] ?? "section"
+    })
   }
 
   // 2. Comment-labeled sections: {comment: Name} → content until the next

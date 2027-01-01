@@ -102,7 +102,7 @@
     "deleteAccountPending": "Deleting…",
     "apiTokens": {
       "title": "API tokens",
-      "description": "Tokens let external tools such as HollyShow read your song list and lyrics, nothing else.",
+      "description": "Tokens let external tools such as HollyShow read your song list, lyrics and video links, nothing else.",
       "nameLabel": "Token name",
       "namePlaceholder": "e.g. Church laptop",
       "create": "Create token",
@@ -195,6 +195,9 @@
     "viewLyrics": "View Lyrics",
     "editDetails": "Edit Details",
     "bpm": "BPM",
+    "youtubeUrl": "YouTube video",
+    "youtubeUrlPlaceholder": "https://www.youtube.com/watch?v=…",
+    "openVideo": "Open video",
     "searchPlaceholder": "Search songs, artists, lyrics…",
     "all": "All",
     "drafts": "Drafts",
@@ -724,6 +727,7 @@
     "comment": "Comment"
   },
   "validation": {
+    "youtubeUrl": "Enter a link to a YouTube video",
     "required": "{field} is required",
     "tooLong": "{field} is too long",
     "minBpm": "BPM must be at least {min}",

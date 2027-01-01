@@ -15,7 +15,7 @@ import { applyContextFilter } from "@/lib/supabase/apply-context-filter"
 // lyrics/notes — they can be kilobytes per song and the list UI never shows them.
 type SongRow = Pick<
   Tables<"songs">,
-  "id" | "title" | "artist" | "key" | "bpm" | "transpose" | "capo" | "status"
+  "id" | "title" | "artist" | "key" | "bpm" | "transpose" | "capo" | "status" | "youtube_url"
 > &
   Partial<Pick<Tables<"songs">, "lyrics" | "notes" | "team_id">>
 
@@ -38,6 +38,7 @@ function mapDBSongToFrontend(dbSong: SongRow): FrontendSong {
     bpm: dbSong.bpm || 0,
     lyrics: dbSong.lyrics || undefined,
     notes: dbSong.notes || undefined,
+    youtubeUrl: dbSong.youtube_url || undefined,
     transpose: dbSong.transpose ?? 0,
     capo: dbSong.capo ?? 0,
     ...(dbSong.team_id && { teamId: dbSong.team_id })
@@ -57,6 +58,7 @@ function mapFrontendSongToDB(
     bpm: song.bpm || null,
     lyrics: song.lyrics || null,
     notes: song.notes || null,
+    youtube_url: song.youtubeUrl || null,
     transpose: song.transpose ?? 0,
     capo: song.capo ?? 0,
     status: "published",
@@ -75,6 +77,7 @@ function mapFrontendUpdatesToDB(updates: Partial<FrontendSong>): TablesUpdate<"s
   if (updates.bpm !== undefined) dbUpdate.bpm = updates.bpm || null
   if (updates.lyrics !== undefined) dbUpdate.lyrics = updates.lyrics || null
   if (updates.notes !== undefined) dbUpdate.notes = updates.notes || null
+  if (updates.youtubeUrl !== undefined) dbUpdate.youtube_url = updates.youtubeUrl || null
 
   return dbUpdate
 }
@@ -113,11 +116,11 @@ function mapDBSongWithOwnershipToFrontend(
 // List queries: no lyrics/notes (heavy text fetched on demand via getSong),
 // tags embedded in the same query to avoid a second round-trip.
 const TAGS_EMBED = "song_tag_assignments(song_tags(id, name, color))"
-const SONG_LIST_COLUMNS = `id, title, artist, key, bpm, transpose, capo, status, team_id, ${TAGS_EMBED}`
-const SONG_LIST_COLUMNS_WITH_OWNERSHIP = `id, title, artist, key, bpm, transpose, capo, status, user_id, team_id, ${TAGS_EMBED}`
+const SONG_LIST_COLUMNS = `id, title, artist, key, bpm, transpose, capo, status, youtube_url, team_id, ${TAGS_EMBED}`
+const SONG_LIST_COLUMNS_WITH_OWNERSHIP = `id, title, artist, key, bpm, transpose, capo, status, youtube_url, user_id, team_id, ${TAGS_EMBED}`
 // Detail query: full content, no embeds
 const SONG_DETAIL_COLUMNS =
-  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, team_id"
+  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, youtube_url, team_id"
 
 /**
  * Maps the embedded song_tag_assignments join to the frontend SongTag[] shape.

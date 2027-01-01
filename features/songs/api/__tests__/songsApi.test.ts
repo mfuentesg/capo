@@ -8,9 +8,9 @@ jest.mock("@/lib/supabase/apply-context-filter", () => ({
 // Must match the constants in songsApi.ts — list queries exclude lyrics/notes
 // and embed tags; the by-ids query fetches full content
 const SONG_LIST_COLUMNS =
-  "id, title, artist, key, bpm, transpose, capo, status, team_id, song_tag_assignments(song_tags(id, name, color))"
+  "id, title, artist, key, bpm, transpose, capo, status, youtube_url, team_id, song_tag_assignments(song_tags(id, name, color))"
 const SONG_DETAIL_COLUMNS =
-  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, team_id"
+  "id, title, artist, key, bpm, lyrics, notes, transpose, capo, status, youtube_url, team_id"
 
 const personalContext = { type: "personal" as const, userId: "user-1" }
 

@@ -4,6 +4,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { getAuthUserId } from "@/features/auth/server"
 import { uuidSchema, uuidArraySchema } from "@/lib/validation"
+import { normalizeYouTubeUrl } from "@/lib/youtube"
 import type { Song, UserSongSettings, UserPreferences, SongTag } from "../types"
 import type { UserProfileData } from "./user-preferences-api"
 import type { AppContext } from "@/features/app-context"
@@ -48,6 +49,18 @@ const songFieldsSchema = z.looseObject({
   bpm: z.number().int().min(0).max(400).optional(),
   lyrics: z.string().max(100_000).optional(),
   notes: z.string().max(10_000).optional(),
+  // "" removes the link
+  youtubeUrl: z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      if (!value) return ""
+      const url = normalizeYouTubeUrl(value)
+      if (url) return url
+      ctx.addIssue({ code: "custom", message: "Not a YouTube video link" })
+      return z.NEVER
+    })
+    .optional(),
   // fontSize is a scale factor (UI range 0.5–3), not pixels
   fontSize: z.number().min(0.25).max(10).optional(),
   transpose: z.number().int().min(-11).max(11).optional(),

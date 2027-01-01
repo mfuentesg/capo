@@ -102,7 +102,7 @@
     "deleteAccountPending": "Eliminando…",
     "apiTokens": {
       "title": "Tokens de API",
-      "description": "Los tokens permiten que herramientas externas como HollyShow lean tu lista de canciones y sus letras, nada más.",
+      "description": "Los tokens permiten que herramientas externas como HollyShow lean tu lista de canciones, sus letras y sus enlaces de video, nada más.",
       "nameLabel": "Nombre del token",
       "namePlaceholder": "p. ej. Laptop de la iglesia",
       "create": "Crear token",
@@ -195,6 +195,9 @@
     "viewLyrics": "Ver letra",
     "editDetails": "Editar Detalles",
     "bpm": "BPM",
+    "youtubeUrl": "Video de YouTube",
+    "youtubeUrlPlaceholder": "https://www.youtube.com/watch?v=…",
+    "openVideo": "Abrir video",
     "searchPlaceholder": "Buscar canciones, artistas, letras…",
     "all": "Todas",
     "drafts": "Borradores",
@@ -724,6 +727,7 @@
     "comment": "Comentario"
   },
   "validation": {
+    "youtubeUrl": "Ingresa el enlace de un video de YouTube",
     "required": "{field} es requerido",
     "tooLong": "{field} es demasiado largo",
     "minBpm": "El BPM debe ser al menos {min}",

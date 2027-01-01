@@ -59,6 +59,7 @@ export async function GET(request: Request) {
     title: string
     artist: string | null
     lyrics: string | null
+    youtube_url?: string | null
     updated_at: string
     valid: boolean
   }>
@@ -67,13 +68,15 @@ export async function GET(request: Request) {
 
   const songs = rows
     .filter((r) => r.valid)
-    // Listed one by one: a token exposes the song list and lyrics (whole and split), nothing else.
-    .map(({ id, title, artist, lyrics, updated_at }) => ({
+    // Listed one by one: a token exposes the song list, lyrics (whole and split) and video link,
+    // nothing else.
+    .map(({ id, title, artist, lyrics, youtube_url, updated_at }) => ({
       id,
       title,
       artist,
       lyrics: chords === "false" && lyrics !== null ? stripChords(lyrics) : lyrics,
       ...splitSections(lyrics),
+      youtube_url: youtube_url ?? null,
       updated_at
     }))
   const last = songs[songs.length - 1]

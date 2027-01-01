@@ -60,8 +60,30 @@ describe("optimistic song toasts", () => {
       await result.current.mutateAsync({ songId: "s1", updates: { title: "New" } }).catch(() => {})
     })
 
-    expect(toast.error).toHaveBeenCalledWith(expect.any(String), { id: "toast-1" })
+    expect(toast.error).toHaveBeenCalledWith(expect.any(String), { id: "song-write-s1" })
     expect(queryClient.getQueryData<Song[]>(songsKeys.lists())?.[0].title).toBe("Old") // rolled back
+  })
+
+  it("stays quiet when only the lyrics are saved, which happens on every pause in typing", async () => {
+    ;(updateSongAction as jest.Mock).mockResolvedValue({ ...song, lyrics: "uno" })
+    const { result } = renderHook(() => useUpdateSong(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ songId: "s1", updates: { lyrics: "uno" } })
+    })
+
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it("still reports a lyrics save that fails", async () => {
+    ;(updateSongAction as jest.Mock).mockRejectedValue(new Error("boom"))
+    const { result } = renderHook(() => useUpdateSong(), { wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({ songId: "s1", updates: { lyrics: "uno" } }).catch(() => {})
+    })
+
+    expect(toast.error).toHaveBeenCalledTimes(1)
   })
 
   it("confirms a delete immediately and rolls back on failure", async () => {

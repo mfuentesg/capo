@@ -102,3 +102,18 @@ it("applies the warning style to the frequency badge when recently played", () =
   )
   expect(getByText("2× · 3 days ago").className).toContain("amber")
 })
+
+it("shows an old last play in place of a warning, even without a recent one", () => {
+  const twoMonthsAgo = new Date(Date.now() - 65 * 24 * 60 * 60 * 1000).toISOString()
+  const { getByText } = render(
+    <SongItem
+      song={mockSong}
+      isSelected={false}
+      isInCart={false}
+      frequency={{ count: 4, isRecentlyPlayed: false, lastPlayedDate: twoMonthsAgo }}
+      onSelect={jest.fn()}
+      onToggleCart={jest.fn()}
+    />
+  )
+  expect(getByText("4× · 2 mo. ago").className).not.toContain("amber")
+})

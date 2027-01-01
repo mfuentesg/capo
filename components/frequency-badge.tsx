@@ -16,7 +16,9 @@ export interface FrequencyBadgeInfo {
 export function FrequencyBadge({ frequency }: { frequency: FrequencyBadgeInfo }) {
   const { t, locale } = useTranslation()
   const { count, isRecentlyPlayed, lastPlayedDate, upcomingDate } = frequency
-  const Icon = isRecentlyPlayed ? Repeat : CalendarClock
+  // A coming playlist says more than an old play, but not more than a recent one.
+  const showPlayed = lastPlayedDate !== null && (isRecentlyPlayed || !upcomingDate)
+  const Icon = showPlayed ? Repeat : CalendarClock
 
   return (
     <Badge
@@ -25,7 +27,7 @@ export function FrequencyBadge({ frequency }: { frequency: FrequencyBadgeInfo })
       suppressHydrationWarning
     >
       <Icon className="h-3 w-3" />
-      {isRecentlyPlayed && lastPlayedDate
+      {showPlayed
         ? `${count}× · ${formatCompactRelativeTime(lastPlayedDate, locale)}`
         : t.songs.scheduled.replace("{date}", formatShortDate(upcomingDate!, locale))}
     </Badge>

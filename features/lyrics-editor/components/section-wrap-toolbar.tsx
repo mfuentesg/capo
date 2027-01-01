@@ -6,20 +6,18 @@ import { cn } from "@/lib/utils"
 import { useTranslation } from "@/hooks/use-translation"
 
 interface SectionWrapToolbarProps {
-  visible: boolean
   onWrap: (type: SectionType) => void
   className?: string
 }
 
-export function SectionWrapToolbar({ visible, onWrap, className }: SectionWrapToolbarProps) {
+export function SectionWrapToolbar({ onWrap, className }: SectionWrapToolbarProps) {
   const { t } = useTranslation()
-
-  if (!visible) return null
 
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-3 py-2 border-b bg-muted/30 flex-wrap animate-in slide-in-from-top-1 fade-in-0 duration-150",
+        // One line that scrolls, so its height never changes
+        "flex items-center gap-1.5 overflow-x-auto px-3 py-2 border-b bg-muted/30",
         className
       )}
     >
@@ -28,9 +26,9 @@ export function SectionWrapToolbar({ visible, onWrap, className }: SectionWrapTo
         <button
           key={type.key}
           type="button"
-          className="inline-flex items-center rounded-md border bg-background px-2 py-0.5 text-xs font-medium hover:bg-muted transition-colors cursor-pointer"
+          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border bg-background px-2 py-0.5 text-xs font-medium hover:bg-muted transition-colors cursor-pointer"
           onMouseDown={(e) => {
-            // Prevent editor focus loss so the selection is preserved
+            // Keep the editor focused, so the caret and the selection stay put
             e.preventDefault()
           }}
           onClick={() => onWrap(type)}

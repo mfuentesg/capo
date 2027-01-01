@@ -1,10 +1,9 @@
 "use client"
 
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 import CodeMirror from "@uiw/react-codemirror"
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror"
 import { EditorView } from "@codemirror/view"
-import type { ViewUpdate } from "@codemirror/view"
 import { useTheme } from "next-themes"
 import { catppuccinLatte, catppuccinMocha } from "@catppuccin/codemirror"
 import { toast } from "sonner"
@@ -33,12 +32,19 @@ const editorStyle = EditorView.theme({
 
 const baseExtensions = [...chordProExtensions(), EditorView.lineWrapping, editorStyle]
 
+// CodeMirror rebuilds all its extensions whenever one of its props changes identity, so
+// everything handed to it has to stay the same between renders
+const basicSetup = {
+  lineNumbers: false,
+  foldGutter: false,
+  highlightActiveLine: false,
+  autocompletion: false
+}
+
 export default function SongEditorImpl({ content, onChange }: Props) {
   const { resolvedTheme } = useTheme()
   const { t } = useTranslation()
   const editorRef = useRef<ReactCodeMirrorRef>(null)
-  const selectionRef = useRef<{ from: number; to: number } | null>(null)
-  const [hasSelection, setHasSelection] = useState(false)
 
   const extensions = useMemo(
     () => [
@@ -53,39 +59,33 @@ export default function SongEditorImpl({ content, onChange }: Props) {
     [t.toasts.lyricsConvertedToChordPro, t.common.undo]
   )
 
-  const handleUpdate = useCallback((viewUpdate: ViewUpdate) => {
-    if (viewUpdate.selectionSet) {
-      const { from, to } = viewUpdate.state.selection.main
-      if (from !== to) {
-        selectionRef.current = { from, to }
-        // Do NOT call setHasSelection(true) here — showing the toolbar mid-drag
-        // causes a layout shift that pushes the editor down and disrupts selection.
-        // The toolbar appears on pointerUp / keyUp instead.
-      } else {
-        selectionRef.current = null
-        setHasSelection(false)
-      }
-    }
-  }, [])
+  const onChangeRef = useRef(onChange)
+  useEffect(() => {
+    onChangeRef.current = onChange
+  })
+  const handleChange = useCallback((value: string) => onChangeRef.current?.(value), [])
 
-  const revealToolbar = useCallback(() => {
-    if (selectionRef.current) setHasSelection(true)
-  }, [])
-
-  const hideToolbar = useCallback(() => {
-    selectionRef.current = null
-    setHasSelection(false)
-  }, [])
-
+  // Section directives sit on lines of their own, so whole lines are wrapped: the selected
+  // ones, or the one with the caret
   const handleWrap = useCallback((sectionType: SectionType) => {
     const view = editorRef.current?.view
-    const sel = selectionRef.current
-    if (!view || !sel) return
+    if (!view) return
 
-    const currentContent = view.state.doc.toString()
-    const selectedText = view.state.sliceDoc(sel.from, sel.to)
-    const wrapped = wrapWithSection(selectedText, sectionType, currentContent)
-    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: wrapped } })
+    const { doc, selection } = view.state
+    const { from, to } = selection.main
+    const first = doc.lineAt(from)
+    let last = doc.lineAt(to)
+    // A selection reaching only the start of a line does not include it
+    if (to > from && to === last.from) last = doc.line(last.number - 1)
+
+    const text = doc.sliceString(first.from, last.to)
+    const insert = wrapWithSection(text, sectionType, doc.toString())
+    view.dispatch({
+      changes: { from: first.from, to: last.to, insert },
+      // Inside the section: where the next words go
+      selection: { anchor: first.from + insert.lastIndexOf("\n") }
+    })
+    view.focus()
   }, [])
 
   // Rewrites the chords in the selection (or the whole text) in the stored lyrics.
@@ -103,7 +103,7 @@ export default function SongEditorImpl({ content, onChange }: Props) {
   }, [])
 
   return (
-    <div onPointerUp={revealToolbar} onKeyUp={revealToolbar}>
+    <div>
       {onChange && (
         <div className="flex items-center gap-1.5 px-3 py-2 border-b bg-muted/30 flex-wrap">
           <span className="text-xs text-muted-foreground shrink-0 mr-0.5">
@@ -123,22 +123,15 @@ export default function SongEditorImpl({ content, onChange }: Props) {
           ))}
         </div>
       )}
-      <SectionWrapToolbar visible={hasSelection && !!onChange} onWrap={handleWrap} />
+      {onChange && <SectionWrapToolbar onWrap={handleWrap} />}
       <CodeMirror
         ref={editorRef}
         value={content}
         height="600px"
         theme={resolvedTheme === "dark" ? catppuccinMocha : catppuccinLatte}
         extensions={extensions}
-        onChange={(value) => onChange?.(value)}
-        onUpdate={handleUpdate}
-        onBlur={hideToolbar}
-        basicSetup={{
-          lineNumbers: false,
-          foldGutter: false,
-          highlightActiveLine: false,
-          autocompletion: false
-        }}
+        onChange={handleChange}
+        basicSetup={basicSetup}
         data-cy="song-editor"
       />
     </div>

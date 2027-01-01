@@ -346,6 +346,7 @@
     "details": "Detalles (opcional)",
     "emptyLibraryTitle": "Tu biblioteca está vacía",
     "emptyLibraryDescription": "Agrega tu primera canción pegando su letra con acordes.",
+    "recentlyAdded": "Agregadas recientemente",
     "nothingMatches": "Nada coincide con «{query}»",
     "nothingMatchesFilters": "Nada coincide con estos filtros",
     "clearSearch": "Limpiar búsqueda",

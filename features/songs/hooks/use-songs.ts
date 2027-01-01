@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useUser } from "@/features/auth"
 import {
   getSongAction,
@@ -34,6 +34,9 @@ function restoreSongQueries(
     queryClient.setQueryData(queryKey, data)
   }
 }
+
+/** A toast that takes another's place keeps whatever it does not override, such as a Retry button. */
+const replacing = (id: string) => ({ id, action: undefined, duration: 4000 })
 
 /**
  * Hook for fetching songs from all accessible buckets (personal + all teams).
@@ -147,6 +150,7 @@ export function useCreateSong() {
       song: Partial<Song>
       userId: string
       context?: AppContext
+      onRetry?: () => void
     }) => {
       return createSongAction(song, userId, contextOverride ?? context ?? undefined)
     },
@@ -155,16 +159,47 @@ export function useCreateSong() {
       queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
       // Add new song to cache
       queryClient.setQueryData(songsKeys.detail(song.id), song)
-      toast.success(t.toasts?.songCreated || "Song created")
+      // Same id as the error, so a later success removes its Retry button
+      toast.success(t.toasts?.songCreated || "Song created", replacing("song-create"))
     },
-    onError: (error) => {
+    onError: (error, { onRetry }) => {
       console.error("Error creating song:", error)
-      toast.error(t.toasts?.error || "Failed to create song")
+      toast.error(t.toasts?.error || "Failed to create song", {
+        id: "song-create",
+        action: onRetry && { label: t.common?.tryAgain || "Try again", onClick: onRetry }
+      })
     }
   })
 }
 
 const songUpdateKey = [...songsKeys.all, "update"] as const
+
+interface SongUpdate {
+  songId: string
+  updates: Partial<Song>
+  /** Called once these changes are stored, including by a later retry. */
+  onSaved?: () => void
+}
+
+/** What a song's failed saves still have to send. */
+interface UnsavedChanges {
+  /** The newest write to each field, so that an older failure is not sent over it. */
+  latest: Partial<Record<keyof Song, object>>
+  updates: Partial<Song>
+  onSaved: Array<{ fields: string[]; call: () => void }>
+  /** An error is on screen for this song. */
+  failed?: boolean
+}
+
+const unsavedSongs = new WeakMap<QueryClient, Map<string, UnsavedChanges>>()
+
+function unsavedChanges(queryClient: QueryClient, songId: string): UnsavedChanges {
+  const songs = unsavedSongs.get(queryClient) ?? new Map<string, UnsavedChanges>()
+  unsavedSongs.set(queryClient, songs)
+  const changes = songs.get(songId) ?? { latest: {}, updates: {}, onSaved: [] }
+  songs.set(songId, changes)
+  return changes
+}
 
 /**
  * Hook to update a song with optimistic updates
@@ -180,12 +215,42 @@ export function useUpdateSong() {
       predicate: (m) => (m.state.variables as { songId: string }).songId === songId
     }) === 1
 
-  return useMutation({
+  const retry = (songId: string) => {
+    const unsaved = unsavedChanges(queryClient, songId)
+    // A newer save took care of everything that had failed
+    if (!Object.keys(unsaved.updates).length) return void toast.dismiss(`song-write-${songId}`)
+    const callbacks = unsaved.onSaved
+    unsaved.onSaved = []
+    mutation.mutate({
+      songId,
+      updates: { ...unsaved.updates },
+      onSaved: () => callbacks.forEach(({ call }) => call())
+    })
+  }
+
+  const showSaveError = (songId: string) => {
+    unsavedChanges(queryClient, songId).failed = true
+    toast.error(t.toasts?.error || "Failed to update song", {
+      id: `song-write-${songId}`,
+      duration: Infinity,
+      action: { label: t.common?.tryAgain || "Try again", onClick: () => retry(songId) }
+    })
+  }
+
+  const mutation = useMutation({
     mutationKey: songUpdateKey,
-    mutationFn: async ({ songId, updates }: { songId: string; updates: Partial<Song> }) => {
+    mutationFn: async ({ songId, updates }: SongUpdate) => {
       return updateSongAction(songId, updates)
     },
     onMutate: async ({ songId, updates }) => {
+      const unsaved = unsavedChanges(queryClient, songId)
+      const write = {}
+      for (const field of Object.keys(updates) as Array<keyof Song>) {
+        unsaved.latest[field] = write
+        delete unsaved.updates[field]
+      }
+      unsaved.onSaved = unsaved.onSaved.filter(({ fields }) => !fields.some((f) => f in updates))
+
       await queryClient.cancelQueries({ queryKey: songsKeys.lists() })
       const snapshots = snapshotSongQueries(queryClient)
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
@@ -202,12 +267,19 @@ export function useUpdateSong() {
       // a toast for each would be noise. The id is still needed for the error.
       const toastId = `song-write-${songId}`
       if (Object.keys(updates).some((field) => field !== "lyrics")) {
-        toast.success(t.toasts?.songUpdated || "Song updated", { id: toastId })
+        toast.success(t.toasts?.songUpdated || "Song updated", replacing(toastId))
       }
-      return { snapshots, previousDetail, toastId }
+      return { snapshots, previousDetail, toastId, write }
     },
-    onError: (_err, { songId }, rollbackContext) => {
-      toast.error(t.toasts?.error || "Failed to update song", { id: rollbackContext?.toastId })
+    onError: (_err, { songId, updates, onSaved }, rollbackContext) => {
+      const unsaved = unsavedChanges(queryClient, songId)
+      const failed = (Object.keys(updates) as Array<keyof Song>).filter(
+        (field) => unsaved.latest[field] === rollbackContext?.write
+      )
+      Object.assign(unsaved.updates, Object.fromEntries(failed.map((f) => [f, updates[f]])))
+      if (onSaved && failed.length) unsaved.onSaved.push({ fields: failed, call: onSaved })
+      showSaveError(songId)
+
       if (!isLastWrite(songId)) return
       restoreSongQueries(queryClient, rollbackContext?.snapshots)
       if (rollbackContext?.previousDetail) {
@@ -215,7 +287,16 @@ export function useUpdateSong() {
       }
       void queryClient.invalidateQueries({ queryKey: songsKeys.lists() })
     },
-    onSuccess: (updatedSong, { songId }) => {
+    onSuccess: (updatedSong, { songId, onSaved }) => {
+      onSaved?.()
+      // Something else may still be unsaved; otherwise say an earlier error is over
+      const unsaved = unsavedChanges(queryClient, songId)
+      if (Object.keys(unsaved.updates).length) showSaveError(songId)
+      else if (unsaved.failed) {
+        unsaved.failed = false
+        toast.success(t.toasts?.songUpdated || "Song updated", replacing(`song-write-${songId}`))
+      }
+
       if (!isLastWrite(songId)) return
       queryClient.setQueriesData<Song[]>({ queryKey: songsKeys.lists() }, (old) =>
         old?.map((s) => (s.id === updatedSong.id ? { ...s, ...updatedSong } : s))
@@ -223,6 +304,8 @@ export function useUpdateSong() {
       queryClient.setQueryData(songsKeys.detail(updatedSong.id), updatedSong)
     }
   })
+
+  return mutation
 }
 
 /**

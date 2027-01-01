@@ -60,7 +60,10 @@ describe("optimistic song toasts", () => {
       await result.current.mutateAsync({ songId: "s1", updates: { title: "New" } }).catch(() => {})
     })
 
-    expect(toast.error).toHaveBeenCalledWith(expect.any(String), { id: "song-write-s1" })
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ id: "song-write-s1" })
+    )
     expect(queryClient.getQueryData<Song[]>(songsKeys.lists())?.[0].title).toBe("Old") // rolled back
   })
 

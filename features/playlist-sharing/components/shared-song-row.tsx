@@ -6,6 +6,13 @@ import { TagBadge } from "@/features/songs/lite"
 import type { Song } from "@/features/songs/lite"
 import { cn } from "@/lib/utils"
 
+/**
+ * Goes on the row's `li`, so its background also covers what sits beside the button (the grip).
+ * Mixed with the card colour to stay opaque while the row is dragged.
+ */
+export const SHARED_SONG_ROW_SURFACE =
+  "bg-card transition-colors has-[button:hover]:bg-muted has-[button:active]:bg-muted has-data-last-opened:bg-[color-mix(in_oklch,var(--accent-playlists)_10%,var(--card))]"
+
 interface SharedSongRowProps {
   song: Song
   position: number
@@ -37,8 +44,7 @@ export function SharedSongRow({
       type="button"
       data-last-opened={isLastOpened || undefined}
       className={cn(
-        "group flex min-h-16 w-full min-w-0 scroll-mt-20 scroll-mb-20 items-center gap-3 px-4 py-3 text-left transition-colors touch-manipulation hover:bg-muted/50 active:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        isLastOpened && "bg-accent-playlists/10",
+        "group flex min-h-16 w-full min-w-0 scroll-mt-20 scroll-mb-20 items-center gap-3 px-4 py-3 text-left touch-manipulation focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         className
       )}
       onClick={onOpen}

@@ -6,12 +6,14 @@ import {
   getSongAction,
   getSongsByIdsAction,
   getSongsAction,
-  getSongsAllBucketsAction,
   createSongAction,
   updateSongAction,
   deleteSongAction,
   transferSongToTeamAction
 } from "../api/actions"
+import { getSongsAllBuckets, getSongSearchTexts } from "../api/songsApi"
+import { getAllUserSongSettings } from "../api/user-song-settings-api"
+import { createClient } from "@/lib/supabase/client"
 import { songsKeys } from "./query-keys"
 import type { Song } from "../types"
 import { toast } from "sonner"
@@ -59,7 +61,14 @@ export function useAllSongs(searchQuery?: string, initialData?: Song[]) {
     queryFn: async () => {
       if (!user?.id) return []
       const teamsMeta = teams.map((t) => ({ id: t.id, name: t.name, icon: t.icon ?? null }))
-      return getSongsAllBucketsAction(user.id, teamIds, teamsMeta, searchQuery)
+      // Read straight from the browser: server actions run one at a time.
+      const supabase = createClient()
+      const [songs, settings] = await Promise.all([
+        getSongsAllBuckets(supabase, user.id, teamIds, teamsMeta, searchQuery),
+        getAllUserSongSettings(supabase, user.id)
+      ])
+      const settingsBySongId = new Map(settings.map((s) => [s.songId, s]))
+      return songs.map((song) => ({ ...song, userSettings: settingsBySongId.get(song.id) ?? null }))
     },
     enabled: !!context && !!user?.id,
     staleTime: 30 * 1000,
@@ -69,6 +78,24 @@ export function useAllSongs(searchQuery?: string, initialData?: Song[]) {
     // fire a redundant background request immediately on mount.
     // Passed as a function reference so it is not called during render.
     initialDataUpdatedAt: effectiveInitialData ? Date.now : undefined
+  })
+}
+
+/**
+ * Lyrics and notes of every reachable song, for the search. Asked for again each time the search
+ * opens, while the copy from the last time is already being searched.
+ */
+export function useSongSearchTexts() {
+  const { context, teams } = useAppContext()
+  const { data: user } = useUser()
+  const teamIds = teams.map((t) => t.id).sort()
+
+  return useQuery({
+    queryKey: songsKeys.searchTexts(user?.id ?? "", teamIds),
+    queryFn: () => getSongSearchTexts(createClient(), user!.id, teamIds),
+    enabled: !!context && !!user?.id,
+    staleTime: 0,
+    gcTime: 30 * 60 * 1000
   })
 }
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useMemo, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import {
   CommandDialog,
@@ -20,11 +20,13 @@ import {
   Metronome,
   MicVocal,
   Music,
+  Plus,
   SearchX,
   Settings,
   Users,
   X
 } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 import { DialogClose } from "@/components/ui/dialog"
 import { EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { TeamIcon } from "@/components/ui/icon-picker"
@@ -33,7 +35,8 @@ import { cn } from "@/lib/utils"
 import { useAppContext } from "@/features/app-context"
 import { useAllPlaylists, type Playlist } from "@/features/playlists/lite"
 import { useLocale } from "@/features/settings"
-import { useAllSongs, type Song } from "@/features/songs/lite"
+import { useAllSongs, useSongSearchTexts, type Song } from "@/features/songs/lite"
+import { fold, indexSongText, matches, searchSongs } from "../utils/match"
 
 /** How many of each are listed before anything is typed, and once it is */
 const RECENT_SONGS = 4
@@ -51,34 +54,22 @@ const PAGES = [
   { id: "feedback", href: "/dashboard/feedback", icon: MessageSquare }
 ] as const
 
-/** Lowercase and without accents, so "cancion" finds "Canción" */
-const fold = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-
-/** Every typed word starts a word of the text */
-const matches = (text: string, query: string) => {
-  const words = fold(text).split(/\s+/)
-  return fold(query)
-    .split(/\s+/)
-    .every((typed) => words.some((word) => word.startsWith(typed)))
-}
+const ACTIONS = [
+  { id: "addSong", href: "/dashboard/songs?song=new" },
+  { id: "addPlaylist", href: "/dashboard/playlists?playlist=new" }
+] as const
 
 const ITEM =
   "data-[selected=true]:bg-accent-songs/10 data-[selected=true]:text-foreground data-[selected=true]:ring-1 data-[selected=true]:ring-inset data-[selected=true]:ring-accent-songs/50"
 const TILE =
   "grid size-10 shrink-0 place-items-center rounded-lg border bg-background group-data-[selected=true]:border-accent-songs/50"
-// The palettes' muted grey is unreadable here in several dark themes
-const SOFT = "text-foreground/80"
-const META = cn("flex min-w-0 items-center gap-1.5 text-xs", SOFT)
+const META = "flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
 
 function EnterHint() {
   return (
     <CornerDownLeft
       aria-hidden
-      className={cn("mr-1 hidden size-4 shrink-0 sm:group-data-[selected=true]:block", SOFT)}
+      className="mr-1 hidden size-4 shrink-0 text-muted-foreground sm:group-data-[selected=true]:block"
     />
   )
 }
@@ -89,39 +80,46 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
   const pathname = usePathname()
   const { teams } = useAppContext()
   const [query, setQuery] = useState("")
-  const [searched, setSearched] = useState("")
   const typed = query.trim()
   const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches ?? false)
 
-  useEffect(() => {
-    const timer = setTimeout(() => setSearched(query.trim()), 250)
-    return () => clearTimeout(timer)
-  }, [query])
-
-  const { data = [], isPending, isPlaceholderData } = useAllSongs(searched || undefined)
+  // Everything is matched here, as it is typed: no request stands between a key and its results
+  const { data = [], isPending } = useAllSongs()
+  const { data: texts, isPending: textsPending } = useSongSearchTexts()
+  const index = useMemo(
+    () => new Map(texts?.map((text) => [text.id, indexSongText(text.lyrics, text.notes)])),
+    [texts]
+  )
   const { data: allPlaylists = [] } = useAllPlaylists()
-  // Results of an earlier search must not be opened for what is typed now
-  const stale = typed !== searched || isPending || isPlaceholderData
   // Songs arrive newest first
-  const songs = data.slice(0, searched ? SONG_LIMIT : RECENT_SONGS)
-
-  // Playlists and pages are already here: they are matched as the query is typed
+  const found = typed
+    ? searchSongs(data, index, typed).slice(0, SONG_LIMIT)
+    : data.slice(0, RECENT_SONGS).map((song) => ({ song, rank: 0, line: undefined }))
+  const loading = isPending || (!!typed && textsPending)
+  // Archived ones are only looked for by name, and go last
   const playlists = allPlaylists
-    .filter((playlist) => !playlist.archivedAt && (!typed || matches(playlist.name, typed)))
+    .filter((playlist) => (typed ? matches(fold(playlist.name), typed) : !playlist.archivedAt))
+    .sort((a, b) => Number(!!a.archivedAt) - Number(!!b.archivedAt))
     .slice(0, typed ? PLAYLIST_LIMIT : RECENT_PLAYLISTS)
+  const matchedTeams = typed ? teams.filter((team) => matches(fold(team.name), typed)) : []
+  const actionTitles = { addSong: t.songs.addSong, addPlaylist: t.playlists.createPlaylist }
+  const actions = ACTIONS.map((action) => ({ ...action, title: actionTitles[action.id] })).filter(
+    (action) => !typed || matches(fold(`${action.title} ${t.search.keywords[action.id]}`), typed)
+  )
   const pages = PAGES.map((page) => ({ ...page, title: t.nav[page.id] })).filter(
-    (page) => !typed || matches(`${page.title} ${t.search.keywords[page.id]}`, typed)
+    (page) => !typed || matches(fold(`${page.title} ${t.search.keywords[page.id]}`), typed)
   )
 
   // A song found only by its lyrics goes after a playlist or page found by its name
-  const songsFirst =
-    !typed || stale || songs.some((song) => matches(`${song.title} ${song.artist}`, typed))
+  const songsFirst = !typed || found.some(({ rank }) => rank < 2)
 
   const values = [
     ...playlists.map((playlist) => `playlist:${playlist.id}`),
+    ...matchedTeams.map((team) => `team:${team.id}`),
+    ...actions.map((action) => `action:${action.id}`),
     ...pages.map((page) => `page:${page.id}`)
   ]
-  const songValues = songs.map((song) => `song:${song.id}`)
+  const songValues = found.map(({ song }) => `song:${song.id}`)
   const ordered = songsFirst ? [...songValues, ...values] : [...values, ...songValues]
 
   // cmdk loses its selection when results arrive from the server: fall back to the first one
@@ -134,11 +132,9 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
     onClose()
   }
 
-  const selectSong = (song: Song) => {
-    if (stale) return
-    // From one song to the next, Back should still leave the songs
+  // From one song to the next, Back should still leave the songs
+  const selectSong = (song: Song) =>
     go(`/dashboard/songs/${song.id}`, pathname.startsWith("/dashboard/songs/"))
-  }
 
   const playlistDetails = (playlist: Playlist) => ({
     date:
@@ -156,20 +152,18 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
   })
 
   const heading = (title: string, Icon?: typeof History) => (
-    <span className={cn("flex items-center gap-1.5", SOFT)}>
+    <span className="flex items-center gap-1.5">
       {Icon && <Icon aria-hidden className="size-3.5" />}
       {title}
     </span>
   )
 
-  const songGroup = songs.length > 0 && (
+  const songGroup = found.length > 0 && (
     <CommandGroup
       key="songs"
       heading={typed ? heading(t.search.songs) : heading(t.songs.recentlyAdded, History)}
-      // Delayed, so a fast answer does not flicker
-      className={cn("transition-opacity", stale && "opacity-50 delay-150")}
     >
-      {songs.map((song) => (
+      {found.map(({ song, line }) => (
         <CommandItem
           key={song.id}
           value={`song:${song.id}`}
@@ -203,6 +197,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
                 </span>
               )}
             </div>
+            {line && <p className="truncate text-xs italic text-muted-foreground">{line}</p>}
           </div>
           <EnterHint />
         </CommandItem>
@@ -231,7 +226,14 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
               <ListMusic aria-hidden className="size-4" />
             </span>
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="truncate font-bold leading-tight">{playlist.name}</p>
+              <p className="flex min-w-0 items-center gap-2 font-bold leading-tight">
+                <span className="truncate">{playlist.name}</span>
+                {playlist.archivedAt && (
+                  <Badge variant="outline" className="shrink-0 font-normal text-muted-foreground">
+                    {t.search.archived}
+                  </Badge>
+                )}
+              </p>
               <div className={META}>
                 {date && <span className="shrink-0">{date} ·</span>}
                 <span className="shrink-0">{count}</span>
@@ -251,31 +253,53 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
     </CommandGroup>
   )
 
-  const pageGroup = pages.length > 0 && (
-    <CommandGroup key="pages" heading={heading(t.search.goTo)}>
-      {pages.map(({ id, href, icon: Icon, title }) => (
-        <CommandItem
-          key={id}
-          value={`page:${id}`}
-          onSelect={() => go(href)}
-          className={cn(ITEM, "min-h-12")}
-        >
-          <span className="grid size-10 shrink-0 place-items-center">
-            <Icon aria-hidden className="size-4" />
-          </span>
-          <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-          <EnterHint />
-        </CommandItem>
-      ))}
+  const linkItem = (value: string, href: string, icon: React.ReactNode, title: string) => (
+    <CommandItem
+      key={value}
+      value={value}
+      onSelect={() => go(href)}
+      className={cn(ITEM, "min-h-12")}
+    >
+      <span className="grid size-10 shrink-0 place-items-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+      <EnterHint />
+    </CommandItem>
+  )
+
+  const teamGroup = matchedTeams.length > 0 && (
+    <CommandGroup key="teams" heading={heading(t.nav.teams, Users)}>
+      {matchedTeams.map((team) =>
+        linkItem(
+          `team:${team.id}`,
+          `/dashboard/teams/${team.id}`,
+          <TeamIcon icon={team.icon} className="size-4" />,
+          team.name
+        )
+      )}
     </CommandGroup>
   )
 
+  const actionGroup = actions.length > 0 && (
+    <CommandGroup key="actions" heading={heading(t.search.actions)}>
+      {actions.map(({ id, href, title }) =>
+        linkItem(`action:${id}`, href, <Plus aria-hidden className="size-4" />, title)
+      )}
+    </CommandGroup>
+  )
+
+  const pageGroup = pages.length > 0 && (
+    <CommandGroup key="pages" heading={heading(t.search.goTo)}>
+      {pages.map(({ id, href, icon: Icon, title }) =>
+        linkItem(`page:${id}`, href, <Icon aria-hidden className="size-4" />, title)
+      )}
+    </CommandGroup>
+  )
   return (
     <CommandDialog
       open
       onOpenChange={(open) => !open && onClose()}
       title={t.search.placeholder}
-      // The server searches the songs, lyrics included, and the rest is matched here
+      // Matching is done here, not by cmdk
       commandProps={{
         shouldFilter: false,
         loop: true,
@@ -287,7 +311,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
       }}
     >
       <CommandInput
-        className="caret-accent-songs placeholder:text-foreground/60"
+        className="caret-accent-songs"
         placeholder={t.search.placeholder}
         value={query}
         onValueChange={(value) => {
@@ -299,10 +323,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
           aria-label={t.common.close}
           // Inside cmdk, Enter would open the selected result instead of closing
           onKeyDown={(event) => event.key === "Enter" && event.stopPropagation()}
-          className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-6 sm:w-auto sm:border sm:bg-background sm:px-1.5",
-            SOFT
-          )}
+          className="grid size-11 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-6 sm:w-auto sm:border sm:bg-background sm:px-1.5"
         >
           <X className="size-5 sm:hidden" />
           <kbd className="hidden font-mono text-xs sm:block">esc</kbd>
@@ -316,7 +337,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
           if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
         }}
       >
-        {stale && ordered.length === 0 && (
+        {loading && ordered.length === 0 && (
           <div role="status" aria-label={t.common.loading} className="space-y-0.5 p-2">
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className="flex min-h-14 items-center gap-3 px-2">
@@ -330,7 +351,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        {!stale && (
+        {!loading && (
           <CommandEmpty className="flex justify-center px-6 py-16">
             <EmptyHeader>
               <EmptyMedia
@@ -340,14 +361,16 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
                 <SearchX />
               </EmptyMedia>
               <EmptyTitle className="text-base wrap-anywhere">
-                {t.songs.nothingMatches.replace("{query}", searched)}
+                {t.songs.nothingMatches.replace("{query}", typed)}
               </EmptyTitle>
-              <EmptyDescription className={SOFT}>{t.search.emptyDescription}</EmptyDescription>
+              <EmptyDescription>{t.search.emptyDescription}</EmptyDescription>
             </EmptyHeader>
           </CommandEmpty>
         )}
 
-        {songsFirst ? [songGroup, playlistGroup, pageGroup] : [playlistGroup, pageGroup, songGroup]}
+        {songsFirst
+          ? [songGroup, playlistGroup, teamGroup, actionGroup, pageGroup]
+          : [playlistGroup, teamGroup, actionGroup, pageGroup, songGroup]}
       </CommandList>
     </CommandDialog>
   )

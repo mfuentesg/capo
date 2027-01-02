@@ -222,6 +222,28 @@ export async function getSongsAllBuckets(
 }
 
 /**
+ * The words of every song the user can reach, for searching in the browser. Kept apart from the
+ * list queries, which leave this heavy text out.
+ */
+export async function getSongSearchTexts(
+  supabase: SupabaseClient,
+  userId: string,
+  teamIds: string[]
+): Promise<{ id: string; lyrics: string; notes: string }[]> {
+  const orFilter = [`user_id.eq.${userId}`, ...teamIds.map((id) => `team_id.eq.${id}`)].join(",")
+
+  const { data, error } = await supabase.from("songs").select("id, lyrics, notes").or(orFilter)
+
+  if (error) throw error
+  const rows = (data || []) as Pick<Tables<"songs">, "id" | "lyrics" | "notes">[]
+  return rows.map((row) => ({
+    id: row.id,
+    lyrics: row.lyrics || "",
+    notes: row.notes || ""
+  }))
+}
+
+/**
  * Get a single song by ID
  *
  * @param songId - Song UUID

@@ -1,4 +1,4 @@
-import { stripChords } from "../lib/plain-lyrics"
+import { stripChords } from "../strip-chords"
 
 describe("stripChords", () => {
   it("removes chords without splitting words or leaving double spaces", () => {

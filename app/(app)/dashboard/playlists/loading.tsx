@@ -19,10 +19,10 @@ export default function PlaylistsLoading() {
             <Skeleton className="h-9 w-10 shrink-0 sm:w-24" />
           </div>
         </div>
-        <div className="flex-1 overflow-hidden p-3 space-y-3">
+        <div className="flex-1 space-y-2.5 overflow-hidden px-3 pt-4 lg:px-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-xl border p-3">
-              <Skeleton className="h-12 w-12 shrink-0 rounded-xl" />
+            <div key={i} className="flex items-center gap-3.5 rounded-xl bg-card px-4 py-3.5">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
               <div className="flex-1 min-w-0 space-y-2">
                 <Skeleton className="h-4 w-3/5" />
                 <Skeleton className="h-3 w-1/3" />

@@ -33,7 +33,7 @@ interface PlaylistsClientProps {
 
 function PlaylistDetailSkeleton() {
   return (
-    <div className="flex flex-col h-full p-4 gap-4">
+    <div className="flex h-full min-w-0 flex-1 flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
         <Skeleton className="h-7 w-48" />
         <Skeleton className="h-8 w-8 rounded-md" />
@@ -60,7 +60,7 @@ function PlaylistDetailSkeleton() {
 
 function PlaylistCreateFormSkeleton() {
   return (
-    <div className="flex flex-col h-full p-4 gap-4">
+    <div className="flex h-full min-w-0 flex-1 flex-col gap-4 p-4">
       <div className="flex items-center justify-between">
         <Skeleton className="h-7 w-40" />
         <Skeleton className="h-8 w-8 rounded-md" />

@@ -203,3 +203,37 @@ describe("GlobalSearchDialog playlists and pages", () => {
     expect(push).toHaveBeenCalledWith("/dashboard/songs/a")
   })
 })
+
+describe("GlobalSearchDialog on a touch screen", () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = (query: string) =>
+      ({ matches: query === "(pointer: coarse)" }) as MediaQueryList
+  })
+  afterEach(() => {
+    window.matchMedia = original
+  })
+
+  it("does not call the keyboard back when a finger passes over the results", () => {
+    render(<GlobalSearchDialog onClose={jest.fn()} />)
+    const input = screen.getByRole("combobox")
+    input.focus()
+    const focus = jest.spyOn(input, "focus")
+
+    fireEvent.pointerMove(screen.getByText("Second"))
+
+    expect(focus).not.toHaveBeenCalled()
+  })
+
+  it("puts the keyboard away when the results are scrolled", () => {
+    render(<GlobalSearchDialog onClose={jest.fn()} />)
+    const input = screen.getByRole("combobox")
+    input.focus()
+
+    fireEvent.touchMove(screen.getByText("Second"), {
+      changedTouches: [{ clientX: 0, clientY: 0 }]
+    })
+
+    expect(input).not.toHaveFocus()
+  })
+})

@@ -91,6 +91,7 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("")
   const [searched, setSearched] = useState("")
   const typed = query.trim()
+  const [touch] = useState(() => window.matchMedia?.("(pointer: coarse)").matches ?? false)
 
   useEffect(() => {
     const timer = setTimeout(() => setSearched(query.trim()), 250)
@@ -275,7 +276,15 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
       onOpenChange={(open) => !open && onClose()}
       title={t.search.placeholder}
       // The server searches the songs, lyrics included, and the rest is matched here
-      commandProps={{ shouldFilter: false, loop: true, value: selected, onValueChange: setPicked }}
+      commandProps={{
+        shouldFilter: false,
+        loop: true,
+        value: selected,
+        onValueChange: setPicked,
+        // cmdk focuses the field whenever the selection moves: a finger sliding over the rows
+        // would keep bringing the keyboard back
+        disablePointerSelection: touch
+      }}
     >
       <CommandInput
         className="caret-accent-songs placeholder:text-foreground/60"
@@ -300,7 +309,13 @@ export function GlobalSearchDialog({ onClose }: { onClose: () => void }) {
         </DialogClose>
       </CommandInput>
 
-      <CommandList className="max-h-none min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
+      <CommandList
+        className="max-h-none min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]"
+        // Scrolling the results puts the keyboard away, so more of them fit
+        onTouchMove={() => {
+          if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+        }}
+      >
         {stale && ordered.length === 0 && (
           <div role="status" aria-label={t.common.loading} className="space-y-0.5 p-2">
             {Array.from({ length: 5 }, (_, i) => (

@@ -4,6 +4,7 @@
 export { playlistsKeys } from "./query-keys"
 export {
   usePlaylists,
+  useAllPlaylists,
   usePlaylistSongs,
   useCreatePlaylist,
   useUpdatePlaylist,

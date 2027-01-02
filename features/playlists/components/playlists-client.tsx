@@ -13,7 +13,13 @@ import { Badge } from "@/components/ui/badge"
 import { Plus, Search, ListMusic, Settings2, X } from "lucide-react"
 import { PlaylistList } from "./playlist-list"
 import type { Playlist } from "../types"
-import { usePlaylists, useCreatePlaylist, useUpdatePlaylist, useDeletePlaylist } from "../hooks"
+import {
+  usePlaylists,
+  useAllPlaylists,
+  useCreatePlaylist,
+  useUpdatePlaylist,
+  useDeletePlaylist
+} from "../hooks"
 import { useUser } from "@/features/auth"
 import { useUrlParam } from "@/hooks/use-url-param"
 import { useAppContext, type AppContext } from "@/features/app-context"
@@ -88,6 +94,8 @@ const PlaylistCreateFormLazy = dynamic(
 
 export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientProps) {
   const { data: playlists = initialPlaylists, isLoading } = usePlaylists(initialPlaylists)
+  // The search can open a playlist that the view filter leaves out of the list
+  const { data: everyPlaylist = initialPlaylists } = useAllPlaylists(initialPlaylists)
   const { data: user } = useUser()
   const { context } = useAppContext()
   const createPlaylistMutation = useCreatePlaylist()
@@ -106,7 +114,9 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
   const mobileDrawerIds = createOverlayIds("playlists-mobile-drawer")
 
   const selectedPlaylist = selectedPlaylistId
-    ? (playlists.find((p) => p.id === selectedPlaylistId) ?? null)
+    ? (playlists.find((p) => p.id === selectedPlaylistId) ??
+      everyPlaylist.find((p) => p.id === selectedPlaylistId) ??
+      null)
     : null
 
   // Track viewport to render Sheet only after mount and on mobile

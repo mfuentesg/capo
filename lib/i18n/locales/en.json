@@ -1,4 +1,23 @@
 {
+  "search": {
+    "placeholder": "Search songs, playlists, pages…",
+    "songs": "Songs",
+    "playlists": "Playlists",
+    "goTo": "Go to",
+    "oneSong": "1 song",
+    "songCount": "{count} songs",
+    "emptyDescription": "Try another word.",
+    "keywords": {
+      "songs": "library",
+      "playlists": "setlists",
+      "teams": "members band",
+      "chords": "guitar diagrams",
+      "settings": "preferences theme language appearance",
+      "invitations": "invites",
+      "feedback": "suggestions bug report"
+    }
+  },
+
   "common": {
     "loading": "Loading...",
     "save": "Save",

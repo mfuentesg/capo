@@ -1,4 +1,23 @@
 {
+  "search": {
+    "placeholder": "Buscar canciones, playlists, páginas…",
+    "songs": "Canciones",
+    "playlists": "Playlists",
+    "goTo": "Ir a",
+    "oneSong": "1 canción",
+    "songCount": "{count} canciones",
+    "emptyDescription": "Prueba con otra palabra.",
+    "keywords": {
+      "songs": "biblioteca",
+      "playlists": "listas",
+      "teams": "miembros banda",
+      "chords": "guitarra diagramas",
+      "settings": "ajustes preferencias tema idioma apariencia",
+      "invitations": "invitar",
+      "feedback": "sugerencias comentarios error"
+    }
+  },
+
   "common": {
     "loading": "Cargando...",
     "save": "Guardar",

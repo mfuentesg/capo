@@ -424,7 +424,7 @@ export function TeamMembersSection({
             <AlertDialogAction
               onClick={handleRemoveMember}
               disabled={removeTeamMember.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive/60"
             >
               {removeTeamMember.isPending ? t.common.loading : t.teams.removeMember}
             </AlertDialogAction>
@@ -454,7 +454,7 @@ export function TeamMembersSection({
             <AlertDialogAction
               onClick={handleCancelInvitation}
               disabled={cancelTeamInvitation.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive/60"
             >
               {cancelTeamInvitation.isPending ? t.common.loading : t.teams.cancelInvitation}
             </AlertDialogAction>

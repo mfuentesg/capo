@@ -1,25 +1,22 @@
+import { DetailPanelSkeleton } from "@/components/layout/detail-panel-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function SongsLoading() {
   return (
     <div className="h-[calc(100dvh-4rem-var(--bottom-nav,0px))] flex bg-background">
       {/* Left panel — list */}
-      <div className="w-full lg:w-[35%] min-w-0 flex flex-col border-r">
+      <div className="w-full lg:w-[35%] min-w-0 lg:min-w-[360px] flex flex-col border-r">
         <div className="border-b p-4 lg:p-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Skeleton className="h-7 w-20" />
               <Skeleton className="h-5 w-7 rounded-full" />
             </div>
-            {/* Import + Add buttons, like the real header */}
+            {/* Filters + Add buttons, like the real header */}
             <div className="flex items-center gap-2">
-              <Skeleton className="h-8 flex-1 rounded-full sm:w-24 sm:flex-initial" />
-              <Skeleton className="h-8 flex-1 rounded-full sm:w-24 sm:flex-initial" />
+              <Skeleton className="h-8 w-10 sm:w-24" />
+              <Skeleton className="h-8 w-28 rounded-full" />
             </div>
-          </div>
-          <div className="mt-4 flex items-center gap-2">
-            <Skeleton className="h-9 flex-1" />
-            <Skeleton className="h-9 w-10 shrink-0 sm:w-24" />
           </div>
         </div>
         <div className="flex-1 overflow-hidden p-3 space-y-3">
@@ -39,7 +36,7 @@ export default function SongsLoading() {
       </div>
 
       {/* Right panel — detail placeholder */}
-      <div className="hidden lg:flex flex-1 bg-muted/30" />
+      <DetailPanelSkeleton />
     </div>
   )
 }

@@ -159,26 +159,30 @@ export function PlaylistList({
   const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
     .toISOString()
     .slice(0, 10)
-  const dated = filteredPlaylists.filter((p) => p.date)
+  // Archived ones stay out of the way, whatever their date
+  const active = filteredPlaylists.filter((p) => !p.archivedAt)
+  const archived = filteredPlaylists.filter((p) => p.archivedAt)
+  const dated = active.filter((p) => p.date)
   const upcoming = dated
     .filter((p) => p.date! >= today)
     .sort((a, b) => a.date!.localeCompare(b.date!))
   const past = dated.filter((p) => p.date! < today).sort((a, b) => b.date!.localeCompare(a.date!))
-  const undated = filteredPlaylists.filter((p) => !p.date)
+  const undated = active.filter((p) => !p.date)
   // With one group there is nothing to tell apart
   const titled = [upcoming, undated, past].filter((group) => group.length > 0).length > 1
-  const heading = "px-1 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+  const heading =
+    "px-1 pt-4 pb-2.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
 
   return (
-    <div className="p-2">
+    <div className="px-3 pb-6 pt-1 lg:px-4">
       {upcoming.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2.5">
           {titled && <h2 className={heading}>{t.playlists.upcoming}</h2>}
           {upcoming.map(renderItem)}
         </section>
       )}
       {undated.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2.5">
           {titled && <h2 className={heading}>{t.playlists.undated}</h2>}
           {undated.map(renderItem)}
         </section>
@@ -189,11 +193,19 @@ export function PlaylistList({
             <summary className={`${heading} cursor-pointer`}>
               {t.playlists.past} ({past.length})
             </summary>
-            <div className="space-y-2">{past.map(renderItem)}</div>
+            <div className="space-y-2.5">{past.map(renderItem)}</div>
           </details>
         ) : (
-          <div className="space-y-2">{past.map(renderItem)}</div>
+          <div className="space-y-2.5">{past.map(renderItem)}</div>
         ))}
+      {archived.length > 0 && (
+        <details open={archived.some((p) => p.id === selectedPlaylistId) || searchQuery !== ""}>
+          <summary className={`${heading} cursor-pointer`}>
+            {t.playlists.archivedGroup} ({archived.length})
+          </summary>
+          <div className="space-y-2.5">{archived.map(renderItem)}</div>
+        </details>
+      )}
     </div>
   )
 }

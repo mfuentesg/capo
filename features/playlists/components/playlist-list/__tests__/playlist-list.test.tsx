@@ -83,4 +83,20 @@ describe("PlaylistList", () => {
 
     expect(onSelectPlaylist).toHaveBeenCalledWith(playlists[1])
   })
+
+  it("should keep archived playlists in their own closed group", () => {
+    render(
+      <LocaleProvider>
+        <PlaylistList
+          playlists={[playlists[0], { ...playlists[1], archivedAt: "2026-03-01T00:00:00.000Z" }]}
+          searchQuery=""
+          onSelectPlaylist={jest.fn()}
+        />
+      </LocaleProvider>
+    )
+
+    const group = screen.getByText("Night Set").closest("details")
+    expect(group).not.toHaveAttribute("open")
+    expect(screen.getByText("Morning Set").closest("details")).toBeNull()
+  })
 })

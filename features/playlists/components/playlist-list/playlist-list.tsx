@@ -26,8 +26,8 @@ interface PlaylistListProps {
 
 export function PlaylistSkeleton() {
   return (
-    <div className="flex w-full items-center gap-3 rounded-lg p-3 border border-border/60">
-      <Skeleton className="h-10 w-10 shrink-0" />
+    <div className="flex w-full items-center gap-3.5 rounded-xl bg-card px-4 py-3.5">
+      <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
       <div className="flex-1 min-w-0 space-y-2">
         <div className="flex items-center gap-2">
           <Skeleton className="h-4 w-32" />
@@ -74,7 +74,7 @@ export function PlaylistList({
 
   if (isLoading) {
     return (
-      <div className="p-2 space-y-2">
+      <div className="space-y-2.5 px-3 pt-4 lg:px-4">
         {Array.from({ length: 5 }).map((_, i) => (
           <PlaylistSkeleton key={i} />
         ))}

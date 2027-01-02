@@ -51,6 +51,7 @@ features/
 ├── teams/           # Team management and invitations
 ├── app-context/     # Global app context
 ├── feedback/        # In-app feedback submission
+├── search/          # Header and ⌘K search over songs, playlists and pages
 └── docs/            # FBA_GUIDE.md
 ```
 

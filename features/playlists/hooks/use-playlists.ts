@@ -124,9 +124,9 @@ function finishPlaylistWrite(
 }
 
 /**
- * Internal hook for fetching playlists from all accessible buckets
+ * Playlists from all accessible buckets, whatever the view filter is
  */
-function useAllPlaylists(initialData: Playlist[] | undefined, enabled: boolean) {
+export function useAllPlaylists(initialData?: Playlist[], enabled = true) {
   const { context, teams } = useAppContext()
   const { data: user } = useUser()
 

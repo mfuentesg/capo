@@ -6,16 +6,16 @@ import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useLocale } from "@/features/settings"
 
-const loadDialog = () => import("./song-search-dialog")
-const SongSearchDialog = dynamic(() => loadDialog().then((mod) => mod.SongSearchDialog), {
+const loadDialog = () => import("./global-search-dialog")
+const GlobalSearchDialog = dynamic(() => loadDialog().then((mod) => mod.GlobalSearchDialog), {
   ssr: false
 })
 
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.platform)
 const never = () => () => {}
 
-/** The header's song search: a button, and ⌘K (Ctrl+K elsewhere) from anywhere under it. */
-export function SongSearch() {
+/** The header's search over songs, playlists and pages: a button, and ⌘K (Ctrl+K elsewhere) from anywhere under it. */
+export function GlobalSearch() {
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const apple = useSyncExternalStore(never, isApple, () => true)
@@ -47,7 +47,7 @@ export function SongSearch() {
         variant="ghost"
         size="icon"
         className="h-11 w-11 lg:hidden"
-        aria-label={t.songs.searchPlaceholder}
+        aria-label={t.search.placeholder}
         onClick={() => setOpen(true)}
       >
         <Search className="h-5 w-5" />
@@ -58,10 +58,10 @@ export function SongSearch() {
         className="hidden h-9 w-64 items-center gap-2 rounded-full border bg-muted/50 px-3 text-sm text-muted-foreground transition-colors hover:bg-muted lg:flex"
       >
         <Search className="h-4 w-4 shrink-0" />
-        <span className="flex-1 truncate text-left">{t.songs.searchPlaceholder}</span>
+        <span className="flex-1 truncate text-left">{t.search.placeholder}</span>
         <kbd className="shrink-0 font-sans text-xs">{apple ? "⌘K" : "Ctrl K"}</kbd>
       </button>
-      {open && <SongSearchDialog onClose={() => setOpen(false)} />}
+      {open && <GlobalSearchDialog onClose={() => setOpen(false)} />}
     </>
   )
 }

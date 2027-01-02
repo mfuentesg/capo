@@ -11,6 +11,7 @@ import { UserProfileMenu } from "@/components/layout/user-profile-menu"
 import { Button } from "@/components/ui/button"
 import { useLocale } from "@/features/settings"
 import { useUser, useSignInWithGoogle } from "@/features/auth"
+import { GlobalSearch } from "@/features/search"
 
 export function SharedNavbar() {
   const { t } = useLocale()
@@ -51,6 +52,7 @@ export function SharedNavbar() {
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {!user && <ThemeToggle />}
           {!user && <LanguageSwitcher />}
+          {!!user && <GlobalSearch />}
           {!!user ? (
             <UserProfileMenu />
           ) : (

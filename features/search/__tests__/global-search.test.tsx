@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useAllPlaylists } from "@/features/playlists/lite"
-import { useAllSongs } from "@/features/songs/lite"
+import { useAllSongs, useSongSearchTexts } from "@/features/songs/lite"
 import en from "@/lib/i18n/locales/en.json"
 import { GlobalSearch } from "../components/global-search"
 import { GlobalSearchDialog } from "../components/global-search-dialog"
@@ -21,24 +21,39 @@ jest.mock("next/dynamic", () => () => {
 jest.mock("@/features/settings", () => ({
   useLocale: () => ({ locale: "en", t: jest.requireActual<object>("@/lib/i18n/locales/en.json") })
 }))
-jest.mock("@/features/songs/lite", () => ({ useAllSongs: jest.fn() }))
+jest.mock("@/features/songs/lite", () => ({
+  useAllSongs: jest.fn(),
+  useSongSearchTexts: jest.fn()
+}))
 jest.mock("@/features/playlists/lite", () => ({ useAllPlaylists: jest.fn() }))
-jest.mock("@/features/app-context", () => ({ useAppContext: () => ({ teams: [] }) }))
+jest.mock("@/features/app-context", () => {
+  const teams = [{ id: "t1", name: "Youth Band" }]
+  return { useAppContext: () => ({ teams }) }
+})
 
 const songs = [
   { id: "a", title: "First", artist: "x", key: "C", bpm: 0 },
   { id: "b", title: "Second", artist: "y", key: "D", bpm: 0 }
 ]
 
+const texts = [
+  // "retreat" and "theme" are only sung; the chord splits "corazón"
+  {
+    id: "a",
+    lyrics: "{c: Verse}\n[C]retreat theme chords settings youth add song create playlist",
+    notes: ""
+  },
+  { id: "b", lyrics: "Te entrego mi cora[G]zón", notes: "" }
+]
+
 const playlists = [
   { id: "p1", name: "Reunión de domingo", songs: ["a"], date: "2027-01-03" },
-  { id: "p2", name: "Archived", songs: [], archivedAt: "2026-01-01" }
+  { id: "p2", name: "Old retreat", songs: [], archivedAt: "2026-01-01" }
 ]
 
 const type = (value: string) => {
   const input = screen.getByRole("combobox")
   fireEvent.change(input, { target: { value } })
-  act(() => void jest.advanceTimersByTime(300))
   return input
 }
 
@@ -58,6 +73,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/")
   ;(useAllSongs as jest.Mock).mockReturnValue({ data: songs })
   ;(useAllPlaylists as jest.Mock).mockReturnValue({ data: playlists })
+  ;(useSongSearchTexts as jest.Mock).mockReturnValue({ data: texts })
 })
 
 describe("GlobalSearch shortcut", () => {
@@ -119,20 +135,32 @@ describe("GlobalSearchDialog", () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it("has the first result ready for Enter once a search comes back", () => {
-    jest.useFakeTimers()
-    ;(useAllSongs as jest.Mock).mockImplementation((query?: string) => ({
-      data: query ? [{ id: "c", title: "Found", artist: "z", key: "E", bpm: 0 }] : songs
-    }))
+  it("has the first result ready for Enter as soon as it is typed", () => {
     render(<GlobalSearchDialog onClose={jest.fn()} />)
 
-    const input = screen.getByRole("combobox")
-    fireEvent.change(input, { target: { value: "fou" } })
-    act(() => void jest.advanceTimersByTime(300))
-    fireEvent.keyDown(input, { key: "Enter" })
+    fireEvent.keyDown(type("sec"), { key: "Enter" })
 
-    expect(push).toHaveBeenCalledWith("/dashboard/songs/c")
-    jest.useRealTimers()
+    expect(push).toHaveBeenCalledWith("/dashboard/songs/b")
+  })
+
+  it("finds a word that a chord splits, and shows the line it is in", () => {
+    render(<GlobalSearchDialog onClose={jest.fn()} />)
+
+    const input = type("corazon")
+
+    expect(screen.getByText("Te entrego mi corazón")).toBeInTheDocument()
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(push).toHaveBeenCalledWith("/dashboard/songs/b")
+  })
+
+  it("does not claim there are no results while the lyrics are still loading", () => {
+    ;(useSongSearchTexts as jest.Mock).mockReturnValue({ data: undefined, isPending: true })
+    render(<GlobalSearchDialog onClose={jest.fn()} />)
+
+    type("corazon")
+
+    expect(screen.getByRole("status")).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument()
   })
 
   it("closes, without opening a song, on Enter over the close button", () => {
@@ -146,28 +174,9 @@ describe("GlobalSearchDialog", () => {
     expect(push).not.toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
   })
-
-  it("does not open an old result for a query still being searched", () => {
-    render(<GlobalSearchDialog onClose={jest.fn()} />)
-
-    const input = screen.getByRole("combobox")
-    fireEvent.change(input, { target: { value: "zzz" } })
-    fireEvent.keyDown(input, { key: "Enter" })
-
-    expect(push).not.toHaveBeenCalled()
-  })
 })
 
 describe("GlobalSearchDialog playlists and pages", () => {
-  beforeEach(() => {
-    jest.useFakeTimers()
-    // Nothing but a lyrics match comes back from the server
-    ;(useAllSongs as jest.Mock).mockImplementation((query?: string) => ({
-      data: query ? [songs[0]] : songs
-    }))
-  })
-  afterEach(() => jest.useRealTimers())
-
   it("opens a playlist found by name, accents aside", () => {
     render(<GlobalSearchDialog onClose={jest.fn()} />)
 
@@ -176,17 +185,25 @@ describe("GlobalSearchDialog playlists and pages", () => {
     expect(push).toHaveBeenCalledWith("/dashboard/playlists?playlist=p1")
   })
 
-  it("leaves archived playlists out", () => {
+  it("keeps archived playlists out until they are searched for", () => {
     render(<GlobalSearchDialog onClose={jest.fn()} />)
 
     expect(screen.getByText("Reunión de domingo")).toBeInTheDocument()
-    expect(screen.queryByText("Archived")).not.toBeInTheDocument()
+    expect(screen.queryByText("Old retreat")).not.toBeInTheDocument()
+
+    fireEvent.keyDown(type("retreat"), { key: "Enter" })
+
+    expect(screen.getByText(en.search.archived)).toBeInTheDocument()
+    expect(push).toHaveBeenCalledWith("/dashboard/playlists?playlist=p2")
   })
 
   it.each([
     ["chords", "/chords"],
     ["settings", "/dashboard/settings"],
-    ["theme", "/dashboard/settings"]
+    ["theme", "/dashboard/settings"],
+    ["youth", "/dashboard/teams/t1"],
+    ["add song", "/dashboard/songs?song=new"],
+    ["create playlist", "/dashboard/playlists?playlist=new"]
   ])("goes to a page typed as %s, ahead of a lyrics match", (query, href) => {
     render(<GlobalSearchDialog onClose={jest.fn()} />)
 

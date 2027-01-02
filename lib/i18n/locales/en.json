@@ -3,6 +3,8 @@
     "placeholder": "Search songs, playlists, pages…",
     "songs": "Songs",
     "playlists": "Playlists",
+    "actions": "Actions",
+    "archived": "Archived",
     "goTo": "Go to",
     "oneSong": "1 song",
     "songCount": "{count} songs",
@@ -14,7 +16,9 @@
       "chords": "guitar diagrams",
       "settings": "preferences theme language appearance",
       "invitations": "invites",
-      "feedback": "suggestions bug report"
+      "feedback": "suggestions bug report",
+      "addSong": "new create",
+      "addPlaylist": "new add setlist"
     }
   },
 

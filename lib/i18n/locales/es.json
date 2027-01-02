@@ -3,6 +3,8 @@
     "placeholder": "Buscar canciones, playlists, páginas…",
     "songs": "Canciones",
     "playlists": "Playlists",
+    "actions": "Acciones",
+    "archived": "Archivada",
     "goTo": "Ir a",
     "oneSong": "1 canción",
     "songCount": "{count} canciones",
@@ -14,7 +16,9 @@
       "chords": "guitarra diagramas",
       "settings": "ajustes preferencias tema idioma apariencia",
       "invitations": "invitar",
-      "feedback": "sugerencias comentarios error"
+      "feedback": "sugerencias comentarios error",
+      "addSong": "nueva crear",
+      "addPlaylist": "nueva agregar lista"
     }
   },
 

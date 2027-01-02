@@ -1,10 +1,11 @@
+import { DetailPanelSkeleton } from "@/components/layout/detail-panel-skeleton"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function PlaylistsLoading() {
   return (
     <div className="h-[calc(100dvh-4rem-var(--bottom-nav,0px))] flex bg-background">
       {/* Left panel — list */}
-      <div className="w-full lg:w-[35%] min-w-0 flex flex-col border-r">
+      <div className="w-full lg:w-[35%] min-w-0 lg:min-w-[360px] flex flex-col border-r">
         <div className="border-b p-4 lg:p-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
@@ -32,7 +33,7 @@ export default function PlaylistsLoading() {
       </div>
 
       {/* Right panel — detail placeholder */}
-      <div className="hidden lg:flex flex-1 bg-muted/30" />
+      <DetailPanelSkeleton />
     </div>
   )
 }

@@ -174,7 +174,7 @@ export function PlaylistsClient({ initialPlaylists = [], t }: PlaylistsClientPro
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight lg:text-2xl">{t.playlists.title}</h1>
             <span className="text-sm text-muted-foreground tabular-nums" suppressHydrationWarning>
-              · {playlists.length}
+              · {playlists.filter((p) => !p.archivedAt).length}
             </span>
           </div>
           <Button size="sm" className="gap-1.5 rounded-full" onClick={handleCreateClick}>

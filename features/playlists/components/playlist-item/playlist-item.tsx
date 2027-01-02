@@ -33,35 +33,43 @@ export const PlaylistItem = memo(function PlaylistItem({
   const privateTooltipIds = createOverlayIds(`playlist-private-tooltip-${playlist.id}`)
   const publicTooltipIds = createOverlayIds(`playlist-public-tooltip-${playlist.id}`)
 
+  const accent = bucketColor ?? "var(--color-accent-playlists)"
+
   return (
     <div
       onClick={() => onSelect(playlist)}
       className={cn(
-        "relative flex w-full items-center gap-3 rounded-xl p-3 cursor-pointer touch-manipulation shadow-sm transition",
+        "relative flex w-full items-center gap-3.5 rounded-xl px-4 py-3.5 cursor-pointer touch-manipulation transition-colors",
         isSelected
-          ? "bg-accent-playlists/10 shadow-md ring-2 ring-accent-playlists/40"
-          : "bg-card hover:shadow-md hover:-translate-y-px",
-        playlist.archivedAt && "opacity-50"
+          ? "bg-accent-playlists/10 ring-2 ring-accent-playlists/40"
+          : "bg-card hover:bg-muted"
       )}
     >
-      {/* Icon badge */}
-      <div
-        className="flex h-10 w-10 items-center justify-center rounded-xl shrink-0"
-        style={
-          bucketColor
-            ? { background: `color-mix(in oklch, ${bucketColor} 15%, transparent)` }
-            : { background: "color-mix(in oklch, var(--color-accent-playlists) 12%, transparent)" }
-        }
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+        style={{ color: accent, background: `color-mix(in oklch, ${accent} 14%, transparent)` }}
       >
-        <Music3
-          className="h-5 w-5"
-          style={bucketColor ? { color: bucketColor } : { color: "var(--color-accent-playlists)" }}
-        />
-      </div>
+        {ownershipLabel && bucketColor ? (
+          <span title={ownershipLabel}>
+            {teamIcon ? (
+              <TeamIcon data-testid="ownership-dot" icon={teamIcon} className="h-4 w-4" />
+            ) : (
+              <span
+                data-testid="ownership-dot"
+                className="block h-2 w-2 rounded-full"
+                style={{ background: bucketColor }}
+              />
+            )}
+            <span className="sr-only">{ownershipLabel}</span>
+          </span>
+        ) : (
+          <Music3 className="h-4 w-4" />
+        )}
+      </span>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-bold truncate">{playlist.name}</p>
+      <div className="flex-1 min-w-0 space-y-1.5">
+        <div className="flex flex-1 min-w-0 items-center gap-2">
+          <p className="text-[15px] leading-5 font-semibold truncate">{playlist.name}</p>
           {playlist.visibility === "private" && (
             <Tooltip>
               <TooltipTrigger
@@ -99,52 +107,19 @@ export const PlaylistItem = memo(function PlaylistItem({
               </TooltipContent>
             </Tooltip>
           )}
-          {playlist.archivedAt && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground shrink-0">
-              <Archive className="h-2.5 w-2.5" />
-              {t.playlists.archivedBadge}
-            </span>
-          )}
         </div>
-        <div className="flex items-center gap-3 mt-1">
+
+        <div className="flex items-center gap-4 text-xs text-muted-foreground tabular-nums">
           {playlist.date && (
-            <div className="flex items-center gap-1">
-              <Calendar className="h-3 w-3 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">
-                {formatShortDate(playlist.date, locale)}
-              </p>
-            </div>
-          )}
-          {playlist.songs.length >= 0 && (
-            <div className="flex items-center gap-1">
-              <Music3 className="h-3 w-3 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">{playlist.songs.length}</p>
-            </div>
-          )}
-          {ownershipLabel && bucketColor && (
-            <span
-              className="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-              style={{
-                color: bucketColor,
-                background: `color-mix(in oklch, ${bucketColor} 15%, transparent)`
-              }}
-            >
-              {teamIcon ? (
-                <TeamIcon
-                  data-testid="ownership-dot"
-                  icon={teamIcon}
-                  className="h-3 w-3 shrink-0"
-                />
-              ) : (
-                <span
-                  data-testid="ownership-dot"
-                  className="h-1.5 w-1.5 rounded-full shrink-0"
-                  style={{ background: bucketColor }}
-                />
-              )}
-              {ownershipLabel}
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3" />
+              {formatShortDate(playlist.date, locale)}
             </span>
           )}
+          <span className="flex items-center gap-1">
+            <Music3 className="h-3 w-3" />
+            {playlist.songs.length}
+          </span>
         </div>
       </div>
 
